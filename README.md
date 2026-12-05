@@ -23,3 +23,7 @@ npm run dev
 ```
 
 Сборка: `npm run build` → `dist/`.
+
+---
+
+Деплой: https://hobbylega.vercel.app
