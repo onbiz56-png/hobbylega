@@ -147,6 +147,11 @@ function UploadWizard({
       return;
     }
     setXsdInfo(null);
+    if (!f.type.startsWith('image/')) {
+      alert('Это не схема XSD и не картинка. Попробуй другой файл.');
+      setFile(null);
+      return;
+    }
     setPreview(URL.createObjectURL(f));
     if (!name) setName(f.name.replace(/\.[^.]+$/, ''));
   };
@@ -337,7 +342,6 @@ function UploadWizard({
         <input
           ref={fileRef}
           type="file"
-          accept=".xsd,image/*"
           className="hidden"
           onChange={(e) => e.target.files?.[0] && void pick(e.target.files[0])}
         />
