@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import { countStitched, makeId } from '@/lib/store';
+import { countStitched, makeId, schemeTotal } from '@/lib/store';
 import type { Scheme } from '@/lib/store';
 import {
   bytesToBase64,
@@ -11,6 +11,8 @@ import {
   multiplierForColors,
 } from '@/lib/stitch';
 import type { SchemeData } from '@/lib/stitch';
+import { parseXsd, xsdToSchemeData } from '@/lib/xsd';
+import type { XsdScheme } from '@/lib/xsd';
 
 interface Props {
   schemes: Scheme[];
@@ -34,8 +36,8 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker }: Props) {
           </svg>
           <div className="font-bold mb-1">Пока пусто</div>
           <p className="text-sm text-muted-foreground mb-5">
-            Загрузи свою схему — картинку, фото или PDF. ХоббиЛига сама разобьёт её на
-            крестики и посчитает цвета.
+            Загрузи свою схему — файл XSD из Pattern Maker, а если его нет под рукой,
+            любую картинку: ХоббиЛига сама разобьёт её на крестики.
           </p>
           <Button onClick={() => setWizard(true)} className="rounded-2xl font-bold">
             Загрузить схему
@@ -48,7 +50,7 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker }: Props) {
           <div className="space-y-3 mb-5">
             {schemes.map((s) => {
               const done = countStitched(s);
-              const total = s.width * s.height;
+              const total = schemeTotal(s);
               return (
                 <button
                   key={s.id}
@@ -121,12 +123,31 @@ function UploadWizard({
   const [gridWidth, setGridWidth] = useState(60);
   const [maxColors, setMaxColors] = useState(24);
   const [result, setResult] = useState<SchemeData | null>(null);
+  const [xsdInfo, setXsdInfo] = useState<XsdScheme | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const pick = (f: File) => {
+  const pick = async (f: File) => {
     setFile(f);
-    setPreview(URL.createObjectURL(f));
     setResult(null);
+    // Схема Pattern Maker (XSD): сетка и палитра уже внутри — только читаем
+    if (f.name.toLowerCase().endsWith('.xsd')) {
+      setBusy(true);
+      setPreview(null);
+      try {
+        const parsed = parseXsd(await f.arrayBuffer());
+        setXsdInfo(parsed);
+        setResult(xsdToSchemeData(parsed));
+        if (!name) setName(parsed.title);
+      } catch (e) {
+        alert(e instanceof Error ? `Не получилось прочитать XSD: ${e.message}` : 'Не получилось прочитать XSD');
+        setFile(null);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    setXsdInfo(null);
+    setPreview(URL.createObjectURL(f));
     if (!name) setName(f.name.replace(/\.[^.]+$/, ''));
   };
 
@@ -157,7 +178,7 @@ function UploadWizard({
           </button>
         </div>
 
-        {!preview ? (
+        {!preview && !result ? (
           <button
             onClick={() => fileRef.current?.click()}
             className="w-full border-2 border-dashed rounded-3xl p-10 text-center transition hover:bg-muted"
@@ -167,18 +188,43 @@ function UploadWizard({
               <path d="M16 9l5-3v12l-5-3" strokeLinejoin="round" />
               <circle cx="9.5" cy="11" r="3" />
             </svg>
-            <div className="font-bold">Выбрать картинку</div>
+            <div className="font-bold">Загрузить схему</div>
             <div className="text-xs text-muted-foreground mt-1">
-              Фото схемы, картинка из интернета, скриншот
+              Файл XSD из Pattern Maker — или картинка, если схемы под рукой нет
             </div>
           </button>
         ) : (
           <div className="space-y-5">
-            <img
-              src={preview}
-              alt="Предпросмотр"
-              className="w-full max-h-56 object-contain rounded-2xl bg-card border"
-            />
+            {preview && (
+              <img
+                src={preview}
+                alt="Предпросмотр"
+                className="w-full max-h-56 object-contain rounded-2xl bg-card border"
+              />
+            )}
+
+            {xsdInfo && result && (
+              <div className="bg-card border rounded-3xl p-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold">{xsdInfo.title}</span>
+                  <span className="bg-primary text-primary-foreground text-xs font-bold px-3 py-1 rounded-full">
+                    XSD · {xsdInfo.width}×{xsdInfo.height}
+                  </span>
+                </div>
+                {xsdInfo.author && (
+                  <div className="text-xs text-muted-foreground">Автор схемы: {xsdInfo.author}</div>
+                )}
+                <div className="text-xs text-muted-foreground">
+                  Крестиков: {xsdInfo.stats.full.toLocaleString('ru-RU')}
+                  {xsdInfo.stats.partial > 0 && ` · мелких стежков: ${xsdInfo.stats.partial}`}
+                  {xsdInfo.stats.knots > 0 && ` · узелков: ${xsdInfo.stats.knots}`}
+                  {xsdInfo.stats.backstitches > 0 && ` · бэкстича: ${xsdInfo.stats.backstitches}`}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Нитки: {result.colors.length} цветов
+                </div>
+              </div>
+            )}
 
             <div>
               <Label htmlFor="scheme-name">Название схемы</Label>
@@ -191,38 +237,42 @@ function UploadWizard({
               />
             </div>
 
-            <div>
-              <div className="flex justify-between text-sm mb-2">
-                <Label>Ширина схемы</Label>
-                <span className="text-muted-foreground">{gridWidth} крестиков</span>
-              </div>
-              <Slider
-                value={[gridWidth]}
-                onValueChange={([v]) => setGridWidth(v)}
-                min={30}
-                max={120}
-                step={5}
-              />
-              <div className="text-xs text-muted-foreground mt-1">
-                Больше ширина — детальнее и больше крестиков работа
-              </div>
-            </div>
+            {!xsdInfo && (
+              <>
+                <div>
+                  <div className="flex justify-between text-sm mb-2">
+                    <Label>Ширина схемы</Label>
+                    <span className="text-muted-foreground">{gridWidth} крестиков</span>
+                  </div>
+                  <Slider
+                    value={[gridWidth]}
+                    onValueChange={([v]) => setGridWidth(v)}
+                    min={30}
+                    max={120}
+                    step={5}
+                  />
+                  <div className="text-xs text-muted-foreground mt-1">
+                    Больше ширина — детальнее и больше крестиков работа
+                  </div>
+                </div>
 
-            <div>
-              <div className="flex justify-between text-sm mb-2">
-                <Label>Цветов в палитре (макс.)</Label>
-                <span className="text-muted-foreground">{maxColors}</span>
-              </div>
-              <Slider
-                value={[maxColors]}
-                onValueChange={([v]) => setMaxColors(v)}
-                min={8}
-                max={64}
-                step={4}
-              />
-            </div>
+                <div>
+                  <div className="flex justify-between text-sm mb-2">
+                    <Label>Цветов в палитре (макс.)</Label>
+                    <span className="text-muted-foreground">{maxColors}</span>
+                  </div>
+                  <Slider
+                    value={[maxColors]}
+                    onValueChange={([v]) => setMaxColors(v)}
+                    min={8}
+                    max={64}
+                    step={4}
+                  />
+                </div>
+              </>
+            )}
 
-            {!result ? (
+            {!xsdInfo && !result ? (
               <Button
                 onClick={convert}
                 disabled={busy}
@@ -230,7 +280,7 @@ function UploadWizard({
               >
                 {busy ? 'Считаю крестики…' : 'Сконвертировать в схему'}
               </Button>
-            ) : (
+            ) : result ? (
               <>
                 <div className="bg-card border rounded-3xl p-4">
                   <div className="flex items-center justify-between mb-3">
@@ -264,29 +314,32 @@ function UploadWizard({
                       cells: bytesToBase64(result.cells),
                       stitched: bytesToBase64(new Uint8Array(Math.ceil((result.width * result.height) / 8))),
                       createdAt: Date.now(),
+                      filledTotal: result.filledTotal,
                     })
                   }
                   className="w-full rounded-2xl font-bold h-12"
                 >
                   Сохранить и начать вышивать
                 </Button>
-                <button
-                  onClick={() => setResult(null)}
-                  className="w-full text-center text-sm text-muted-foreground py-2"
-                >
-                  Изменить настройки
-                </button>
+                {!xsdInfo && (
+                  <button
+                    onClick={() => setResult(null)}
+                    className="w-full text-center text-sm text-muted-foreground py-2"
+                  >
+                    Изменить настройки
+                  </button>
+                )}
               </>
-            )}
+            ) : null}
           </div>
         )}
 
         <input
           ref={fileRef}
           type="file"
-          accept="image/*"
+          accept=".xsd,image/*"
           className="hidden"
-          onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])}
+          onChange={(e) => e.target.files?.[0] && void pick(e.target.files[0])}
         />
       </div>
     </div>
