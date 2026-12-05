@@ -39,7 +39,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
     if (!wrap) return;
     inited.current = true;
     const base = wrap.clientWidth / scheme.width;
-    setZoom(Math.max(1, Math.min(6, +(16 / Math.max(1, base)).toFixed(2))));
+    setZoom(Math.max(1, Math.min(20, +(16 / Math.max(1, base)).toFixed(2))));
   }, [scheme.width]);
 
   // перерисовка
@@ -105,7 +105,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
           ctx.lineWidth = 1;
           ctx.strokeRect(px + 0.5, py + 0.5, cell - 1, cell - 1);
           const sym = scheme.colors[ci]?.symbol;
-          if (sym && cell >= 10 && !dim) {
+          if (sym && cell >= 7 && !dim) {
             ctx.fillStyle = 'rgba(35,21,3,0.45)';
             ctx.fillText(sym, px + cell / 2, py + cell / 2);
           }
@@ -230,7 +230,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
             −
           </button>
           <button
-            onClick={() => setZoom((z) => Math.min(6, +(z * 1.3).toFixed(2)))}
+            onClick={() => setZoom((z) => Math.min(20, +(z * 1.3).toFixed(2)))}
             className="w-11 h-11 rounded-full bg-card border font-bold text-lg"
             aria-label="Приблизить"
           >

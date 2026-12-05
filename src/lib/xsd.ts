@@ -38,10 +38,9 @@ export function xsdToSchemeData(x: XsdScheme): {
       ni = colors.length;
       remap.set(c, ni);
       const src = x.colors[c];
-      const symbol =
-        src?.symbol && src.symbol.trim() !== ''
-          ? src.symbol
-          : SYMBOLS[fallbackSymbol++ % SYMBOLS.length];
+      // Коды символов из XSD — это индексы в фирменном шрифте Pattern Maker,
+      // которого нет на телефонах (рендерятся пустотой). Всегда ставим свои символы.
+      const symbol = SYMBOLS[fallbackSymbol++ % SYMBOLS.length];
       colors.push({ hex: src?.hex ?? '#999999', symbol, count: 0 });
       counts.push(0);
     }
@@ -451,7 +450,10 @@ function readStitchesData(r: Reader, totalCells: number): Int32Array {
     while (i < blockLength) {
       let copyCount = 1;
       const elem = decoded[i];
-      if (elem & 0x40000000) {
+      // RLE-заголовок: бит 30 установлен, а бит 31 очищен.
+      // Ссылки на маленькие стежки с номером >= 16384 тоже ставят бит 30 (часть 15-битного
+      // номера буфера), поэтому по одному биту 30 их не отличить — PM 4.4 ставит им бит 31.
+      if ((elem & 0xc0000000) === 0x40000000) {
         copyCount = (elem & 0x3fffffff) >> 16;
         i++;
       }
