@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <clipPath id="r"><rect width="512" height="512" rx="110"/></clipPath>
+  </defs>
+  <g clip-path="url(#r)">
+    <rect width="512" height="512" fill="#f8f4ee"/>
+    <!-- нитки, образующие крестик -->
+    <g stroke-linecap="round">
+      <path d="M110 110 L402 402" stroke="#b04a2c" stroke-width="52"/>
+      <path d="M402 110 L110 402" stroke="#7fa08f" stroke-width="52"/>
+      <path d="M110 110 L402 402" stroke="#8f3a20" stroke-width="52" stroke-dasharray="26 30" opacity="0.35"/>
+      <path d="M402 110 L110 402" stroke="#5f8271" stroke-width="52" stroke-dasharray="26 30" opacity="0.35"/>
+    </g>
+    <!-- катушка -->
+    <g transform="translate(256 256)">
+      <rect x="-58" y="-95" width="116" height="190" rx="26" fill="#e8d9c3" stroke="#231503" stroke-width="12"/>
+      <rect x="-74" y="-112" width="148" height="30" rx="14" fill="#c9b294" stroke="#231503" stroke-width="12"/>
+      <rect x="-74" y="82" width="148" height="30" rx="14" fill="#c9b294" stroke="#231503" stroke-width="12"/>
+      <circle cx="0" cy="-97" r="11" fill="#231503"/>
+      <circle cx="0" cy="97" r="11" fill="#231503"/>
+    </g>
+  </g>
+</svg>
