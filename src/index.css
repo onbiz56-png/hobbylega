@@ -1,0 +1,57 @@
+@import url('https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 36 40% 95%;
+    --foreground: 28 85% 7%;
+    --card: 40 45% 98%;
+    --card-foreground: 28 85% 7%;
+    --popover: 40 45% 98%;
+    --popover-foreground: 28 85% 7%;
+    --primary: 13 62% 41%;
+    --primary-foreground: 40 45% 97%;
+    --secondary: 152 18% 84%;
+    --secondary-foreground: 150 25% 18%;
+    --muted: 36 14% 92%;
+    --muted-foreground: 33 7% 44%;
+    --accent: 208 24% 78%;
+    --accent-foreground: 210 40% 20%;
+    --destructive: 0 70% 45%;
+    --destructive-foreground: 40 45% 97%;
+    --border: 33 18% 85%;
+    --input: 33 18% 85%;
+    --ring: 13 62% 41%;
+    --radius: 1rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Manrope', system-ui, sans-serif;
+  }
+
+  .font-display {
+    font-family: 'Dela Gothic One', 'Manrope', system-ui, sans-serif;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
