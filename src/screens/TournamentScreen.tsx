@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { countStitched } from '@/lib/store';
+import { countStitched, schemeTotal } from '@/lib/store';
 import type { Scheme, TournamentState } from '@/lib/store';
 import { multiplierForColors } from '@/lib/stitch';
 
@@ -53,7 +53,7 @@ export function TournamentScreen({ schemes, tournament, setTournament, onOpenTra
 
   const myScheme = schemes.find((s) => s.id === tournament.joinedSchemeId);
   const myDone = myScheme ? countStitched(myScheme) : 0;
-  const myTotal = myScheme ? myScheme.width * myScheme.height : 0;
+  const myTotal = myScheme ? schemeTotal(myScheme) : 0;
 
   const [now, setNow] = useState(Date.now());
   useEffect(() => {

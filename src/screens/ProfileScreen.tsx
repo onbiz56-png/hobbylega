@@ -1,4 +1,4 @@
-import { countStitched, levelInfo } from '@/lib/store';
+import { countStitched, levelInfo, schemeTotal } from '@/lib/store';
 import type { Scheme, TournamentState, UserProfile } from '@/lib/store';
 import { multiplierForColors } from '@/lib/stitch';
 import { Progress } from '@/components/ui/progress';
@@ -12,7 +12,7 @@ interface Props {
 
 export function ProfileScreen({ user, schemes, tournament, onOpenTournament }: Props) {
   const totalStitches = schemes.reduce((s, sc) => s + countStitched(sc), 0);
-  const totalCells = schemes.reduce((s, sc) => s + sc.width * sc.height, 0);
+  const totalCells = schemes.reduce((s, sc) => s + schemeTotal(sc), 0);
   const level = levelInfo(totalStitches);
   const joinedScheme = schemes.find((s) => s.id === tournament.joinedSchemeId);
 

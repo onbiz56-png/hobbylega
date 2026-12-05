@@ -10,10 +10,11 @@ export interface SchemeData {
   width: number;
   height: number;
   colors: PaletteColor[];
-  cells: Uint8Array; // индекс цвета палитры для каждой клетки
+  cells: Uint8Array; // индекс цвета палитры для каждой клетки (255 = пусто)
+  filledTotal?: number; // клетки с вышивкой (у схем XSD есть пустые)
 }
 
-const SYMBOLS = '✕▲●◆■✚◉❖★♦✱▣✢⬟'.split('');
+export const SYMBOLS = '✕▲●◆■✚◉❖★♦✱▣✢⬟'.split('');
 
 type RGB = [number, number, number];
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { cellsArray, setBit, stitchedArray } from '@/lib/store';
+import { cellsArray, setBit, stitchedArray, schemeTotal } from '@/lib/store';
 import type { Scheme } from '@/lib/store';
 import { bytesToBase64 } from '@/lib/stitch';
 
@@ -23,13 +23,14 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
   const offset = useRef({ x: 0, y: 0 });
 
   const cells = useMemo(() => cellsArray(scheme), [scheme]);
-  const total = scheme.width * scheme.height;
+  const total = schemeTotal(scheme);
   const inited = useRef(false);
+  const cellCount = scheme.width * scheme.height;
   const done = useMemo(() => {
     let n = 0;
-    for (let i = 0; i < total; i++) if (stitched[i >> 3] & (1 << (i & 7))) n++;
+    for (let i = 0; i < cellCount; i++) if (stitched[i >> 3] & (1 << (i & 7))) n++;
     return n;
-  }, [stitched, total]);
+  }, [stitched, cellCount]);
 
   // стартовый зум: чтобы клетки были крупными и видны символы
   useEffect(() => {
@@ -76,6 +77,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
       for (let x = x0; x < x1; x++) {
         const i = y * scheme.width + x;
         const ci = cells[i];
+        if (ci === 255) continue; // пустая клетка (дырка в схеме XSD)
         const px = ox + x * cell;
         const py = oy + y * cell;
         const isStitched = (stitched[i >> 3] >> (i & 7)) & 1;
@@ -122,6 +124,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
     const y = Math.floor((clientY - rect.top - offset.current.y) / cell);
     if (x < 0 || y < 0 || x >= scheme.width || y >= scheme.height) return;
     const i = y * scheme.width + x;
+    if (cells[i] === 255) return; // пустые клетки не отмечаем
     const next = stitched.slice();
     setBit(next, i, !((next[i >> 3] >> (i & 7)) & 1));
     setStitched(next);

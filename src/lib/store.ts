@@ -20,6 +20,12 @@ export interface Scheme {
   cells: string; // base64 Uint8Array — индексы палитры
   stitched: string; // base64 битовый массив: 1 = крестик вышит
   createdAt: number;
+  filledTotal?: number; // клетки с вышивкой (у XSD есть пустые клетки)
+}
+
+// Общее количество крестиков работы (для схем из картинок = все клетки)
+export function schemeTotal(s: Scheme): number {
+  return s.filledTotal ?? s.width * s.height;
 }
 
 export interface TournamentState {
