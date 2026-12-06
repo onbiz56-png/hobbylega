@@ -28,15 +28,8 @@ export function LoginScreen({ onLogin, inTelegram }: Props) {
   const season = useSeasonTheme();
 
   return (
-    <div
-      className="relative isolate min-h-dvh overflow-hidden bg-[#081625] text-slate-100"
-      style={{
-        backgroundImage: `url("${season.heroImage}")`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center 20%',
-      }}
-    >
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#061322]/75 via-[#07192a]/65 to-[#06111e]/95" />
+    <div className="relative isolate min-h-dvh overflow-hidden bg-gradient-to-br from-[#142d43] via-[#0b1c2c] to-[#06111e] text-slate-100">
+      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_15%,rgba(125,211,252,0.16),transparent_48%),linear-gradient(180deg,rgba(7,24,39,0.12),rgba(6,17,30,0.7))]" />
       <div className="pointer-events-none absolute -left-20 top-20 h-72 w-72 rounded-full bg-sky-400/15 blur-[100px]" />
       <div className="pointer-events-none absolute -right-24 bottom-20 h-80 w-80 rounded-full bg-cyan-300/10 blur-[110px]" />
 
