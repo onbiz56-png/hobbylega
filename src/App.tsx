@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { LoginScreen } from '@/screens/LoginScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
 import { StatsScreen } from '@/screens/StatsScreen';
-import { DetailsScreen } from '@/screens/DetailsScreen';
+import { HeroProfileScreen } from '@/screens/HeroProfileScreen';
 import { SchemesScreen } from '@/screens/SchemesScreen';
 import { TrackerScreen } from '@/screens/TrackerScreen';
 import { TournamentScreen } from '@/screens/TournamentScreen';
@@ -65,7 +65,7 @@ export default function App() {
   );
   const [tab, setTab] = useState<Tab>('profile');
   const [statsOpen, setStatsOpen] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [heroProfileOpen, setHeroProfileOpen] = useState(false);
   const [trackerId, setTrackerId] = useState<string | null>(null);
 
   const tg = getTelegramProfile();
@@ -163,16 +163,12 @@ export default function App() {
       <main>
         {statsOpen ? (
           <StatsScreen schemes={schemes} onBack={() => setStatsOpen(false)} />
-        ) : detailsOpen ? (
-          <DetailsScreen
+        ) : heroProfileOpen ? (
+          <HeroProfileScreen
             user={user}
             schemes={schemes}
             tournament={tournament}
-            onBack={() => setDetailsOpen(false)}
-            onOpenTournament={() => {
-              setDetailsOpen(false);
-              setTab('tournament');
-            }}
+            onBack={() => setHeroProfileOpen(false)}
           />
         ) : (
           <>
@@ -185,7 +181,7 @@ export default function App() {
             onOpenSchemes={() => setTab('schemes')}
             onOpenStats={() => setStatsOpen(true)}
             onOpenTracker={(id) => setTrackerId(id)}
-            onOpenDetails={() => setDetailsOpen(true)}
+            onOpenDetails={() => setHeroProfileOpen(true)}
           />
         )}
         {tab === 'schemes' && (

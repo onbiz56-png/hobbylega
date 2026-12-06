@@ -149,7 +149,7 @@ export function ProfileScreen({
             onClick={onOpenDetails}
             className="flex shrink-0 items-center rounded-lg border border-sky-200/20 bg-[#18283b]/80 px-3 py-1.5 text-xs font-medium text-sky-100/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] backdrop-blur-md transition active:scale-95"
           >
-            Подробнее →
+            В профиль →
           </button>
         </div>
 
