@@ -35,8 +35,8 @@ export function LoginScreen({ onLogin, inTelegram }: Props) {
 
       <main className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 py-8">
         <header className="mb-7 flex flex-col items-center text-center">
-          <div className="mb-5 rounded-[28px] border border-white/50 bg-sky-50/85 p-3.5 shadow-[0_12px_34px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl">
-            <img src="/icon.svg" alt="" className="h-[58px] w-[58px] object-contain" />
+          <div className="mb-5 rounded-[28px] border border-white/50 bg-sky-50/85 p-2 shadow-[0_12px_34px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl">
+            <img src="/icon.svg" alt="" className="h-[68px] w-[68px] object-contain" />
           </div>
           <h1 className="font-hero text-[42px] font-bold leading-none tracking-tight text-[#f4f8ff] drop-shadow-[0_3px_12px_rgba(0,0,0,0.65)]">
             Хобби<span className="text-cyan-200">Лига</span>
