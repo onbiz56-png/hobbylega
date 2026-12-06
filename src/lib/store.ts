@@ -140,12 +140,17 @@ export function countKnotDone(s: Scheme): number {
   return n;
 }
 
+export function schemeStitchScore(s: Scheme): number {
+  // One backstitch segment contributes half of a cross stitch to the score.
+  return countStitched(s) + countBackDone(s) * 0.5 + countKnotDone(s);
+}
+
 export function schemeWorkTotal(s: Scheme): number {
-  return schemeTotal(s) + schemeBackstitches(s).length + schemeKnots(s).length;
+  return schemeTotal(s) + schemeBackstitches(s).length * 0.5 + schemeKnots(s).length;
 }
 
 export function schemeWorkDone(s: Scheme): number {
-  return countStitched(s) + countBackDone(s) + countKnotDone(s);
+  return schemeStitchScore(s);
 }
 
 export { bytesToBase64 };

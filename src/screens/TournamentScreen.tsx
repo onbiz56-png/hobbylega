@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   countBackDone,
   countKnotDone,
-  countStitched,
   schemeBackstitches,
   schemeKnots,
-  schemeTotal,
+  schemeStitchScore,
+  schemeWorkTotal,
 } from '@/lib/store';
 import type { Scheme, TournamentState } from '@/lib/store';
 import { multiplierForColors } from '@/lib/stitch';
@@ -59,8 +59,8 @@ export function TournamentScreen({ schemes, tournament, setTournament, onOpenTra
   }, []);
 
   const myScheme = schemes.find((s) => s.id === tournament.joinedSchemeId);
-  const myDone = myScheme ? countStitched(myScheme) : 0;
-  const myTotal = myScheme ? schemeTotal(myScheme) : 0;
+  const myDone = myScheme ? schemeStitchScore(myScheme) : 0;
+  const myTotal = myScheme ? schemeWorkTotal(myScheme) : 0;
 
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -126,7 +126,7 @@ export function TournamentScreen({ schemes, tournament, setTournament, onOpenTra
               <div className="text-xs text-muted-foreground">Твоя схема</div>
               <div className="font-bold truncate">{myScheme.name}</div>
               <div className="text-xs text-muted-foreground mt-1">
-                {myDone.toLocaleString('ru-RU')} / {myTotal.toLocaleString('ru-RU')} крестиков
+                {myDone.toLocaleString('ru-RU')} / {myTotal.toLocaleString('ru-RU')} экв. крестиков
                 · ×{multiplierForColors(myScheme.colors.length).mult.toFixed(1)}
                 {(schemeBackstitches(myScheme).length > 0 || schemeKnots(myScheme).length > 0) && (
                   <span className="block mt-1">
@@ -200,7 +200,7 @@ export function TournamentScreen({ schemes, tournament, setTournament, onOpenTra
                 </div>
                 <div className="text-xs text-muted-foreground truncate">
                   «{row.scheme}» · {row.colors} цв. ·{' '}
-                  {row.done.toLocaleString('ru-RU')} крестиков
+                  {row.done.toLocaleString('ru-RU')} экв. крестиков
                 </div>
               </div>
               <div className="text-right shrink-0">
