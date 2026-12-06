@@ -1,4 +1,5 @@
 import { BadgeCheck, ShieldCheck, Snowflake, Trophy } from 'lucide-react';
+import { useSeasonTheme } from '@/lib/season';
 
 interface Props {
   onLogin: () => void;
@@ -24,11 +25,13 @@ const highlights = [
 ];
 
 export function LoginScreen({ onLogin, inTelegram }: Props) {
+  const season = useSeasonTheme();
+
   return (
     <div
       className="relative isolate min-h-dvh overflow-hidden bg-[#081625] text-slate-100"
       style={{
-        backgroundImage: 'url("/embroiderer-portrait.jpeg")',
+        backgroundImage: `url("${season.heroImage}")`,
         backgroundSize: 'cover',
         backgroundPosition: 'center 20%',
       }}
@@ -50,7 +53,7 @@ export function LoginScreen({ onLogin, inTelegram }: Props) {
           </p>
           <div className="mt-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-100/75">
             <Snowflake className="h-3.5 w-3.5" />
-            Твоя зимняя лига мастерства
+            Твоя {season.adjective} лига мастерства
             <Snowflake className="h-3.5 w-3.5" />
           </div>
         </header>

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { countStitched, levelInfo, schemeStitchScore } from '@/lib/store';
 import type { Scheme, TournamentState, UserProfile } from '@/lib/store';
+import { useSeasonTheme } from '@/lib/season';
 
 
 interface Props {
@@ -36,6 +37,7 @@ export function ProfileScreen({
   onOpenStats,
   onOpenTracker,
 }: Props) {
+  const season = useSeasonTheme();
   const totalStitches = schemes.reduce((sum, scheme) => sum + schemeStitchScore(scheme), 0);
   const level = levelInfo(totalStitches);
   const joinedScheme = schemes.find((scheme) => scheme.id === tournament.joinedSchemeId);
@@ -63,8 +65,7 @@ export function ProfileScreen({
       <div
         className="mx-auto max-w-md overflow-hidden rounded-b-[22px] border-x border-b border-sky-100/15 bg-[#0b1927] bg-no-repeat pb-4 shadow-[0_18px_70px_rgba(0,0,0,0.45)]"
         style={{
-          backgroundImage:
-            'linear-gradient(180deg, rgba(7, 24, 39, 0.10) 0%, rgba(7, 24, 39, 0.24) 32%, rgba(7, 24, 39, 0.42) 64%, rgba(7, 24, 39, 0.58) 100%), url("/embroiderer-portrait.jpeg")',
+          backgroundImage: `linear-gradient(180deg, rgba(7, 24, 39, 0.10) 0%, rgba(7, 24, 39, 0.24) 32%, rgba(7, 24, 39, 0.42) 64%, rgba(7, 24, 39, 0.58) 100%), url("${season.heroImage}")`,
           backgroundSize: '100% 100%, 100% auto',
           backgroundPosition: 'center, center top',
         }}
@@ -72,7 +73,7 @@ export function ProfileScreen({
         {/* Hero photo fades into the same full-page photograph below, without a hard seam. */}
         <section className="relative h-[min(52dvh,430px)] min-h-[340px] overflow-hidden">
           <img
-            src="/embroiderer-portrait.jpeg"
+            src={season.heroImage}
             alt="Вышивальщица за работой, с пяльцами и иглой в руках"
             className="absolute inset-0 h-full w-full object-cover object-top"
             style={{
@@ -207,7 +208,7 @@ export function ProfileScreen({
             </div>
           </div>
           <div className="mt-2 text-center text-[11px] font-medium text-slate-300/85">
-            Зимний чемпионат · {Math.min(3, schemes.length)}/3
+            {season.championship} · {Math.min(3, schemes.length)}/3
           </div>
         </button>
 
