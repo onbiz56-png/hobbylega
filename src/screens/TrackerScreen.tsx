@@ -20,6 +20,7 @@ interface Props {
 }
 
 type Tool = 'cross' | 'back' | 'knot' | 'hand';
+type StitchView = 'all' | 'cross' | 'back' | 'knot';
 
 type HistEntry =
   | { t: 0; ids: number[]; v: number }
@@ -38,6 +39,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
   const [backDone, setBackDone] = useState<Uint8Array>(() => backDoneArray(scheme));
   const [knotDone, setKnotDone] = useState<Uint8Array>(() => knotDoneArray(scheme));
   const [tool, setTool] = useState<Tool>('cross');
+  const [stitchView, setStitchView] = useState<StitchView>('cross');
   const [pencil, setPencil] = useState(true); // true = рисую, false = стираю
   const [locked, setLocked] = useState(false);
   const [grid, setGrid] = useState(true);
@@ -210,8 +212,9 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    for (let y = y0; y < y1; y++) {
-      for (let x = x0; x < x1; x++) {
+    if (stitchView === 'all' || stitchView === 'cross') {
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
         const i = y * W + x;
         const ci = cells[i];
         if (ci === 255 || ci >= scheme.colors.length) continue;
@@ -248,6 +251,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
             ctx.fillStyle = FG;
             ctx.fillText(col.symbol, px + s / 2, py + s / 2 + 0.5);
           }
+        }
         }
       }
     }
@@ -292,6 +296,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
     }
 
     for (let bi = 0; bi < backstitches.length; bi++) {
+      if (stitchView !== 'all' && stitchView !== 'back') continue;
       const b = backstitches[bi];
       const dim = filter !== null && filter !== b.color;
       const isDone = (backDone[bi >> 3] >> (bi & 7)) & 1;
@@ -308,6 +313,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
     ctx.setLineDash([]);
 
     for (let ki = 0; ki < knots.length; ki++) {
+      if (stitchView !== 'all' && stitchView !== 'knot') continue;
       const k = knots[ki];
       const dim = filter !== null && filter !== k.color;
       const isDone = (knotDone[ki >> 3] >> (ki & 7)) & 1;
@@ -331,7 +337,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
       }
     }
     ctx.globalAlpha = 1;
-  }, [stitched, backDone, knotDone, filter, grid, viewTick, cells, backstitches, knots, scheme]);
+  }, [stitched, backDone, knotDone, filter, grid, stitchView, viewTick, cells, backstitches, knots, scheme]);
 
   // --- Колесо мыши: зум (непассивный слушатель, чтобы preventDefault сработал) ---
   useEffect(() => {
@@ -362,6 +368,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
   };
 
   const cellAt = (x: number, y: number): number => {
+    if (stitchView !== 'all' && stitchView !== 'cross') return -1;
     const cx = Math.floor((x - V.current.ox) / V.current.s);
     const cy = Math.floor((y - V.current.oy) / V.current.s);
     if (cx < 0 || cy < 0 || cx >= scheme.width || cy >= scheme.height) return -1;
@@ -383,7 +390,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
     const thr = Math.max(0.35, 12 / V.current.s);
     let best: { kind: 'back' | 'knot'; idx: number } | null = null;
     let bd = thr;
-    if (toolRef.current === 'back') {
+    if (toolRef.current === 'back' && (stitchView === 'all' || stitchView === 'back')) {
       for (let bi = 0; bi < backstitches.length; bi++) {
         const o = backstitches[bi];
         if (!okc(o.color)) continue;
@@ -398,7 +405,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
         }
       }
     }
-    if (toolRef.current === 'knot') {
+    if (toolRef.current === 'knot' && (stitchView === 'all' || stitchView === 'knot')) {
       for (let ki = 0; ki < knots.length; ki++) {
         const o = knots[ki];
         if (!okc(o.color)) continue;
@@ -638,7 +645,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
             )}
           </div>
           <label className="min-w-0">
-            <span className="block text-[10px] font-bold text-muted-foreground mb-1">Тип стежка</span>
+            <span className="block text-[10px] font-bold text-muted-foreground mb-1">Чем отмечать</span>
             <select
               aria-label="Выбор типа стежка"
               value={tool}
@@ -652,6 +659,20 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
             </select>
           </label>
         </div>
+        <label className="block mt-2">
+          <span className="block text-[10px] font-bold text-muted-foreground mb-1">Что показывать на схеме</span>
+          <select
+            aria-label="Фильтр отображения по типу стежка"
+            value={stitchView}
+            onChange={(e) => setStitchView(e.target.value as StitchView)}
+            className="w-full bg-card border rounded-xl px-2.5 py-2 text-xs font-bold"
+          >
+            <option value="all">Все типы вместе</option>
+            <option value="cross">Только крестики</option>
+            <option value="back" disabled={!backstitches.length}>Только бэкстич ({backstitches.length})</option>
+            <option value="knot" disabled={!knots.length}>Только узелки ({knots.length})</option>
+          </select>
+        </label>
         {filter !== null && scheme.colors[filter] && (
           <div className="mt-2 text-xs flex items-center gap-2 text-muted-foreground">
             <span className="w-3 h-3 rounded-sm border" style={{ backgroundColor: scheme.colors[filter].hex }} />
