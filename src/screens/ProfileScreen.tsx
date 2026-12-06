@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import {
   Award,
   Grid3X3,
@@ -6,24 +5,9 @@ import {
   Snowflake,
   Spool,
   Star,
-  Trophy,
-  Sparkles,
 } from 'lucide-react';
-import {
-  countBackDone,
-  countKnotsDoneOfKind,
-  countStitched,
-  formatSchemeDate,
-  knotsOfKind,
-  levelInfo,
-  schemeBackstitches,
-  schemeStitchScore,
-  schemeTotal,
-  schemeWorkDone,
-  schemeWorkTotal,
-} from '@/lib/store';
-import type { DailyProgress, Scheme, TournamentState, UserProfile } from '@/lib/store';
-import { multiplierForColors } from '@/lib/stitch';
+import { countStitched, levelInfo, schemeStitchScore } from '@/lib/store';
+import type { Scheme, TournamentState, UserProfile } from '@/lib/store';
 
 
 interface Props {
@@ -32,6 +16,7 @@ interface Props {
   tournament: TournamentState;
   onOpenTournament: () => void;
   onOpenSchemes: () => void;
+  onOpenStats: () => void;
   onOpenTracker: (id: string) => void;
 }
 
@@ -48,55 +33,18 @@ export function ProfileScreen({
   tournament,
   onOpenTournament,
   onOpenSchemes,
+  onOpenStats,
   onOpenTracker,
 }: Props) {
   const totalStitches = schemes.reduce((sum, scheme) => sum + schemeStitchScore(scheme), 0);
-  const totalWorkDone = schemes.reduce((sum, scheme) => sum + schemeWorkDone(scheme), 0);
-  const totalWork = schemes.reduce((sum, scheme) => sum + schemeWorkTotal(scheme), 0);
   const level = levelInfo(totalStitches);
   const joinedScheme = schemes.find((scheme) => scheme.id === tournament.joinedSchemeId);
   const startScheme = joinedScheme ?? [...schemes].sort((a, b) => b.createdAt - a.createdAt)[0];
-  const overallPct = totalWork ? Math.round((totalWorkDone / totalWork) * 100) : 0;
   const xp = Math.round(totalStitches);
+  const crossCount = schemes.reduce((sum, scheme) => sum + countStitched(scheme), 0);
   const leaguePct = Math.min(100, (xp / 1200) * 100);
   const rankLevel = Math.max(1, Math.floor(totalStitches / 1000) + 1);
   const starCount = Math.max(1, Math.min(5, Math.ceil(Math.max(level.progress, 0.08) * 5)));
-
-  const breakdown = schemes.reduce(
-    (totals, scheme) => {
-      totals.crossDone += countStitched(scheme);
-      totals.crossTotal += schemeTotal(scheme);
-      totals.backDone += countBackDone(scheme);
-      totals.backTotal += schemeBackstitches(scheme).length;
-      totals.frenchDone += countKnotsDoneOfKind(scheme, 'french-knot');
-      totals.frenchTotal += knotsOfKind(scheme, 'french-knot').length;
-      totals.beadDone += countKnotsDoneOfKind(scheme, 'bead');
-      totals.beadTotal += knotsOfKind(scheme, 'bead').length;
-      return totals;
-    },
-    { crossDone: 0, crossTotal: 0, backDone: 0, backTotal: 0, frenchDone: 0, frenchTotal: 0, beadDone: 0, beadTotal: 0 }
-  );
-
-  const recentActivity = useMemo(() => {
-    const days = new Map<string, DailyProgress>();
-    schemes.forEach((scheme) => {
-      (scheme.dailyProgress ?? []).forEach((entry) => {
-        const day = days.get(entry.date) ?? {
-          date: entry.date,
-          crosses: 0,
-          backstitches: 0,
-          frenchKnots: 0,
-          beads: 0,
-        };
-        day.crosses += entry.crosses;
-        day.backstitches += entry.backstitches;
-        day.frenchKnots += entry.frenchKnots;
-        day.beads += entry.beads;
-        days.set(entry.date, day);
-      });
-    });
-    return [...days.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);
-  }, [schemes]);
 
   const threadCount = new Set(
     schemes.flatMap((scheme) =>
@@ -109,10 +57,6 @@ export function ProfileScreen({
         )
     )
   ).size;
-
-  const scrollToStats = () => {
-    document.getElementById('profile-progress')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
 
   return (
     <div className="min-h-dvh overflow-hidden bg-[#0b1927] text-slate-100">
@@ -159,7 +103,7 @@ export function ProfileScreen({
                   <Grid3X3 className="h-4 w-4 text-sky-100" />
                   <span className="flex flex-col text-left leading-[1.05]">
                     <span className="text-[9px] text-white/70">крестики</span>
-                    <span className="text-[11px] font-bold tabular-nums">{breakdown.crossDone.toLocaleString('ru-RU')}</span>
+                    <span className="text-[11px] font-bold tabular-nums">{crossCount.toLocaleString('ru-RU')}</span>
                   </span>
                 </span>
                 <span className="h-6 w-px bg-white/30" />
@@ -174,7 +118,7 @@ export function ProfileScreen({
               <button
                 aria-label="Настройки"
                 title="Настройки и статистика"
-                onClick={scrollToStats}
+                onClick={onOpenStats}
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-white/35 bg-sky-100/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-lg transition hover:bg-sky-100/30"
               >
                 <Settings className="h-[18px] w-[18px]" />
@@ -199,7 +143,7 @@ export function ProfileScreen({
             {user.name} · {level.name}
           </h1>
           <button
-            onClick={scrollToStats}
+            onClick={onOpenStats}
             className="flex shrink-0 items-center rounded-lg border border-sky-200/20 bg-[#18283b]/80 px-3 py-1.5 text-xs font-medium text-sky-100/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] backdrop-blur-md transition active:scale-95"
           >
             Подробнее →
@@ -283,74 +227,6 @@ export function ProfileScreen({
           </span>
         </button>
 
-        {/* Detailed statistics keep the existing progress features available */}
-        <section id="profile-progress" className="mx-3 mt-5 scroll-mt-4 rounded-2xl border border-sky-100/15 bg-slate-900/90 p-4 shadow-xl">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="font-display text-sm">СТАТИСТИКА</h2>
-            <span className="font-display text-lg text-cyan-200">{overallPct}%</span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-slate-950">
-            <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-sky-200" style={{ width: `${overallPct}%` }} />
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {[
-              ['Крестики', breakdown.crossDone, breakdown.crossTotal],
-              ['Бэкстич', breakdown.backDone, breakdown.backTotal],
-              ['Фр. узелки', breakdown.frenchDone, breakdown.frenchTotal],
-              ['Бисер', breakdown.beadDone, breakdown.beadTotal],
-            ].map(([label, done, total]) => (
-              <div key={label} className="rounded-xl border border-white/10 bg-white/5 p-2">
-                <div className="text-[10px] text-slate-400">{label}</div>
-                <div className="text-xs font-bold">{done} / {total}</div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-4 flex items-center gap-2 text-xs text-slate-300">
-            <Trophy className="h-4 w-4 text-cyan-200" />
-            {totalStitches.toLocaleString('ru-RU')} эквивалентных крестиков · {multiplierForColors(schemes[0]?.colors.length ?? 0).label}
-          </div>
-
-          {schemes.length > 0 && (
-            <div className="mt-4 space-y-3 border-t border-white/10 pt-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Прогресс по схемам</h3>
-              {schemes.map((scheme) => {
-                const total = schemeWorkTotal(scheme);
-                const done = schemeWorkDone(scheme);
-                const pct = total ? Math.round((done / total) * 100) : 0;
-                return (
-                  <div key={scheme.id}>
-                    <div className="flex justify-between gap-2 text-xs">
-                      <span className="truncate">{scheme.name}</span>
-                      <span className="shrink-0">{pct}%</span>
-                    </div>
-                    <div className="mt-0.5 text-[10px] text-slate-500">Загружена {formatSchemeDate(scheme.createdAt)}</div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="mt-4 border-t border-white/10 pt-3">
-            <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-              <Sparkles className="h-3.5 w-3.5 text-cyan-200" /> Активность по дням
-            </div>
-            {recentActivity.length ? (
-              <div className="space-y-2">
-                {recentActivity.map((day) => {
-                  const dayTotal = day.crosses + day.backstitches + day.frenchKnots + day.beads;
-                  return (
-                    <div key={day.date} className="flex items-center justify-between gap-3 text-xs">
-                      <span className="text-slate-300">{formatSchemeDate(new Date(`${day.date}T12:00:00`).getTime())}</span>
-                      <span className="font-bold text-cyan-100">{dayTotal}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-[11px] text-slate-500">Отмечай стежки — здесь появится история.</p>
-            )}
-          </div>
-        </section>
       </div>
     </div>
   );

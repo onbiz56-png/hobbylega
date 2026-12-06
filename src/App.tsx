@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LoginScreen } from '@/screens/LoginScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
+import { StatsScreen } from '@/screens/StatsScreen';
 import { SchemesScreen } from '@/screens/SchemesScreen';
 import { TrackerScreen } from '@/screens/TrackerScreen';
 import { TournamentScreen } from '@/screens/TournamentScreen';
@@ -62,6 +63,7 @@ export default function App() {
     { joinedSchemeId: null, joinedAt: null }
   );
   const [tab, setTab] = useState<Tab>('profile');
+  const [statsOpen, setStatsOpen] = useState(false);
   const [trackerId, setTrackerId] = useState<string | null>(null);
 
   const tg = getTelegramProfile();
@@ -157,13 +159,18 @@ export default function App() {
   return (
     <div className="min-h-100dvh">
       <main>
-        {tab === 'profile' && (
+        {statsOpen ? (
+          <StatsScreen schemes={schemes} onBack={() => setStatsOpen(false)} />
+        ) : (
+          <>
+            {tab === 'profile' && (
           <ProfileScreen
             user={user}
             schemes={schemes}
             tournament={tournament}
             onOpenTournament={() => setTab('tournament')}
             onOpenSchemes={() => setTab('schemes')}
+            onOpenStats={() => setStatsOpen(true)}
             onOpenTracker={(id) => setTrackerId(id)}
           />
         )}
@@ -175,13 +182,15 @@ export default function App() {
             onDeleteScheme={deleteScheme}
           />
         )}
-        {tab === 'tournament' && (
-          <TournamentScreen
-            schemes={schemes}
-            tournament={tournament}
-            setTournament={setTournament}
-            onOpenTracker={(id) => setTrackerId(id)}
-          />
+            {tab === 'tournament' && (
+              <TournamentScreen
+                schemes={schemes}
+                tournament={tournament}
+                setTournament={setTournament}
+                onOpenTracker={(id) => setTrackerId(id)}
+              />
+            )}
+          </>
         )}
       </main>
 
