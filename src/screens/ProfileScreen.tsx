@@ -1,4 +1,4 @@
-import { countStitched, levelInfo, schemeWorkDone, schemeWorkTotal } from '@/lib/store';
+import { levelInfo, schemeStitchScore, schemeWorkDone, schemeWorkTotal } from '@/lib/store';
 import type { Scheme, TournamentState, UserProfile } from '@/lib/store';
 import { multiplierForColors } from '@/lib/stitch';
 import { Progress } from '@/components/ui/progress';
@@ -11,7 +11,7 @@ interface Props {
 }
 
 export function ProfileScreen({ user, schemes, tournament, onOpenTournament }: Props) {
-  const totalStitches = schemes.reduce((s, sc) => s + countStitched(sc), 0);
+  const totalStitches = schemes.reduce((s, sc) => s + schemeStitchScore(sc), 0);
   const totalWorkDone = schemes.reduce((s, sc) => s + schemeWorkDone(sc), 0);
   const totalWork = schemes.reduce((s, sc) => s + schemeWorkTotal(sc), 0);
   const level = levelInfo(totalStitches);
@@ -41,7 +41,7 @@ export function ProfileScreen({ user, schemes, tournament, onOpenTournament }: P
             <div className="flex items-baseline justify-between">
               <span className="font-bold">{level.name}</span>
               <span className="text-xs text-muted-foreground">
-                {totalStitches.toLocaleString('ru-RU')} крестиков
+                {totalStitches.toLocaleString('ru-RU')} эквивалентных крестиков
               </span>
             </div>
             {level.nextAt !== null && (
@@ -49,7 +49,7 @@ export function ProfileScreen({ user, schemes, tournament, onOpenTournament }: P
                 <Progress value={Math.min(100, level.progress * 100)} className="h-2 mt-2" />
                 <div className="text-xs text-muted-foreground mt-1">
                   до уровня «{level.nextAt === 3000 ? 'Мастер' : 'Легенда'}» —{' '}
-                  {(level.nextAt - totalStitches).toLocaleString('ru-RU')} крестиков
+                  {(level.nextAt - totalStitches).toLocaleString('ru-RU')} эквивалентных крестиков
                 </div>
               </>
             )}
@@ -102,7 +102,7 @@ export function ProfileScreen({ user, schemes, tournament, onOpenTournament }: P
           <div className="text-xs opacity-80">Ты участвуешь · ВышиБаттл: Спринт №1</div>
           <div className="font-bold mt-1">Схема «{joinedScheme.name}»</div>
           <div className="text-sm opacity-90 mt-1">
-            {countStitched(joinedScheme).toLocaleString('ru-RU')} крестиков · множитель ×
+            {schemeStitchScore(joinedScheme).toLocaleString('ru-RU')} эквивалентных крестиков · множитель ×
             {multiplierForColors(joinedScheme.colors.length).mult.toFixed(1)}
           </div>
         </button>

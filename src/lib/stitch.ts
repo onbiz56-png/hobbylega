@@ -1,9 +1,23 @@
 // Движок конвертации картинки в схему вышивания (median cut + привязка к палитре)
 
+import { matchDmcColor } from './dmc';
+
+export interface ThreadBlendComponent {
+  brand: string;
+  number: string;
+  strands: number;
+}
+
 export interface PaletteColor {
   hex: string;
   count: number;
   symbol: string;
+  brand?: string;
+  number?: string;
+  name?: string;
+  approximate?: boolean;
+  blend?: ThreadBlendComponent[];
+  strands?: number;
 }
 
 export interface Backstitch {
@@ -30,7 +44,9 @@ export interface SchemeData {
   knots: Knot[];
 }
 
-export const SYMBOLS = '✕▲●◆■✚◉❖★♦✱▣✢⬟'.split('');
+export const SYMBOLS = Array.from(
+  '✕▲●◆■✚◉❖★♦✱▣✢⬟○△□☆♠♣♥♧♡♢※∞≋§¶@#$%&?!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+);
 
 type RGB = [number, number, number];
 
@@ -74,10 +90,16 @@ export async function imageToScheme(
   palette.forEach((rgb, i) => {
     if (counts[i] === 0) return;
     remap.set(i, colors.length);
+    const hex = rgbToHex(rgb);
+    const thread = matchDmcColor(hex);
     colors.push({
-      hex: rgbToHex(rgb),
+      hex,
       count: counts[i],
       symbol: SYMBOLS[colors.length % SYMBOLS.length],
+      brand: 'DMC',
+      number: thread.number,
+      name: thread.name,
+      approximate: true,
     });
   });
   for (let i = 0; i < cells.length; i++) {

@@ -8,6 +8,12 @@ export interface XsdSchemeColor {
   hex: string;
   symbol: string;
   count: number;
+  brand?: string;
+  number?: string;
+  name?: string;
+  approximate?: boolean;
+  blend?: { brand: string; number: string; strands: number }[];
+  strands?: number;
 }
 
 // Преобразует распарсенный XSD во внутренний формат схемы приложения.
@@ -35,8 +41,20 @@ export function xsdToSchemeData(x: XsdScheme): {
       const src = x.colors[oldIdx];
       // Коды символов из XSD — это индексы в фирменном шрифте Pattern Maker,
       // которого нет на телефонах (рендерятся пустотой). Всегда ставим свои символы.
+      // Pattern Maker often stores a glyph index from a private font; its raw
+      // Unicode character can render as an unrelated punctuation mark here.
+      // Assign a stable, printable symbol from our own chart palette instead.
       const symbol = SYMBOLS[fallbackSymbol++ % SYMBOLS.length];
-      colors.push({ hex: src?.hex ?? '#999999', symbol, count: 0 });
+      colors.push({
+        hex: src?.hex ?? '#999999',
+        symbol,
+        count: 0,
+        brand: src?.brand,
+        number: src?.number,
+        name: src?.name,
+        blend: src?.blend,
+        strands: src?.strands,
+      });
       counts.push(0);
     }
     return ni;
@@ -73,6 +91,8 @@ export interface XsdColor {
   name: string;
   hex: string;
   symbol: string | null; // символ из схемы (код из шрифта Pattern Maker)
+  blend?: { brand: string; number: string; strands: number }[];
+  strands?: number;
 }
 
 export interface XsdBackstitch {
@@ -391,20 +411,34 @@ function readPaletteItem(r: Reader): XsdColor {
   const name = r.cstring(COLOR_NAME_LENGTH);
   const hex = r.hexColor();
   r.skip(1);
-  // blends (смеси ниток) — читаем и пропускаем
-  const blendsCount = r.u16();
+  // Компоненты смешанной нити: бренд + номер для каждого цвета.
+  const blendsCount = Math.min(r.u16(), BLEND_COLORS_NUMBER);
+  const blend: { brand: string; number: string; strands: number }[] = [];
   for (let i = 0; i < blendsCount; i++) {
-    r.skip(1); // brand id
-    r.skip(COLOR_NUMBER_LENGTH + 1);
+    const componentBrandId = r.u8();
+    const componentNumber = r.cstring(COLOR_NUMBER_LENGTH);
+    blend.push({
+      brand: BRANDS[componentBrandId] ?? 'Unknown',
+      number: componentNumber,
+      strands: 0,
+    });
   }
   r.skip((BLEND_COLORS_NUMBER - blendsCount) * 12);
-  r.skip(blendsCount); // strands смесей
+  for (let i = 0; i < blendsCount; i++) blend[i].strands = r.u8();
   r.skip(BLEND_COLORS_NUMBER - blendsCount);
   const isBead = r.u32() === 1;
   if (isBead) r.skip(4);
   else r.skip(4);
   r.skip(2);
-  return { brand, number, name, hex, symbol: null };
+  return {
+    brand,
+    number,
+    name,
+    hex,
+    symbol: null,
+    blend: blend.length ? blend : undefined,
+    strands: blend.length ? undefined : 2,
+  };
 }
 
 function readSymbolFormats(r: Reader, paletteSize: number): void {

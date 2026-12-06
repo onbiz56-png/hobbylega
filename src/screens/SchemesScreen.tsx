@@ -22,6 +22,7 @@ import {
   multiplierForColors,
 } from '@/lib/stitch';
 import type { SchemeData } from '@/lib/stitch';
+import { threadColorLabel, threadStrandLabel } from '@/lib/dmc';
 import { parseXsd, xsdToSchemeData } from '@/lib/xsd';
 import type { XsdScheme } from '@/lib/xsd';
 
@@ -342,15 +343,24 @@ function UploadWizard({
                       ×{mult!.mult.toFixed(1)} · {mult!.label}
                     </span>
                   </div>
-                  <div className="grid grid-cols-4 gap-2 max-h-56 overflow-y-auto no-scrollbar">
+                  <p className="text-[11px] text-muted-foreground mb-3">
+                    {xsdInfo
+                      ? 'Показаны номера и названия ниток из файла схемы.'
+                      : 'Для каждого цвета подобран ближайший оттенок DMC по изображению. Это приблизительное соответствие — экранный цвет может отличаться от нити.'}
+                  </p>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-56 overflow-y-auto no-scrollbar">
                     {result.colors.map((c) => (
-                      <div key={c.hex} className="text-center">
+                      <div key={`${c.hex}-${c.number ?? c.brand ?? ''}`} className="text-center min-w-0">
                         <div
                           className="w-full aspect-square rounded-xl border"
                           style={{ backgroundColor: c.hex }}
+                          title={`${threadColorLabel(c)} · ${c.hex}`}
                         />
-                        <div className="text-[10px] text-muted-foreground mt-1 truncate">
-                          {c.symbol} · {c.count}
+                        <div className="text-[10px] font-bold mt-1 truncate" title={threadColorLabel(c)}>
+                          {threadColorLabel(c)}
+                        </div>
+                        <div className="text-[10px] text-muted-foreground truncate">
+                          {c.symbol} · {c.count} стежков · {threadStrandLabel(c)} нити
                         </div>
                       </div>
                     ))}
