@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { base64ToBytes, bytesToBase64 } from './stitch';
-import type { PaletteColor } from './stitch';
+import type { Backstitch, Knot, PaletteColor } from './stitch';
 
 // ---------- Типы ----------
 
@@ -21,6 +21,18 @@ export interface Scheme {
   stitched: string; // base64 битовый массив: 1 = крестик вышит
   createdAt: number;
   filledTotal?: number; // клетки с вышивкой (у XSD есть пустые клетки)
+  // Бэкстич и узелки (опционально для совместимости со старыми схемами)
+  backstitches?: Backstitch[];
+  knots?: Knot[];
+  backDone?: string; // base64 битовый массив: 1 = сегмент бэкстича вышит
+  knotDone?: string; // base64 битовый массив: 1 = узелок вышит
+}
+
+// Прогресс вышивания схемы (крестики + бэкстич + узелки)
+export interface SchemeProgress {
+  stitched: string;
+  backDone: string;
+  knotDone: string;
 }
 
 // Общее количество крестиков работы (для схем из картинок = все клетки)
@@ -92,6 +104,48 @@ export function countStitched(scheme: Scheme): number {
 
 export function emptyStitched(scheme: Scheme): Uint8Array {
   return new Uint8Array(Math.ceil((scheme.width * scheme.height) / 8));
+}
+
+export function schemeBackstitches(s: Scheme): Backstitch[] {
+  return s.backstitches ?? [];
+}
+
+export function schemeKnots(s: Scheme): Knot[] {
+  return s.knots ?? [];
+}
+
+export function backDoneArray(s: Scheme): Uint8Array {
+  const n = schemeBackstitches(s).length;
+  const bytes = s.backDone ? base64ToBytes(s.backDone) : new Uint8Array(0);
+  return bytes.length * 8 >= n ? bytes : new Uint8Array(Math.ceil(n / 8));
+}
+
+export function knotDoneArray(s: Scheme): Uint8Array {
+  const n = schemeKnots(s).length;
+  const bytes = s.knotDone ? base64ToBytes(s.knotDone) : new Uint8Array(0);
+  return bytes.length * 8 >= n ? bytes : new Uint8Array(Math.ceil(n / 8));
+}
+
+export function countBackDone(s: Scheme): number {
+  const arr = backDoneArray(s);
+  let n = 0;
+  for (let i = 0; i < schemeBackstitches(s).length; i++) if (getBit(arr, i)) n++;
+  return n;
+}
+
+export function countKnotDone(s: Scheme): number {
+  const arr = knotDoneArray(s);
+  let n = 0;
+  for (let i = 0; i < schemeKnots(s).length; i++) if (getBit(arr, i)) n++;
+  return n;
+}
+
+export function schemeWorkTotal(s: Scheme): number {
+  return schemeTotal(s) + schemeBackstitches(s).length + schemeKnots(s).length;
+}
+
+export function schemeWorkDone(s: Scheme): number {
+  return countStitched(s) + countBackDone(s) + countKnotDone(s);
 }
 
 export { bytesToBase64 };

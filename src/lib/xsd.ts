@@ -12,17 +12,35 @@ export interface XsdSchemeColor {
 
 // Преобразует распарсенный XSD во внутренний формат схемы приложения.
 // Оставляет только реально используемые цвета, пустые клетки = 255.
+// Цвета бэкстича/узелков тоже попадают в палитру, даже если в клетках не встречаются.
 export function xsdToSchemeData(x: XsdScheme): {
   width: number;
   height: number;
   filledTotal: number;
   colors: XsdSchemeColor[];
   cells: Uint8Array;
+  backstitches: { x1: number; y1: number; x2: number; y2: number; color: number }[];
+  knots: { x: number; y: number; color: number }[];
 } {
   const remap = new Map<number, number>();
   const colors: XsdSchemeColor[] = [];
   const counts: number[] = [];
   let fallbackSymbol = 0;
+
+  const ensureColor = (oldIdx: number): number => {
+    let ni = remap.get(oldIdx);
+    if (ni === undefined) {
+      ni = colors.length;
+      remap.set(oldIdx, ni);
+      const src = x.colors[oldIdx];
+      // Коды символов из XSD — это индексы в фирменном шрифте Pattern Maker,
+      // которого нет на телефонах (рендерятся пустотой). Всегда ставим свои символы.
+      const symbol = SYMBOLS[fallbackSymbol++ % SYMBOLS.length];
+      colors.push({ hex: src?.hex ?? '#999999', symbol, count: 0 });
+      counts.push(0);
+    }
+    return ni;
+  };
 
   const cells = new Uint8Array(x.cells.length);
   let filledTotal = 0;
@@ -33,22 +51,20 @@ export function xsdToSchemeData(x: XsdScheme): {
       continue;
     }
     filledTotal++;
-    let ni = remap.get(c);
-    if (ni === undefined) {
-      ni = colors.length;
-      remap.set(c, ni);
-      const src = x.colors[c];
-      // Коды символов из XSD — это индексы в фирменном шрифте Pattern Maker,
-      // которого нет на телефонах (рендерятся пустотой). Всегда ставим свои символы.
-      const symbol = SYMBOLS[fallbackSymbol++ % SYMBOLS.length];
-      colors.push({ hex: src?.hex ?? '#999999', symbol, count: 0 });
-      counts.push(0);
-    }
+    const ni = ensureColor(c);
     counts[ni]++;
     cells[i] = ni;
   }
   colors.forEach((col, i) => (col.count = counts[i]));
-  return { width: x.width, height: x.height, filledTotal, colors, cells };
+
+  const backstitches = (x.backstitches ?? [])
+    .filter((b) => b.color >= 0 && b.color < x.colors.length)
+    .map((b) => ({ x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2, color: ensureColor(b.color) }));
+  const knots = (x.knots ?? [])
+    .filter((k) => k.color >= 0 && k.color < x.colors.length)
+    .map((k) => ({ x: k.x, y: k.y, color: ensureColor(k.color) }));
+
+  return { width: x.width, height: x.height, filledTotal, colors, cells, backstitches, knots };
 }
 
 export interface XsdColor {
@@ -59,6 +75,20 @@ export interface XsdColor {
   symbol: string | null; // символ из схемы (код из шрифта Pattern Maker)
 }
 
+export interface XsdBackstitch {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  color: number; // индекс в colors (исходная палитра XSD)
+}
+
+export interface XsdKnot {
+  x: number;
+  y: number;
+  color: number; // индекс в colors (исходная палитра XSD)
+}
+
 export interface XsdScheme {
   title: string;
   author: string;
@@ -66,6 +96,8 @@ export interface XsdScheme {
   height: number;
   colors: XsdColor[];
   cells: Uint8Array; // width*height, 255 = пустая клетка
+  backstitches: XsdBackstitch[];
+  knots: XsdKnot[];
   stats: { full: number; partial: number; knots: number; backstitches: number };
 }
 
@@ -335,7 +367,8 @@ export function parseXsd(buffer: ArrayBuffer): XsdScheme {
   skipSpecialStitchModels(r);
 
   // --- Узлы: французские узелки, бэкстич ---
-  const joints = readJoints(r, jointsCount);
+  const joints = readJoints(r, jointsCount, paletteSize);
+  const { backstitches, knots } = normalizeJoints(joints, width, height);
 
   return {
     title: title || 'Схема XSD',
@@ -344,7 +377,9 @@ export function parseXsd(buffer: ArrayBuffer): XsdScheme {
     height,
     colors: palette,
     cells,
-    stats: { full, partial, knots: joints.knots, backstitches: joints.backstitches },
+    backstitches,
+    knots,
+    stats: { full, partial, knots: knots.length, backstitches: backstitches.length },
   };
 }
 
@@ -484,50 +519,105 @@ function skipSpecialStitchModels(r: Reader): void {
       if (r.u16() !== VALID_SIGNATURE) break;
       const jointsCount = r.u16();
       if (jointsCount === 0) continue;
-      readJoints(r, jointsCount);
+      readJoints(r, jointsCount, 240);
     }
   }
 }
 
-function readJoints(r: Reader, jointsCount: number): { knots: number; backstitches: number } {
-  let knots = 0;
-  let backstitches = 0;
+function readJoints(
+  r: Reader,
+  jointsCount: number,
+  paletteSize: number
+): { knots: XsdKnot[]; backstitches: XsdBackstitch[] } {
+  const knots: XsdKnot[] = [];
+  const backstitches: XsdBackstitch[] = [];
+  const readPal = (): number => {
+    const v = r.u16(); // palindex + reserved (младший байт — индекс)
+    return v < paletteSize ? v : v & 0xff;
+  };
   for (let j = 0; j < jointsCount; j++) {
     const kind = r.u16();
     switch (kind) {
-      case 1: // french knot
+      case 1: { // french knot
         r.skip(2);
-        r.skip(4); // x, y
+        const x = r.u16();
+        const y = r.u16();
         r.skip(4);
-        r.skip(2); // palindex + reserved
-        knots++;
+        const color = readPal();
+        knots.push({ x, y, color });
         break;
+      }
       case 2: // back
-      case 5: // straight
+      case 5: { // straight
         r.skip(2);
-        r.skip(8); // x1, y1, x2, y2
-        r.skip(2); // palindex + reserved
-        backstitches++;
+        const x1 = r.u16();
+        const y1 = r.u16();
+        const x2 = r.u16();
+        const y2 = r.u16();
+        const color = readPal();
+        backstitches.push({ x1, y1, x2, y2, color });
         break;
-      case 3: { // curve
-        r.skip(3);
+      }
+      case 3: { // curve: полилиния → несколько сегментов бэкстича
+        const color = r.u8(); // младший байт заголовка — индекс цвета
+        r.skip(2);
         const pointsCount = r.u16();
-        r.skip(pointsCount * 4);
+        const pts: [number, number][] = [];
+        for (let p = 0; p < pointsCount; p++) pts.push([r.u16(), r.u16()]);
+        for (let p = 0; p + 1 < pts.length; p++) {
+          backstitches.push({
+            x1: pts[p][0],
+            y1: pts[p][1],
+            x2: pts[p + 1][0],
+            y2: pts[p + 1][1],
+            color,
+          });
+        }
         break;
       }
       case 4: // special
         r.skip(23);
         break;
-      case 6: // bead
+      case 6: { // bead
         r.skip(2);
-        r.skip(4); // x, y
-        r.skip(2); // palindex + reserved
+        const x = r.u16();
+        const y = r.u16();
+        const color = readPal();
         r.skip(2); // rotation
-        knots++;
+        knots.push({ x, y, color });
         break;
+      }
       default:
         throw new Error(`Неизвестный тип узла в XSD: ${kind}`);
     }
   }
   return { knots, backstitches };
+}
+
+// Координаты узлов в XSD хранятся в целых единицах сетки, но разные версии
+// Pattern Maker умножают их на 2/4/8/16. Определяем масштаб по максимуму
+// координат и приводим к клеткам схемы.
+function normalizeJoints(
+  joints: { knots: XsdKnot[]; backstitches: XsdBackstitch[] },
+  width: number,
+  height: number
+): { knots: XsdKnot[]; backstitches: XsdBackstitch[] } {
+  let max = 0;
+  for (const k of joints.knots) max = Math.max(max, k.x, k.y);
+  for (const b of joints.backstitches) max = Math.max(max, b.x1, b.y1, b.x2, b.y2);
+  const limit = Math.max(width, height) + 1;
+  let scale = 1;
+  while (max / scale > limit && scale < 64) scale *= 2;
+  if (scale === 1) return joints;
+  const div = (v: number) => Math.round(v / scale);
+  return {
+    knots: joints.knots.map((k) => ({ x: div(k.x), y: div(k.y), color: k.color })),
+    backstitches: joints.backstitches.map((b) => ({
+      x1: div(b.x1),
+      y1: div(b.y1),
+      x2: div(b.x2),
+      y2: div(b.y2),
+      color: b.color,
+    })),
+  };
 }
