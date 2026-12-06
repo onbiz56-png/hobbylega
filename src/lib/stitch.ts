@@ -32,6 +32,7 @@ export interface Knot {
   x: number;
   y: number;
   color: number; // индекс в colors
+  kind?: 'french-knot' | 'bead';
 }
 
 export interface SchemeData {

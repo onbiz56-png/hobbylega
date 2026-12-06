@@ -26,7 +26,7 @@ export function xsdToSchemeData(x: XsdScheme): {
   colors: XsdSchemeColor[];
   cells: Uint8Array;
   backstitches: { x1: number; y1: number; x2: number; y2: number; color: number }[];
-  knots: { x: number; y: number; color: number }[];
+  knots: { x: number; y: number; color: number; kind?: 'french-knot' | 'bead' }[];
 } {
   const remap = new Map<number, number>();
   const colors: XsdSchemeColor[] = [];
@@ -80,7 +80,7 @@ export function xsdToSchemeData(x: XsdScheme): {
     .map((b) => ({ x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2, color: ensureColor(b.color) }));
   const knots = (x.knots ?? [])
     .filter((k) => k.color >= 0 && k.color < x.colors.length)
-    .map((k) => ({ x: k.x, y: k.y, color: ensureColor(k.color) }));
+    .map((k) => ({ x: k.x, y: k.y, color: ensureColor(k.color), kind: k.kind }));
 
   return { width: x.width, height: x.height, filledTotal, colors, cells, backstitches, knots };
 }
@@ -107,6 +107,7 @@ export interface XsdKnot {
   x: number;
   y: number;
   color: number; // индекс в colors (исходная палитра XSD)
+  kind?: 'french-knot' | 'bead';
 }
 
 export interface XsdScheme {
@@ -578,7 +579,7 @@ function readJoints(
         const y = r.u16();
         r.skip(4);
         const color = readPal();
-        knots.push({ x, y, color });
+        knots.push({ x, y, color, kind: 'french-knot' });
         break;
       }
       case 2: // back
@@ -618,7 +619,7 @@ function readJoints(
         const y = r.u16();
         const color = readPal();
         r.skip(2); // rotation
-        knots.push({ x, y, color });
+        knots.push({ x, y, color, kind: 'bead' });
         break;
       }
       default:
@@ -645,7 +646,7 @@ function normalizeJoints(
   if (scale === 1) return joints;
   const div = (v: number) => Math.round(v / scale);
   return {
-    knots: joints.knots.map((k) => ({ x: div(k.x), y: div(k.y), color: k.color })),
+    knots: joints.knots.map((k) => ({ x: div(k.x), y: div(k.y), color: k.color, kind: k.kind })),
     backstitches: joints.backstitches.map((b) => ({
       x1: div(b.x1),
       y1: div(b.y1),

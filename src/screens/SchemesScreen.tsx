@@ -3,13 +3,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
+import { Trash2 } from 'lucide-react';
 import {
   countBackDone,
-  countKnotDone,
+  countKnotsDoneOfKind,
   countStitched,
+  formatSchemeDate,
+  knotsOfKind,
   makeId,
   schemeBackstitches,
-  schemeKnots,
   schemeTotal,
   schemeWorkDone,
   schemeWorkTotal,
@@ -30,9 +32,10 @@ interface Props {
   schemes: Scheme[];
   setSchemes: (v: Scheme[] | ((p: Scheme[]) => Scheme[])) => void;
   onOpenTracker: (id: string) => void;
+  onDeleteScheme: (id: string) => void;
 }
 
-export function SchemesScreen({ schemes, setSchemes, onOpenTracker }: Props) {
+export function SchemesScreen({ schemes, setSchemes, onOpenTracker, onDeleteScheme }: Props) {
   const [wizard, setWizard] = useState(false);
 
   return (
@@ -92,19 +95,38 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker }: Props) {
               const workDone = schemeWorkDone(s);
               const workTotal = schemeWorkTotal(s);
               const backCount = schemeBackstitches(s).length;
-              const knotCount = schemeKnots(s).length;
+              const frenchKnotCount = knotsOfKind(s, 'french-knot').length;
+              const beadCount = knotsOfKind(s, 'bead').length;
+              const knotCount = frenchKnotCount + beadCount;
+              const lastActivity = [...(s.dailyProgress ?? [])]
+                .sort((a, b) => a.date.localeCompare(b.date))
+                .at(-1);
+              const lastActivityCount = lastActivity
+                ? lastActivity.crosses + lastActivity.backstitches + lastActivity.frenchKnots + lastActivity.beads
+                : 0;
               return (
-                <button
+                <div
                   key={s.id}
-                  onClick={() => onOpenTracker(s.id)}
-                  className="w-full text-left bg-card border rounded-3xl p-4 transition hover:bg-muted"
+                  className="relative bg-card border rounded-3xl p-4 transition hover:bg-muted"
                 >
+                  <button
+                    onClick={() => onOpenTracker(s.id)}
+                    className="w-full text-left pr-10"
+                  >
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="font-bold truncate">{s.name}</div>
                       <div className="text-xs text-muted-foreground mt-1">
                         {s.width}×{s.height} · {s.colors.length} цветов
                       </div>
+                      <div className="text-[11px] text-muted-foreground mt-1">
+                        Загружена {formatSchemeDate(s.createdAt)}
+                      </div>
+                      {lastActivity && lastActivityCount > 0 && (
+                        <div className="text-[11px] text-muted-foreground mt-1">
+                          Активность {formatSchemeDate(new Date(`${lastActivity.date}T12:00:00`).getTime())} · {lastActivityCount}
+                        </div>
+                      )}
                     </div>
                     <div className="text-right shrink-0">
                       <div className="font-display text-lg">
@@ -122,13 +144,27 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker }: Props) {
                     />
                   </div>
                   {(backCount > 0 || knotCount > 0) && (
-                    <div className="text-xs text-muted-foreground mt-2">
-                      {backCount > 0 && `Бэкстич ${countBackDone(s)} / ${backCount}`}
-                      {backCount > 0 && knotCount > 0 && ' · '}
-                      {knotCount > 0 && `Узелки ${countKnotDone(s)} / ${knotCount}`}
+                    <div className="text-xs text-muted-foreground mt-2 flex flex-wrap gap-x-3 gap-y-1">
+                      {backCount > 0 && <span>Бэкстич {countBackDone(s)} / {backCount}</span>}
+                      {frenchKnotCount > 0 && <span>Фр. узелки {countKnotsDoneOfKind(s, 'french-knot')} / {frenchKnotCount}</span>}
+                      {beadCount > 0 && <span>Бисер {countKnotsDoneOfKind(s, 'bead')} / {beadCount}</span>}
                     </div>
                   )}
-                </button>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Удалить схему ${s.name}`}
+                    title="Удалить схему"
+                    onClick={() => {
+                      if (window.confirm(`Удалить схему «${s.name}»? Это действие нельзя отменить.`)) {
+                        onDeleteScheme(s.id);
+                      }
+                    }}
+                    className="absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center text-destructive hover:bg-destructive/10 transition"
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
               );
             })}
           </div>

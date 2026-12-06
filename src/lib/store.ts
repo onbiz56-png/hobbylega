@@ -11,6 +11,14 @@ export interface UserProfile {
   telegram?: boolean;
 }
 
+export interface DailyProgress {
+  date: string; // локальная дата YYYY-MM-DD
+  crosses: number;
+  backstitches: number;
+  frenchKnots: number;
+  beads: number;
+}
+
 export interface Scheme {
   id: string;
   name: string;
@@ -26,6 +34,7 @@ export interface Scheme {
   knots?: Knot[];
   backDone?: string; // base64 битовый массив: 1 = сегмент бэкстича вышит
   knotDone?: string; // base64 битовый массив: 1 = узелок вышит
+  dailyProgress?: DailyProgress[]; // положительные отметки по дням
 }
 
 // Прогресс вышивания схемы (крестики + бэкстич + узелки)
@@ -138,6 +147,28 @@ export function countKnotDone(s: Scheme): number {
   let n = 0;
   for (let i = 0; i < schemeKnots(s).length; i++) if (getBit(arr, i)) n++;
   return n;
+}
+
+export function knotsOfKind(s: Scheme, kind: 'french-knot' | 'bead'): Knot[] {
+  return schemeKnots(s).filter((k) => (k.kind ?? 'french-knot') === kind);
+}
+
+export function countKnotsDoneOfKind(s: Scheme, kind: 'french-knot' | 'bead'): number {
+  const arr = knotDoneArray(s);
+  let n = 0;
+  schemeKnots(s).forEach((k, i) => {
+    if ((k.kind ?? 'french-knot') === kind && getBit(arr, i)) n++;
+  });
+  return n;
+}
+
+export function formatSchemeDate(timestamp: number): string {
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return 'дата не указана';
+  return new Intl.DateTimeFormat('ru-RU', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(timestamp));
 }
 
 export function schemeStitchScore(s: Scheme): number {
