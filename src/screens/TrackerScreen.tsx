@@ -643,7 +643,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
                   <span className="text-muted-foreground">{threadStrandLabel(filterColor)}</span>
                 </>
               ) : (
-                <span className="truncate flex-1">Все нити · {activeRemaining.toLocaleString('ru-RU')} осталось</span>
+                <span className="truncate flex-1">Все нити · {activeRemaining.toLocaleString('ru-RU')}</span>
               )}
               <span aria-hidden="true">⌄</span>
             </button>
@@ -657,7 +657,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
                   }}
                   className={`w-full p-2 text-left text-xs font-bold border-b hover:bg-muted ${filter === null ? 'bg-muted' : ''}`}
                 >
-                  Все нити · {activeRemaining.toLocaleString('ru-RU')} осталось
+                  Все нити · {activeRemaining.toLocaleString('ru-RU')}
                 </button>
                 {availableColorIndices.map((i) => {
                   const c = scheme.colors[i];
@@ -679,7 +679,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
                     <span className="min-w-0 flex-1">
                       <span className="block text-xs font-bold truncate">{threadColorLabel(c)}</span>
                       <span className="block text-[10px] text-muted-foreground">
-                        {threadStrandLabel(c)} нити · {remaining.toLocaleString('ru-RU')} стежков осталось
+                        {threadStrandLabel(c)} нити · {remaining.toLocaleString('ru-RU')}
                       </span>
                     </span>
                   </button>
@@ -701,9 +701,9 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
               }}
               className="w-full min-w-0 bg-card border rounded-xl px-2.5 py-2 text-xs font-bold"
             >
-              <option value="cross">Крестики · {Math.max(0, total - done)} осталось</option>
-              <option value="back" disabled={!backstitches.length}>Бэкстич{backstitches.length ? ` · ${backstitches.length - backDoneCount} осталось` : ' · нет в схеме'}</option>
-              <option value="knot" disabled={!knots.length}>Узелки{knots.length ? ` · ${knots.length - knotDoneCount} осталось` : ' · нет в схеме'}</option>
+              <option value="cross">Крестики · {Math.max(0, total - done)}</option>
+              <option value="back" disabled={!backstitches.length}>Бэкстич{backstitches.length ? ` · ${backstitches.length - backDoneCount}` : ' · нет в схеме'}</option>
+              <option value="knot" disabled={!knots.length}>Узелки{knots.length ? ` · ${knots.length - knotDoneCount}` : ' · нет в схеме'}</option>
               <option value="hand">Рука / перемещение</option>
             </select>
           </label>
