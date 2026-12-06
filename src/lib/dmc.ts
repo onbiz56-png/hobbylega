@@ -64,7 +64,7 @@ export function threadColorLabel(color: ThreadColorInfo): string {
   const info = color.number && color.brand
     ? { number: color.number, name: color.name, brand: color.brand, approximate: color.approximate }
     : { ...matchDmcColor(color.hex), brand: 'DMC', approximate: true };
-  return `${info.approximate ? '≈ ' : ''}${info.brand} ${info.number}${info.name ? ` · ${info.name}` : ''}`;
+  return `${info.approximate ? '≈ ' : ''}${info.brand} ${info.number}`;
 }
 
 export function threadStrandLabel(color: ThreadColorInfo): string {
