@@ -207,11 +207,9 @@ export default function App() {
           <ProfileScreen
             user={user}
             schemes={schemes}
-            tournament={tournament}
             onOpenTournament={() => setTab('tournament')}
             onOpenSchemes={() => setTab('schemes')}
             onOpenStats={() => setStatsOpen(true)}
-            onOpenTracker={(id) => setTrackerId(id)}
             heroSelection={heroSelection}
             onOpenDetails={() => setHeroProfileOpen(true)}
             onOpenHeroes={() => openHeroes('profile')}
@@ -223,6 +221,7 @@ export default function App() {
             setSchemes={setSchemes}
             onOpenTracker={(id) => setTrackerId(id)}
             onDeleteScheme={deleteScheme}
+            onBack={() => setTab('profile')}
           />
         )}
             {tab === 'tournament' && (

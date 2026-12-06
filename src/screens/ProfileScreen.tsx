@@ -9,18 +9,16 @@ import {
   UsersRound,
 } from 'lucide-react';
 import { countStitched, levelInfo, schemeStitchScore } from '@/lib/store';
-import type { HeroSelection, Scheme, TournamentState, UserProfile } from '@/lib/store';
+import type { HeroSelection, Scheme, UserProfile } from '@/lib/store';
 import { useSeasonTheme } from '@/lib/season';
 
 
 interface Props {
   user: UserProfile;
   schemes: Scheme[];
-  tournament: TournamentState;
   onOpenTournament: () => void;
   onOpenSchemes: () => void;
   onOpenStats: () => void;
-  onOpenTracker: (id: string) => void;
   heroSelection: HeroSelection;
   onOpenDetails: () => void;
   onOpenHeroes: () => void;
@@ -36,11 +34,9 @@ const workshopItems = [
 export function ProfileScreen({
   user,
   schemes,
-  tournament,
   onOpenTournament,
   onOpenSchemes,
   onOpenStats,
-  onOpenTracker,
   heroSelection,
   onOpenDetails,
   onOpenHeroes,
@@ -48,8 +44,6 @@ export function ProfileScreen({
   const season = useSeasonTheme();
   const totalStitches = schemes.reduce((sum, scheme) => sum + schemeStitchScore(scheme), 0);
   const level = levelInfo(totalStitches);
-  const joinedScheme = schemes.find((scheme) => scheme.id === tournament.joinedSchemeId);
-  const startScheme = joinedScheme ?? [...schemes].sort((a, b) => b.createdAt - a.createdAt)[0];
   const xp = Math.round(totalStitches);
   const crossCount = schemes.reduce((sum, scheme) => sum + countStitched(scheme), 0);
   const leaguePct = Math.min(100, (xp / 1200) * 100);
@@ -233,7 +227,7 @@ export function ProfileScreen({
 
         {/* Main action */}
         <button
-          onClick={() => (startScheme ? onOpenTracker(startScheme.id) : onOpenSchemes())}
+          onClick={onOpenSchemes}
           className="relative mx-3 mt-0 flex h-[50px] w-[calc(100%-1.5rem)] items-center justify-center overflow-hidden rounded-xl border border-[#dcf8ff]/90 bg-gradient-to-b from-[#c4f4ff] via-[#85dcf7] to-[#5cbce3] text-[17px] font-extrabold tracking-[0.12em] text-[#0c2740] shadow-[0_0_26px_rgba(125,211,252,0.55),inset_0_2px_4px_rgba(255,255,255,0.9),inset_0_-2px_6px_rgba(14,116,144,0.35)] transition active:scale-[0.98]"
         >
           <span aria-hidden="true" className="pointer-events-none absolute left-2.5 flex items-center gap-1 text-white/55">

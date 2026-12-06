@@ -1,25 +1,20 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import { Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, CircleDashed, FileImage, Grid3X3, Snowflake, Spool, Sparkles, Trash2, Upload } from 'lucide-react';
 import {
-  countBackDone,
-  countKnotsDoneOfKind,
+  cellsArray,
   countStitched,
-  formatSchemeDate,
-  knotsOfKind,
   makeId,
-  schemeBackstitches,
-  schemeTotal,
   schemeWorkDone,
   schemeWorkTotal,
 } from '@/lib/store';
 import type { Scheme } from '@/lib/store';
 import {
   bytesToBase64,
-  demoSchemeData,
   imageToScheme,
   multiplierForColors,
 } from '@/lib/stitch';
@@ -33,163 +28,147 @@ interface Props {
   setSchemes: (v: Scheme[] | ((p: Scheme[]) => Scheme[])) => void;
   onOpenTracker: (id: string) => void;
   onDeleteScheme: (id: string) => void;
+  onBack: () => void;
 }
 
-export function SchemesScreen({ schemes, setSchemes, onOpenTracker, onDeleteScheme }: Props) {
+export function SchemesScreen({ schemes, setSchemes, onOpenTracker, onDeleteScheme, onBack }: Props) {
   const [wizard, setWizard] = useState(false);
+  const [selectedSchemeId, setSelectedSchemeId] = useState<string | null>(() => schemes[0]?.id ?? null);
+
+  useEffect(() => {
+    if (!schemes.some((scheme) => scheme.id === selectedSchemeId)) {
+      setSelectedSchemeId(schemes[0]?.id ?? null);
+    }
+  }, [schemes, selectedSchemeId]);
+
+  const crossTotal = schemes.reduce((sum, scheme) => sum + countStitched(scheme), 0);
+  const threadTotal = new Set(schemes.flatMap((scheme) => scheme.colors
+    .filter((color) => color.count > 0)
+    .map((color) => color.blend?.length
+      ? color.blend.map((part) => `${part.brand}-${part.number}-${part.strands}`).join('+')
+      : `${color.brand ?? 'DMC'}-${color.number ?? color.hex}`))).size;
 
   return (
-    <div className="px-4 pt-6 pb-28 max-w-md mx-auto">
-      <h2 className="font-display text-2xl mb-4">Мои схемы</h2>
+    <div className="relative min-h-dvh overflow-hidden bg-[#0c1624] font-montserrat text-slate-100">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(103,191,235,0.17),transparent_42%),linear-gradient(180deg,#0c1624_0%,#101e30_52%,#091522_100%)]" />
+      <main className="relative mx-auto min-h-dvh w-full max-w-[430px] px-4 pb-40 pt-[max(12px,env(safe-area-inset-top))]">
+        <header className="-mx-4 mb-5 flex min-h-[70px] items-center gap-2 rounded-b-2xl border-x border-b border-sky-100/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/85 px-3 py-2 shadow-[0_8px_25px_rgba(0,0,0,0.24)] backdrop-blur-xl">
+          <button onClick={onBack} aria-label="Назад" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-sky-100/15 text-sky-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-md"><ArrowLeft className="h-5 w-5" /></button>
+          <h1 className="min-w-0 flex-1 truncate font-hero text-[25px] font-semibold leading-none text-sky-50">Выбор схемы</h1>
+          <div className="flex min-w-[106px] flex-col gap-1">
+            <ResourcePill icon={<Grid3X3 className="h-3.5 w-3.5" />} value={`${crossTotal.toLocaleString('ru-RU')} кр.`} />
+            <ResourcePill icon={<Spool className="h-3.5 w-3.5" />} value={`${threadTotal} нитей`} />
+          </div>
+        </header>
 
-      {schemes.length === 0 && !wizard && (
-        <div className="bg-card border rounded-3xl p-8 text-center">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="w-12 h-12 mx-auto mb-3 text-primary" aria-hidden>
-            <rect x="3" y="5" width="18" height="15" rx="3" />
-            <path d="M3 16l5-5 4 4 3-3 6 5" strokeLinejoin="round" />
-            <circle cx="9" cy="9" r="1.6" />
-          </svg>
-          <div className="font-bold mb-1">Пока пусто</div>
-          <p className="text-sm text-muted-foreground mb-5">
-            Загрузи свою схему — файл XSD из Pattern Maker, а если его нет под рукой,
-            любую картинку: ХоббиЛига сама разобьёт её на крестики.
-          </p>
-          <Button onClick={() => setWizard(true)} className="rounded-2xl font-bold">
-            Загрузить схему
-          </Button>
-          <button
-            onClick={() => {
-              const d = demoSchemeData();
-              const s: Scheme = {
-                id: makeId(),
-                name: 'Сердце (демо)',
-                width: d.width,
-                height: d.height,
-                colors: d.colors,
-                cells: bytesToBase64(d.cells),
-                stitched: bytesToBase64(
-                  new Uint8Array(Math.ceil((d.width * d.height) / 8))
-                ),
-                createdAt: Date.now(),
-                backstitches: d.backstitches,
-                knots: d.knots,
-                backDone: bytesToBase64(new Uint8Array(Math.ceil(d.backstitches.length / 8))),
-                knotDone: bytesToBase64(new Uint8Array(Math.ceil(d.knots.length / 8))),
-              };
-              setSchemes((prev) => [...prev, s]);
-              onOpenTracker(s.id);
-            }}
-            className="mt-3 w-full text-sm font-bold text-primary underline underline-offset-4"
-          >
-            Попробовать демо-схему «Сердце»
+        <section className="mb-6 rounded-3xl border border-sky-200/25 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.13),0_12px_28px_rgba(0,0,0,0.34)] backdrop-blur-md">
+          <button onClick={() => setWizard(true)} className="group flex w-full flex-col items-center justify-center rounded-[20px] border border-dashed border-sky-200/35 bg-sky-100/[0.035] px-4 py-5 text-center transition hover:border-cyan-100/60 hover:bg-sky-100/[0.07]">
+            <span className="relative mb-2.5 flex h-14 w-14 items-center justify-center rounded-full border border-sky-100/25 bg-gradient-to-b from-sky-100/15 to-cyan-300/5 text-cyan-100 shadow-[0_0_24px_rgba(125,211,252,0.18),inset_0_1px_0_rgba(255,255,255,0.18)]">
+              <CircleDashed className="absolute h-10 w-10 stroke-[1.2]" />
+              <FileImage className="h-5 w-5 drop-shadow-[0_0_8px_rgba(125,211,252,0.75)]" />
+              <Sparkles className="absolute -right-1 -top-1 h-4 w-4 text-sky-100" />
+            </span>
+            <span className="font-hero text-[21px] font-semibold leading-none text-sky-50">Загрузить схему</span>
+            <span className="mt-1.5 text-[11px] text-slate-300/85">Выберите файл схемы с устройства</span>
+            <span className="mt-3 inline-flex h-9 items-center gap-2 rounded-xl border border-sky-100/30 bg-gradient-to-b from-sky-100/20 to-sky-400/10 px-4 text-[11px] font-bold text-sky-50 shadow-[0_0_14px_rgba(125,211,252,0.14)] transition group-hover:border-cyan-100/60">
+              <Upload className="h-3.5 w-3.5" /> Выбрать файл
+            </span>
           </button>
-        </div>
-      )}
+        </section>
 
-      {schemes.length > 0 && (
-        <>
-          <div className="space-y-3 mb-5">
-            {schemes.map((s) => {
-              const done = countStitched(s);
-              const total = schemeTotal(s);
-              const workDone = schemeWorkDone(s);
-              const workTotal = schemeWorkTotal(s);
-              const backCount = schemeBackstitches(s).length;
-              const frenchKnotCount = knotsOfKind(s, 'french-knot').length;
-              const beadCount = knotsOfKind(s, 'bead').length;
-              const knotCount = frenchKnotCount + beadCount;
-              const lastActivity = [...(s.dailyProgress ?? [])]
-                .sort((a, b) => a.date.localeCompare(b.date))
-                .at(-1);
-              const lastActivityCount = lastActivity
-                ? lastActivity.crosses + lastActivity.backstitches + lastActivity.frenchKnots + lastActivity.beads
-                : 0;
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-display text-[14px] font-bold tracking-[0.12em] text-sky-50">МОИ СХЕМЫ</h2>
+            {schemes.length > 0 && <span className="text-[10px] tabular-nums text-sky-100/60">{schemes.length}</span>}
+          </div>
+          <div className="space-y-3">
+            {schemes.map((scheme) => {
+              const workDone = schemeWorkDone(scheme);
+              const workTotal = schemeWorkTotal(scheme);
+              const progress = workTotal ? Math.min(100, Math.round((workDone / workTotal) * 100)) : 0;
+              const complete = workTotal > 0 && workDone >= workTotal;
+              const isNew = !complete && Date.now() - scheme.createdAt < 24 * 60 * 60 * 1000;
+              const selected = selectedSchemeId === scheme.id;
               return (
-                <div
-                  key={s.id}
-                  className="relative bg-card border rounded-3xl p-4 transition hover:bg-muted"
-                >
-                  <button
-                    onClick={() => onOpenTracker(s.id)}
-                    className="w-full text-left pr-10"
-                  >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="font-bold truncate">{s.name}</div>
-                      <div className="text-xs text-muted-foreground mt-1">
-                        {s.width}×{s.height} · {s.colors.length} цветов
-                      </div>
-                      <div className="text-[11px] text-muted-foreground mt-1">
-                        Загружена {formatSchemeDate(s.createdAt)}
-                      </div>
-                      {lastActivity && lastActivityCount > 0 && (
-                        <div className="text-[11px] text-muted-foreground mt-1">
-                          Активность {formatSchemeDate(new Date(`${lastActivity.date}T12:00:00`).getTime())} · {lastActivityCount}
-                        </div>
-                      )}
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="font-display text-lg">
-                        {workTotal ? Math.round((workDone / workTotal) * 100) : 0}%
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {done.toLocaleString('ru-RU')} / {total.toLocaleString('ru-RU')} крестиков
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-3 h-2 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-primary rounded-full transition-all"
-                      style={{ width: `${workTotal ? (workDone / workTotal) * 100 : 0}%` }}
-                    />
-                  </div>
-                  {(backCount > 0 || knotCount > 0) && (
-                    <div className="text-xs text-muted-foreground mt-2 flex flex-wrap gap-x-3 gap-y-1">
-                      {backCount > 0 && <span>Бэкстич {countBackDone(s)} / {backCount}</span>}
-                      {frenchKnotCount > 0 && <span>Фр. узелки {countKnotsDoneOfKind(s, 'french-knot')} / {frenchKnotCount}</span>}
-                      {beadCount > 0 && <span>Бисер {countKnotsDoneOfKind(s, 'bead')} / {beadCount}</span>}
-                    </div>
-                  )}
+                <article key={scheme.id} className={`relative overflow-hidden rounded-2xl border bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_8px_22px_rgba(0,0,0,0.23)] backdrop-blur-md transition ${selected ? 'border-cyan-100/55 shadow-[0_0_18px_rgba(125,211,252,0.14),inset_0_1px_0_rgba(255,255,255,0.1)]' : 'border-sky-200/20'}`}>
+                  <button onClick={() => setSelectedSchemeId(scheme.id)} aria-pressed={selected} className="flex w-full items-center gap-3 text-left">
+                    <SchemeThumbnail scheme={scheme} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-hero text-[19px] font-semibold leading-tight text-slate-50">{scheme.name}</span>
+                      <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-slate-950/75 ring-1 ring-sky-100/10">
+                        <span className="block h-full rounded-full bg-gradient-to-r from-sky-500 via-cyan-200 to-white shadow-[0_0_10px_rgba(125,211,252,0.8)] transition-all" style={{ width: `${progress}%` }} />
+                      </span>
+                      <span className="mt-1.5 flex items-center justify-between gap-2">
+                        <span className="text-[9px] text-slate-400">{complete ? 'Готова' : `${progress}%`}</span>
+                        {isNew && <span className="rounded-full border border-cyan-100/20 bg-cyan-100/10 px-2 py-0.5 text-[8px] font-semibold text-cyan-100">Новая</span>}
+                      </span>
+                    </span>
+                    {selected && <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-cyan-100/35 bg-cyan-100/15 text-cyan-50"><Check className="h-3.5 w-3.5" /></span>}
                   </button>
-                  <button
-                    type="button"
-                    aria-label={`Удалить схему ${s.name}`}
-                    title="Удалить схему"
-                    onClick={() => {
-                      if (window.confirm(`Удалить схему «${s.name}»? Это действие нельзя отменить.`)) {
-                        onDeleteScheme(s.id);
-                      }
-                    }}
-                    className="absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center text-destructive hover:bg-destructive/10 transition"
-                  >
-                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  <button type="button" aria-label={`Удалить схему ${scheme.name}`} title="Удалить схему" onClick={() => { if (window.confirm(`Удалить схему «${scheme.name}»? Это действие нельзя отменить.`)) onDeleteScheme(scheme.id); }} className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-slate-950/35 text-slate-400 transition hover:text-rose-200">
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
-                </div>
+                </article>
               );
             })}
           </div>
-          <Button
-            onClick={() => setWizard(true)}
-            variant="outline"
-            className="w-full rounded-2xl font-bold h-12"
-          >
-            + Загрузить ещё схему
-          </Button>
-        </>
-      )}
+        </section>
 
-      {wizard && (
-        <UploadWizard
-          onClose={() => setWizard(false)}
-          onSave={(scheme) => {
-            setSchemes((prev) => [...prev, scheme]);
-            setWizard(false);
-            onOpenTracker(scheme.id);
-          }}
-        />
-      )}
+        <footer className="fixed bottom-[88px] left-1/2 z-20 w-full max-w-[430px] -translate-x-1/2 px-4">
+          <button type="button" disabled={!selectedSchemeId} onClick={() => selectedSchemeId && onOpenTracker(selectedSchemeId)} className="relative flex h-[52px] w-full items-center justify-center overflow-hidden rounded-2xl border border-[#dcf8ff]/90 bg-gradient-to-b from-[#c4f4ff] via-[#85dcf7] to-[#5cbce3] text-[15px] font-extrabold tracking-[0.08em] text-[#0c2740] shadow-[0_0_26px_rgba(125,211,252,0.48),inset_0_2px_4px_rgba(255,255,255,0.85)] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45">
+            <Snowflake className="absolute left-3 h-4 w-4 text-white/65" />
+            НАЧАТЬ ВЫШИВАТЬ
+            <Snowflake className="absolute right-3 h-4 w-4 text-white/65" />
+          </button>
+        </footer>
+
+        {wizard && (
+          <UploadWizard
+            onClose={() => setWizard(false)}
+            onSave={(scheme) => {
+              setSchemes((prev) => [...prev, scheme]);
+              setWizard(false);
+              onOpenTracker(scheme.id);
+            }}
+          />
+        )}
+      </main>
     </div>
   );
+}
+
+function ResourcePill({ icon, value }: { icon: ReactNode; value: string }) {
+  return <span className="flex items-center justify-between gap-1.5 rounded-full border border-sky-100/15 bg-slate-950/35 px-2 py-1 text-[9px] text-sky-50/90 shadow-inner backdrop-blur-md"><span className="text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></span>;
+}
+
+function SchemeThumbnail({ scheme }: { scheme: Scheme }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext('2d');
+    if (!canvas || !context) return;
+    const size = 96;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    context.scale(dpr, dpr);
+    context.clearRect(0, 0, size, size);
+    const cells = cellsArray(scheme);
+    const step = Math.max(1, Math.ceil(Math.max(scheme.width, scheme.height) / 110));
+    const cellW = size / scheme.width;
+    const cellH = size / scheme.height;
+    for (let y = 0; y < scheme.height; y += step) {
+      for (let x = 0; x < scheme.width; x += step) {
+        const index = cells[y * scheme.width + x];
+        if (index === undefined || index === 255) continue;
+        const thread = scheme.colors[index];
+        if (!thread) continue;
+        context.fillStyle = thread.hex;
+        context.fillRect(x * cellW, y * cellH, cellW * step + 0.15, cellH * step + 0.15);
+      }
+    }
+  }, [scheme]);
+  return <span className="flex h-[70px] w-[70px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-sky-100/20 bg-gradient-to-br from-sky-100/10 to-slate-950/40 p-1.5 shadow-inner"><canvas ref={canvasRef} className="h-full w-full rounded-md" aria-label={`Миниатюра схемы ${scheme.name}`} /></span>;
 }
 
 // ---------- Мастер загрузки: картинка → схема ----------
