@@ -91,6 +91,14 @@ export default function App() {
 
   const trackerScheme = trackerId ? schemes.find((s) => s.id === trackerId) : null;
 
+  const deleteScheme = (schemeId: string) => {
+    setSchemes((prev) => prev.filter((s) => s.id !== schemeId));
+    setTournament((prev) =>
+      prev.joinedSchemeId === schemeId ? { joinedSchemeId: null, joinedAt: null } : prev
+    );
+    setTrackerId((current) => (current === schemeId ? null : current));
+  };
+
   const updateProgress = (schemeId: string, progress: SchemeProgress) => {
     setSchemes((prev) =>
       prev.map((s) => {
@@ -162,6 +170,7 @@ export default function App() {
             schemes={schemes}
             setSchemes={setSchemes}
             onOpenTracker={(id) => setTrackerId(id)}
+            onDeleteScheme={deleteScheme}
           />
         )}
         {tab === 'tournament' && (

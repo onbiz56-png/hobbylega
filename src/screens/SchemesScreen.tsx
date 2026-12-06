@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
+import { Trash2 } from 'lucide-react';
 import {
   countBackDone,
   countKnotsDoneOfKind,
@@ -31,9 +32,10 @@ interface Props {
   schemes: Scheme[];
   setSchemes: (v: Scheme[] | ((p: Scheme[]) => Scheme[])) => void;
   onOpenTracker: (id: string) => void;
+  onDeleteScheme: (id: string) => void;
 }
 
-export function SchemesScreen({ schemes, setSchemes, onOpenTracker }: Props) {
+export function SchemesScreen({ schemes, setSchemes, onOpenTracker, onDeleteScheme }: Props) {
   const [wizard, setWizard] = useState(false);
 
   return (
@@ -103,11 +105,14 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker }: Props) {
                 ? lastActivity.crosses + lastActivity.backstitches + lastActivity.frenchKnots + lastActivity.beads
                 : 0;
               return (
-                <button
+                <div
                   key={s.id}
-                  onClick={() => onOpenTracker(s.id)}
-                  className="w-full text-left bg-card border rounded-3xl p-4 transition hover:bg-muted"
+                  className="relative bg-card border rounded-3xl p-4 transition hover:bg-muted"
                 >
+                  <button
+                    onClick={() => onOpenTracker(s.id)}
+                    className="w-full text-left pr-10"
+                  >
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="font-bold truncate">{s.name}</div>
@@ -145,7 +150,21 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker }: Props) {
                       {beadCount > 0 && <span>Бисер {countKnotsDoneOfKind(s, 'bead')} / {beadCount}</span>}
                     </div>
                   )}
-                </button>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Удалить схему ${s.name}`}
+                    title="Удалить схему"
+                    onClick={() => {
+                      if (window.confirm(`Удалить схему «${s.name}»? Это действие нельзя отменить.`)) {
+                        onDeleteScheme(s.id);
+                      }
+                    }}
+                    className="absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center text-destructive hover:bg-destructive/10 transition"
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
               );
             })}
           </div>
