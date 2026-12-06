@@ -215,24 +215,35 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
         const ci = cells[i];
         if (ci === 255 || ci >= scheme.colors.length) continue;
         const col = scheme.colors[ci];
-        const dim = filter !== null && filter !== ci;
+        const selected = filter !== null && filter === ci;
+        const dim = filter !== null && !selected;
         const px = ox + x * s;
         const py = oy + y * s;
         const isDone = (stitched[i >> 3] >> (i & 7)) & 1;
-        if (isDone) {
-          ctx.globalAlpha = dim ? 0.35 : 1;
-          ctx.fillStyle = '#ffffff';
+        if (selected) {
+          // При фильтре выбранная нить остаётся яркой даже на общем плане.
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = col.hex;
           ctx.fillRect(px + 0.5, py + 0.5, s - 1, s - 1);
           if (s >= 9) {
             ctx.fillStyle = FG;
             ctx.fillText(col.symbol, px + s / 2, py + s / 2 + 0.5);
           }
+        } else if (isDone) {
+          ctx.globalAlpha = dim ? 0.12 : 1;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(px + 0.5, py + 0.5, s - 1, s - 1);
+          if (s >= 9) {
+            ctx.globalAlpha = dim ? 0.12 : 1;
+            ctx.fillStyle = FG;
+            ctx.fillText(col.symbol, px + s / 2, py + s / 2 + 0.5);
+          }
         } else {
-          ctx.globalAlpha = dim ? 0.06 : filter === ci ? 0.5 : 0.26;
+          ctx.globalAlpha = dim ? 0.035 : 0.26;
           ctx.fillStyle = col.hex;
           ctx.fillRect(px + 0.5, py + 0.5, s - 1, s - 1);
           if (s >= 9) {
-            ctx.globalAlpha = dim ? 0.15 : 0.9;
+            ctx.globalAlpha = dim ? 0.08 : 0.9;
             ctx.fillStyle = FG;
             ctx.fillText(col.symbol, px + s / 2, py + s / 2 + 0.5);
           }
@@ -529,18 +540,6 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
 
   const pct = total ? Math.round((done / total) * 100) : 0;
 
-  const toolBtn = (id: Tool, label: string) => (
-    <button
-      key={id}
-      onClick={() => setTool(id)}
-      className={`shrink-0 px-3 py-2 rounded-full text-xs font-bold border transition ${
-        tool === id ? 'bg-foreground text-background' : 'bg-card text-muted-foreground'
-      }`}
-    >
-      {label}
-    </button>
-  );
-
   return (
     <div className="fixed inset-0 z-40 bg-background flex flex-col">
       {/* Шапка */}
@@ -578,6 +577,44 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
             ` · бэкстич ${backDoneCount} из ${backstitches.length}`}
           {knots.length > 0 && ` · узелки ${knotDoneCount} из ${knots.length}`}
         </div>
+        <div className="grid grid-cols-2 gap-2 mt-3">
+          <label className="min-w-0">
+            <span className="block text-[10px] font-bold text-muted-foreground mb-1">Нить / номер DMC</span>
+            <select
+              aria-label="Фильтр по номеру нити"
+              value={filter === null ? '' : String(filter)}
+              onChange={(e) => setFilter(e.target.value === '' ? null : Number(e.target.value))}
+              className="w-full min-w-0 bg-card border rounded-xl px-2.5 py-2 text-xs font-bold"
+            >
+              <option value="">Все нити</option>
+              {scheme.colors.map((c, i) => (
+                <option key={`${c.hex}-${i}`} value={i}>
+                  {threadColorLabel(c)} · осталось {perColor.tot[i] - perColor.dn[i]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="min-w-0">
+            <span className="block text-[10px] font-bold text-muted-foreground mb-1">Тип стежка</span>
+            <select
+              aria-label="Выбор типа стежка"
+              value={tool}
+              onChange={(e) => setTool(e.target.value as Tool)}
+              className="w-full min-w-0 bg-card border rounded-xl px-2.5 py-2 text-xs font-bold"
+            >
+              <option value="cross">Крестики</option>
+              <option value="back" disabled={!backstitches.length}>Бэкстич{backstitches.length ? ` · ${backstitches.length - backDoneCount} осталось` : ' · нет в схеме'}</option>
+              <option value="knot" disabled={!knots.length}>Узелки{knots.length ? ` · ${knots.length - knotDoneCount} осталось` : ' · нет в схеме'}</option>
+              <option value="hand">Рука / перемещение</option>
+            </select>
+          </label>
+        </div>
+        {filter !== null && scheme.colors[filter] && (
+          <div className="mt-2 text-xs flex items-center gap-2 text-muted-foreground">
+            <span className="w-3 h-3 rounded-sm border" style={{ backgroundColor: scheme.colors[filter].hex }} />
+            На схеме выделена нить {threadColorLabel(scheme.colors[filter])}; остальные приглушены.
+          </div>
+        )}
         <div className="flex gap-2 mt-2 overflow-x-auto no-scrollbar">
           <button
             onClick={() => {
@@ -637,46 +674,6 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
           >
             {locked ? '🔒 Замок: двигаю' : '🔓 Замок'}
           </button>
-        </div>
-        <div className="flex gap-2 overflow-x-auto no-scrollbar">
-          {toolBtn('cross', 'Крестики')}
-          {toolBtn('back', 'Бэкстич')}
-          {toolBtn('knot', 'Узелки')}
-          {toolBtn('hand', 'Рука')}
-        </div>
-        <div className="flex gap-2 overflow-x-auto no-scrollbar">
-          <button
-            onClick={() => setFilter(null)}
-            className={`shrink-0 flex items-center gap-1.5 px-2 py-1.5 rounded-full text-xs font-bold border ${
-              filter === null ? 'bg-foreground text-background' : 'bg-card text-muted-foreground'
-            }`}
-          >
-            <span className="w-6 h-6 rounded-md bg-muted flex items-center justify-center text-sm">
-              Все
-            </span>
-            <span>осталось {total - done}</span>
-          </button>
-          {scheme.colors.map((c, i) => (
-            <button
-              key={`${c.hex}-${i}`}
-              onClick={() => setFilter(filter === i ? null : i)}
-              className={`shrink-0 flex items-center gap-1.5 px-2 py-1.5 rounded-full text-xs font-bold border ${
-                filter === i ? 'bg-foreground text-background' : 'bg-card text-muted-foreground'
-              }`}
-              title={`${threadColorLabel(c)} · ${c.hex} · осталось ${perColor.tot[i] - perColor.dn[i]}`}
-            >
-              <span
-                className="w-7 h-7 rounded-md flex items-center justify-center text-sm"
-                style={{ backgroundColor: c.hex, color: '#fff', textShadow: '0 0 2px #000' }}
-              >
-                {c.symbol}
-              </span>
-              <span className="text-left leading-tight">
-                <span className="block font-bold max-w-28 truncate">{threadColorLabel(c)}</span>
-                <span className="block opacity-75">осталось {perColor.tot[i] - perColor.dn[i]}</span>
-              </span>
-            </button>
-          ))}
         </div>
       </div>
     </div>
