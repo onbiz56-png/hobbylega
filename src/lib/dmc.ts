@@ -59,7 +59,10 @@ export function matchDmcColor(hex: string): DmcColor {
 /** A display label for exact imported thread codes or an estimated DMC match. */
 export function threadColorLabel(color: ThreadColorInfo): string {
   if (color.blend?.length) {
-    return color.blend.map((part) => `${part.brand} ${part.number}`).join(' + ');
+    if (color.blend.every((part) => part.brand === 'DMC')) {
+      return `DMC ${color.blend.map((part) => part.number).join('+')}`;
+    }
+    return color.blend.map((part) => `${part.brand} ${part.number}`).join('+');
   }
   const info = color.number && color.brand
     ? { number: color.number, name: color.name, brand: color.brand, approximate: color.approximate }
