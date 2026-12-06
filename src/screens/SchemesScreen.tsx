@@ -22,7 +22,7 @@ import {
   multiplierForColors,
 } from '@/lib/stitch';
 import type { SchemeData } from '@/lib/stitch';
-import { threadColorLabel } from '@/lib/dmc';
+import { threadColorLabel, threadStrandLabel } from '@/lib/dmc';
 import { parseXsd, xsdToSchemeData } from '@/lib/xsd';
 import type { XsdScheme } from '@/lib/xsd';
 
@@ -360,7 +360,7 @@ function UploadWizard({
                           {threadColorLabel(c)}
                         </div>
                         <div className="text-[10px] text-muted-foreground truncate">
-                          {c.symbol} · {c.count} крест.
+                          {c.symbol} · {c.count} стежков · {threadStrandLabel(c)} нити
                         </div>
                       </div>
                     ))}

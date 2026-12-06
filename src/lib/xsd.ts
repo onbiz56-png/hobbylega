@@ -41,9 +41,10 @@ export function xsdToSchemeData(x: XsdScheme): {
       const src = x.colors[oldIdx];
       // Коды символов из XSD — это индексы в фирменном шрифте Pattern Maker,
       // которого нет на телефонах (рендерятся пустотой). Всегда ставим свои символы.
-      const fallback = SYMBOLS[fallbackSymbol++ % SYMBOLS.length];
-      const sourceSymbol = src?.symbol;
-      const symbol = sourceSymbol && !/[\uE000-\uF8FF]/u.test(sourceSymbol) ? sourceSymbol : fallback;
+      // Pattern Maker often stores a glyph index from a private font; its raw
+      // Unicode character can render as an unrelated punctuation mark here.
+      // Assign a stable, printable symbol from our own chart palette instead.
+      const symbol = SYMBOLS[fallbackSymbol++ % SYMBOLS.length];
       colors.push({
         hex: src?.hex ?? '#999999',
         symbol,

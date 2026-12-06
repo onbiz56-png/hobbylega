@@ -44,7 +44,9 @@ export interface SchemeData {
   knots: Knot[];
 }
 
-export const SYMBOLS = '✕▲●◆■✚◉❖★♦✱▣✢⬟'.split('');
+export const SYMBOLS = Array.from(
+  '✕▲●◆■✚◉❖★♦✱▣✢⬟○△□☆♠♣♥♧♡♢※∞≋§¶@#$%&?!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+);
 
 type RGB = [number, number, number];
 
