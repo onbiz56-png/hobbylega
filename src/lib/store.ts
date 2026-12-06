@@ -11,6 +11,14 @@ export interface UserProfile {
   telegram?: boolean;
 }
 
+export interface DailyProgress {
+  date: string; // локальная дата YYYY-MM-DD
+  crosses: number;
+  backstitches: number;
+  frenchKnots: number;
+  beads: number;
+}
+
 export interface Scheme {
   id: string;
   name: string;
@@ -26,6 +34,7 @@ export interface Scheme {
   knots?: Knot[];
   backDone?: string; // base64 битовый массив: 1 = сегмент бэкстича вышит
   knotDone?: string; // base64 битовый массив: 1 = узелок вышит
+  dailyProgress?: DailyProgress[]; // положительные отметки по дням
 }
 
 // Прогресс вышивания схемы (крестики + бэкстич + узелки)

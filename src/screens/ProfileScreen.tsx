@@ -42,6 +42,26 @@ export function ProfileScreen({ user, schemes, tournament, onOpenTournament }: P
     },
     { crossDone: 0, crossTotal: 0, backDone: 0, backTotal: 0, frenchDone: 0, frenchTotal: 0, beadDone: 0, beadTotal: 0 }
   );
+  const dailyByDate = new Map<string, { date: string; crosses: number; backstitches: number; frenchKnots: number; beads: number }>();
+  schemes.forEach((scheme) => {
+    (scheme.dailyProgress ?? []).forEach((entry) => {
+      const day = dailyByDate.get(entry.date) ?? {
+        date: entry.date,
+        crosses: 0,
+        backstitches: 0,
+        frenchKnots: 0,
+        beads: 0,
+      };
+      day.crosses += entry.crosses;
+      day.backstitches += entry.backstitches;
+      day.frenchKnots += entry.frenchKnots;
+      day.beads += entry.beads;
+      dailyByDate.set(entry.date, day);
+    });
+  });
+  const recentActivity = [...dailyByDate.values()]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 7);
   const overallPct = totalWork ? Math.round((totalWorkDone / totalWork) * 100) : 0;
 
   return (
@@ -149,6 +169,39 @@ export function ProfileScreen({ user, schemes, tournament, onOpenTournament }: P
             })}
           </div>
         )}
+
+        <div className="border-t mt-4 pt-4">
+          <h3 className="font-bold text-sm mb-3">Календарь вышивки</h3>
+          {recentActivity.length ? (
+            <div className="space-y-3">
+              {recentActivity.map((day) => {
+                const total = day.crosses + day.backstitches + day.frenchKnots + day.beads;
+                return (
+                  <div key={day.date} className="flex items-start justify-between gap-3 text-xs">
+                    <div className="min-w-0">
+                      <div className="font-bold">
+                        {formatSchemeDate(new Date(`${day.date}T12:00:00`).getTime())}
+                      </div>
+                      <div className="text-muted-foreground mt-0.5">
+                        {[
+                          day.crosses > 0 ? `Крестики ${day.crosses}` : '',
+                          day.backstitches > 0 ? `Бэкстич ${day.backstitches}` : '',
+                          day.frenchKnots > 0 ? `Фр. узелки ${day.frenchKnots}` : '',
+                          day.beads > 0 ? `Бисер ${day.beads}` : '',
+                        ].filter(Boolean).join(' · ')}
+                      </div>
+                    </div>
+                    <span className="font-bold shrink-0">{total}</span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Отмечай вышитые стежки — здесь появится прогресс по дням.
+            </p>
+          )}
+        </div>
       </section>
 
       {/* Карточка серии «Культуры мира» */}

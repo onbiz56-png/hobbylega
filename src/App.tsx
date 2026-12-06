@@ -5,7 +5,8 @@ import { SchemesScreen } from '@/screens/SchemesScreen';
 import { TrackerScreen } from '@/screens/TrackerScreen';
 import { TournamentScreen } from '@/screens/TournamentScreen';
 import { usePersistent } from '@/lib/store';
-import type { Scheme, SchemeProgress, TournamentState, UserProfile } from '@/lib/store';
+import type { DailyProgress, Scheme, SchemeProgress, TournamentState, UserProfile } from '@/lib/store';
+import { base64ToBytes } from '@/lib/stitch';
 import { getTelegramProfile, isInTelegram } from '@/lib/telegram';
 
 type Tab = 'profile' | 'schemes' | 'tournament';
@@ -35,6 +36,23 @@ const TabIcon = ({ id }: { id: Tab }) => {
     </svg>
   );
 };
+
+function countNewBits(previous: string | undefined, next: string, length: number): number {
+  const a = previous ? base64ToBytes(previous) : new Uint8Array(0);
+  const b = next ? base64ToBytes(next) : new Uint8Array(0);
+  let added = 0;
+  for (let i = 0; i < length; i++) {
+    const oldBit = ((a[i >> 3] ?? 0) >> (i & 7)) & 1;
+    const newBit = ((b[i >> 3] ?? 0) >> (i & 7)) & 1;
+    if (!oldBit && newBit) added++;
+  }
+  return added;
+}
+
+function localDateKey(date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
 
 export default function App() {
   const [user, setUser] = usePersistent<UserProfile | null>('hobbyleague:user', null);
@@ -75,7 +93,56 @@ export default function App() {
 
   const updateProgress = (schemeId: string, progress: SchemeProgress) => {
     setSchemes((prev) =>
-      prev.map((s) => (s.id === schemeId ? { ...s, ...progress } : s))
+      prev.map((s) => {
+        if (s.id !== schemeId) return s;
+        const crosses = countNewBits(s.stitched, progress.stitched, s.width * s.height);
+        const backstitches = countNewBits(
+          s.backDone,
+          progress.backDone,
+          s.backstitches?.length ?? 0
+        );
+        const oldKnots = s.knots ?? [];
+        const oldKnotBits = s.knotDone ? base64ToBytes(s.knotDone) : new Uint8Array(0);
+        const newKnotBits = progress.knotDone ? base64ToBytes(progress.knotDone) : new Uint8Array(0);
+        let frenchKnots = 0;
+        let beads = 0;
+        oldKnots.forEach((knot, i) => {
+          const was = ((oldKnotBits[i >> 3] ?? 0) >> (i & 7)) & 1;
+          const now = ((newKnotBits[i >> 3] ?? 0) >> (i & 7)) & 1;
+          if (!was && now) {
+            if (knot.kind === 'bead') beads++;
+            else frenchKnots++;
+          }
+        });
+
+        const additions = crosses + backstitches + frenchKnots + beads;
+        let dailyProgress = s.dailyProgress ?? [];
+        if (additions > 0) {
+          const date = localDateKey();
+          const existing = dailyProgress.find((entry) => entry.date === date);
+          const event: DailyProgress = {
+            date,
+            crosses,
+            backstitches,
+            frenchKnots,
+            beads,
+          };
+          dailyProgress = existing
+            ? dailyProgress.map((entry) =>
+                entry.date === date
+                  ? {
+                      ...entry,
+                      crosses: entry.crosses + crosses,
+                      backstitches: entry.backstitches + backstitches,
+                      frenchKnots: entry.frenchKnots + frenchKnots,
+                      beads: entry.beads + beads,
+                    }
+                  : entry
+              )
+            : [...dailyProgress, event];
+        }
+        return { ...s, ...progress, dailyProgress };
+      })
     );
   };
 

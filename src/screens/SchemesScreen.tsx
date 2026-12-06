@@ -96,6 +96,12 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker }: Props) {
               const frenchKnotCount = knotsOfKind(s, 'french-knot').length;
               const beadCount = knotsOfKind(s, 'bead').length;
               const knotCount = frenchKnotCount + beadCount;
+              const lastActivity = [...(s.dailyProgress ?? [])]
+                .sort((a, b) => a.date.localeCompare(b.date))
+                .at(-1);
+              const lastActivityCount = lastActivity
+                ? lastActivity.crosses + lastActivity.backstitches + lastActivity.frenchKnots + lastActivity.beads
+                : 0;
               return (
                 <button
                   key={s.id}
@@ -111,6 +117,11 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker }: Props) {
                       <div className="text-[11px] text-muted-foreground mt-1">
                         Загружена {formatSchemeDate(s.createdAt)}
                       </div>
+                      {lastActivity && lastActivityCount > 0 && (
+                        <div className="text-[11px] text-muted-foreground mt-1">
+                          Активность {formatSchemeDate(new Date(`${lastActivity.date}T12:00:00`).getTime())} · {lastActivityCount}
+                        </div>
+                      )}
                     </div>
                     <div className="text-right shrink-0">
                       <div className="font-display text-lg">
