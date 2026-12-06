@@ -210,7 +210,7 @@ function sheetTitle(sheet: Sheet) {
 }
 
 function Resource({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  return <div className="flex items-center gap-1.5 rounded-full border border-sky-100/20 bg-[#0d2032]/60 px-2 py-1.5 backdrop-blur-md"><span className="text-cyan-100">{icon}</span><span className="min-w-0 leading-tight"><span className="block text-[8px] text-white/65">{label}</span><span className="block max-w-[58px] truncate text-[10px] font-bold tabular-nums">{value}</span></span></div>;
+  return <div className="flex items-center gap-1.5 rounded-full border border-sky-100/20 bg-[#0d2032]/60 px-2 py-1.5 backdrop-blur-md"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-sky-100/15 bg-sky-100/10 text-cyan-100">{icon}</span><span className="min-w-0 leading-tight"><span className="block text-[8px] text-white/65">{label}</span><span className="block max-w-[58px] truncate text-[10px] font-bold tabular-nums">{value}</span></span></div>;
 }
 
 function SideAction({ icon, title, subtitle, onClick }: { icon: ReactNode; title: string; subtitle?: string; onClick: () => void }) {
@@ -218,7 +218,7 @@ function SideAction({ icon, title, subtitle, onClick }: { icon: ReactNode; title
 }
 
 function BottomAction({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
-  return <button onClick={onClick} className="flex w-[72px] flex-col items-center gap-1.5 text-center"><span className="flex h-[54px] w-[54px] items-center justify-center rounded-full border border-sky-100/30 bg-gradient-to-b from-[#20364a]/90 to-[#0b1c2c]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.13),0_0_18px_rgba(125,211,252,0.12)] backdrop-blur-md transition active:scale-95"><img src={icon} alt="" className="h-[39px] w-[39px] object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]" /></span><span className="text-[10px] font-semibold leading-none text-sky-50/90">{label}</span></button>;
+  return <button onClick={onClick} className="flex w-[72px] flex-col items-center gap-1.5 text-center"><span className="flex h-[54px] w-[54px] items-center justify-center rounded-full border border-sky-200/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 shadow-[inset_0_2px_10px_rgba(186,230,253,0.16),0_4px_10px_rgba(0,0,0,0.25)] backdrop-blur-md transition active:scale-95"><img src={icon} alt="" className="h-[39px] w-[39px] object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]" /></span><span className="text-[10px] font-semibold leading-none text-sky-50/90">{label}</span></button>;
 }
 
 function SheetCard({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -233,7 +233,7 @@ function DetailsSheet({ onNotify, notice }: { onNotify: (text: string) => void; 
       <p className="mt-3 text-[10px] text-slate-300">Бонус героини <b className="ml-1 text-cyan-100">+0.05% к Очкам Лиги</b></p>
     </SheetCard>
     <SheetCard>
-      <div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><img src="/icons/details.png" alt="" className="h-11 w-11 object-contain" /><div><p className="text-[9px] uppercase tracking-wide text-slate-400">Осколки чемпионатов</p><p className="text-xs font-bold text-slate-100">Посох «Ледяное веретено»</p></div></div><span className="rounded-full border border-cyan-100/25 bg-cyan-100/10 px-2.5 py-1 text-[11px] font-bold text-cyan-50">1 / 3</span></div>
+      <div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-sky-200/25 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 shadow-[inset_0_1px_7px_rgba(186,230,253,0.12)] backdrop-blur-md"><img src="/icons/details.png" alt="" className="h-10 w-10 object-contain" /></span><div><p className="text-[9px] uppercase tracking-wide text-slate-400">Осколки чемпионатов</p><p className="text-xs font-bold text-slate-100">Посох «Ледяное веретено»</p></div></div><span className="rounded-full border border-cyan-100/25 bg-cyan-100/10 px-2.5 py-1 text-[11px] font-bold text-cyan-50">1 / 3</span></div>
       <div className="mt-3 flex gap-1.5">{[0, 1, 2].map((item) => <span key={item} className={`h-1.5 flex-1 rounded-full ${item === 0 ? 'bg-gradient-to-r from-sky-400 to-cyan-100 shadow-[0_0_10px_rgba(103,232,249,0.7)]' : 'bg-slate-700'}`} />)}</div>
     </SheetCard>
     <SheetCard>
@@ -263,7 +263,7 @@ function WorkshopSheet({ onNotify, notice }: { onNotify: (text: string) => void;
     </SheetCard>
     <SheetCard>
       <h3 className="mb-2.5 text-[10px] font-bold tracking-wide text-sky-50">АКСЕССУАРЫ</h3>
-      <div className="grid grid-cols-4 gap-2">{gear.map((item) => <div key={item.label} className="flex flex-col items-center rounded-xl border border-sky-100/10 bg-slate-950/25 px-1 py-2"><img src={item.icon} alt="" className="h-11 w-11 object-contain" /><span className="mt-1 text-[8px] text-slate-300">{item.label}</span></div>)}</div>
+      <div className="grid grid-cols-4 gap-2">{gear.map((item) => <div key={item.label} className="flex flex-col items-center rounded-xl border border-sky-100/10 bg-slate-950/25 px-1 py-2"><span className="flex h-11 w-11 items-center justify-center rounded-xl border border-sky-200/20 bg-gradient-to-b from-[#304966]/65 via-[#1c2e44]/72 to-[#121e2e]/78 shadow-[inset_0_1px_7px_rgba(186,230,253,0.12)] backdrop-blur-md"><img src={item.icon} alt="" className="h-10 w-10 object-contain" /></span><span className="mt-1 text-[8px] text-slate-300">{item.label}</span></div>)}</div>
     </SheetCard>
   </div>;
 }
@@ -298,7 +298,7 @@ function MiniRecord({ label, value }: { label: string; value: string }) {
 
 function WardrobeSheet() {
   return <SheetCard>
-    <div className="flex items-center gap-3"><div className="flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-2xl border border-sky-100/15 bg-slate-950/30"><img src="/icons/details.png" alt="" className="h-14 w-14 object-contain" /></div><div><p className="text-xs font-bold text-slate-100">Кокошник мастерицы</p><p className="mt-1 text-[9px] text-slate-400">Зимний образ Вьюны · экипирован</p></div><Check className="ml-auto h-4 w-4 text-cyan-100" /></div>
+    <div className="flex items-center gap-3"><div className="flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-2xl border border-sky-200/25 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 shadow-[inset_0_1px_7px_rgba(186,230,253,0.14)] backdrop-blur-md"><img src="/icons/details.png" alt="" className="h-14 w-14 object-contain" /></div><div><p className="text-xs font-bold text-slate-100">Кокошник мастерицы</p><p className="mt-1 text-[9px] text-slate-400">Зимний образ Вьюны · экипирован</p></div><Check className="ml-auto h-4 w-4 text-cyan-100" /></div>
     <p className="mt-3 text-[9px] leading-relaxed text-slate-400">Новые образы и аксессуары появятся в коллекции наград.</p>
   </SheetCard>;
 }
