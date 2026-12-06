@@ -1,4 +1,11 @@
-@import url('https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import '@fontsource/cormorant-garamond/cyrillic-600.css';
+@import '@fontsource/cormorant-garamond/cyrillic-700.css';
+@import '@fontsource/roboto-condensed/cyrillic-700.css';
+@import '@fontsource/manrope/cyrillic-400.css';
+@import '@fontsource/manrope/cyrillic-500.css';
+@import '@fontsource/manrope/cyrillic-600.css';
+@import '@fontsource/manrope/cyrillic-700.css';
+@import '@fontsource/manrope/cyrillic-800.css';
 
 @tailwind base;
 @tailwind components;
@@ -42,7 +49,12 @@
   }
 
   .font-display {
-    font-family: 'Dela Gothic One', 'Manrope', system-ui, sans-serif;
+    font-family: 'Roboto Condensed', 'Manrope', system-ui, sans-serif;
+    font-weight: 700;
+  }
+
+  .font-hero {
+    font-family: 'Cormorant Garamond', Georgia, serif;
   }
 }
 

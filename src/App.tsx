@@ -163,6 +163,8 @@ export default function App() {
             schemes={schemes}
             tournament={tournament}
             onOpenTournament={() => setTab('tournament')}
+            onOpenSchemes={() => setTab('schemes')}
+            onOpenTracker={(id) => setTrackerId(id)}
           />
         )}
         {tab === 'schemes' && (
@@ -184,9 +186,15 @@ export default function App() {
       </main>
 
       {/* Нижняя навигация */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30">
+      <nav className={`${tab === 'profile' ? 'hidden' : 'fixed bottom-0 left-0 right-0 z-30'}`}>
         <div className="max-w-md mx-auto px-4 pb-4">
-          <div className="bg-foreground text-background rounded-full flex justify-around py-2 shadow-xl">
+          <div
+            className={`rounded-full flex justify-around py-2 shadow-xl ${
+              tab === 'profile'
+                ? 'border border-white/10 bg-slate-950/90 text-slate-100 backdrop-blur-xl'
+                : 'bg-foreground text-background'
+            }`}
+          >
             {(
               [
                 ['profile', 'Профиль'],
@@ -198,7 +206,11 @@ export default function App() {
                 key={id}
                 onClick={() => setTab(id)}
                 className={`flex flex-col items-center px-6 py-1.5 rounded-full transition ${
-                  tab === id ? 'bg-primary text-primary-foreground' : 'opacity-60'
+                  tab === id
+                    ? tab === 'profile'
+                      ? 'bg-sky-300 text-slate-900'
+                      : 'bg-primary text-primary-foreground'
+                    : 'opacity-60'
                 }`}
               >
                 <TabIcon id={id} />
