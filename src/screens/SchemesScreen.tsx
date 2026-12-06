@@ -5,11 +5,12 @@ import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import {
   countBackDone,
-  countKnotDone,
+  countKnotsDoneOfKind,
   countStitched,
+  formatSchemeDate,
+  knotsOfKind,
   makeId,
   schemeBackstitches,
-  schemeKnots,
   schemeTotal,
   schemeWorkDone,
   schemeWorkTotal,
@@ -92,7 +93,9 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker }: Props) {
               const workDone = schemeWorkDone(s);
               const workTotal = schemeWorkTotal(s);
               const backCount = schemeBackstitches(s).length;
-              const knotCount = schemeKnots(s).length;
+              const frenchKnotCount = knotsOfKind(s, 'french-knot').length;
+              const beadCount = knotsOfKind(s, 'bead').length;
+              const knotCount = frenchKnotCount + beadCount;
               return (
                 <button
                   key={s.id}
@@ -104,6 +107,9 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker }: Props) {
                       <div className="font-bold truncate">{s.name}</div>
                       <div className="text-xs text-muted-foreground mt-1">
                         {s.width}×{s.height} · {s.colors.length} цветов
+                      </div>
+                      <div className="text-[11px] text-muted-foreground mt-1">
+                        Загружена {formatSchemeDate(s.createdAt)}
                       </div>
                     </div>
                     <div className="text-right shrink-0">
@@ -122,10 +128,10 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker }: Props) {
                     />
                   </div>
                   {(backCount > 0 || knotCount > 0) && (
-                    <div className="text-xs text-muted-foreground mt-2">
-                      {backCount > 0 && `Бэкстич ${countBackDone(s)} / ${backCount}`}
-                      {backCount > 0 && knotCount > 0 && ' · '}
-                      {knotCount > 0 && `Узелки ${countKnotDone(s)} / ${knotCount}`}
+                    <div className="text-xs text-muted-foreground mt-2 flex flex-wrap gap-x-3 gap-y-1">
+                      {backCount > 0 && <span>Бэкстич {countBackDone(s)} / {backCount}</span>}
+                      {frenchKnotCount > 0 && <span>Фр. узелки {countKnotsDoneOfKind(s, 'french-knot')} / {frenchKnotCount}</span>}
+                      {beadCount > 0 && <span>Бисер {countKnotsDoneOfKind(s, 'bead')} / {beadCount}</span>}
                     </div>
                   )}
                 </button>

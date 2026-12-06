@@ -140,6 +140,28 @@ export function countKnotDone(s: Scheme): number {
   return n;
 }
 
+export function knotsOfKind(s: Scheme, kind: 'french-knot' | 'bead'): Knot[] {
+  return schemeKnots(s).filter((k) => (k.kind ?? 'french-knot') === kind);
+}
+
+export function countKnotsDoneOfKind(s: Scheme, kind: 'french-knot' | 'bead'): number {
+  const arr = knotDoneArray(s);
+  let n = 0;
+  schemeKnots(s).forEach((k, i) => {
+    if ((k.kind ?? 'french-knot') === kind && getBit(arr, i)) n++;
+  });
+  return n;
+}
+
+export function formatSchemeDate(timestamp: number): string {
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return 'дата не указана';
+  return new Intl.DateTimeFormat('ru-RU', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date(timestamp));
+}
+
 export function schemeStitchScore(s: Scheme): number {
   // One backstitch segment contributes half of a cross stitch to the score.
   return countStitched(s) + countBackDone(s) * 0.5 + countKnotDone(s);

@@ -176,6 +176,21 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
     return n;
   }, [knotDone, knots]);
 
+  const knotTypeStats = useMemo(() => {
+    const stats = { frenchTotal: 0, frenchDone: 0, beadTotal: 0, beadDone: 0 };
+    knots.forEach((k, i) => {
+      const isDone = (knotDone[i >> 3] >> (i & 7)) & 1;
+      if (k.kind === 'bead') {
+        stats.beadTotal++;
+        if (isDone) stats.beadDone++;
+      } else {
+        stats.frenchTotal++;
+        if (isDone) stats.frenchDone++;
+      }
+    });
+    return stats;
+  }, [knotDone, knots]);
+
   // --- Вид: fit / zoom ---
   const fit = () => {
     const cw = cwRef.current;
@@ -624,7 +639,8 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
           Крестики {done.toLocaleString('ru-RU')} из {total.toLocaleString('ru-RU')}
           {backstitches.length > 0 &&
             ` · бэкстич ${backDoneCount} из ${backstitches.length}`}
-          {knots.length > 0 && ` · узелки ${knotDoneCount} из ${knots.length}`}
+          {knotTypeStats.frenchTotal > 0 && ` · фр. узелки ${knotTypeStats.frenchDone} из ${knotTypeStats.frenchTotal}`}
+          {knotTypeStats.beadTotal > 0 && ` · бисер ${knotTypeStats.beadDone} из ${knotTypeStats.beadTotal}`}
         </div>
         <div className="grid grid-cols-2 gap-2 mt-3">
           <div className="relative min-w-0">
