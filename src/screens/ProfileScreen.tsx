@@ -5,9 +5,11 @@ import {
   Snowflake,
   Spool,
   Star,
+  Shirt,
+  UsersRound,
 } from 'lucide-react';
 import { countStitched, levelInfo, schemeStitchScore } from '@/lib/store';
-import type { Scheme, TournamentState, UserProfile } from '@/lib/store';
+import type { HeroSelection, Scheme, TournamentState, UserProfile } from '@/lib/store';
 import { useSeasonTheme } from '@/lib/season';
 
 
@@ -19,7 +21,9 @@ interface Props {
   onOpenSchemes: () => void;
   onOpenStats: () => void;
   onOpenTracker: (id: string) => void;
+  heroSelection: HeroSelection;
   onOpenDetails: () => void;
+  onOpenHeroes: () => void;
 }
 
 const workshopItems = [
@@ -37,7 +41,9 @@ export function ProfileScreen({
   onOpenSchemes,
   onOpenStats,
   onOpenTracker,
+  heroSelection,
   onOpenDetails,
+  onOpenHeroes,
 }: Props) {
   const season = useSeasonTheme();
   const totalStitches = schemes.reduce((sum, scheme) => sum + schemeStitchScore(scheme), 0);
@@ -49,6 +55,8 @@ export function ProfileScreen({
   const leaguePct = Math.min(100, (xp / 1200) * 100);
   const rankLevel = Math.max(1, Math.floor(totalStitches / 1000) + 1);
   const starCount = Math.max(1, Math.min(5, Math.ceil(Math.max(level.progress, 0.08) * 5)));
+  const activeHeroName = heroSelection.heroId === 'vyuna' ? 'Вьюна' : heroSelection.heroId === 'zlata' ? 'Злата' : 'Ярослава';
+  const activeHeroRank = heroSelection.stage === 1 ? 'Рукодельница I' : heroSelection.stage === 2 ? 'Мастерица II' : 'Легенда III';
 
   const threadCount = new Set(
     schemes.flatMap((scheme) =>
@@ -141,16 +149,25 @@ export function ProfileScreen({
         </section>
 
         {/* Name and detail action sit at the bottom edge of the hero, like the reference. */}
-        <div className="mx-3 mb-2.5 flex items-center justify-between gap-2 px-1">
-          <h1 className="font-hero min-w-0 truncate text-[26px] font-semibold leading-none tracking-wide text-[#eef6ff] drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
-            {user.name} · {level.name}
-          </h1>
-          <button
-            onClick={onOpenDetails}
-            className="flex shrink-0 items-center rounded-lg border border-sky-200/20 bg-[#18283b]/80 px-3 py-1.5 text-xs font-medium text-sky-100/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] backdrop-blur-md transition active:scale-95"
-          >
-            В профиль →
-          </button>
+        <div className="mx-3 mb-2.5 px-1">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="font-hero min-w-0 truncate text-[26px] font-semibold leading-none tracking-wide text-[#eef6ff] drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+              {user.name} · {level.name}
+            </h1>
+            <button
+              onClick={onOpenDetails}
+              className="flex shrink-0 items-center rounded-lg border border-sky-200/20 bg-[#18283b]/80 px-3 py-1.5 text-xs font-medium text-sky-100/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] backdrop-blur-md transition active:scale-95"
+            >
+              В профиль →
+            </button>
+          </div>
+          <div className="mt-2 flex flex-col items-start gap-1.5">
+            <span className="min-w-0 truncate text-[10px] font-semibold text-cyan-100/85">{activeHeroName} · {activeHeroRank}</span>
+            <div className="flex w-full items-center gap-1.5">
+              <button onClick={onOpenHeroes} className="flex items-center gap-1 rounded-full border border-white/30 bg-sky-100/15 px-2.5 py-1.5 text-[9px] font-semibold text-sky-50 shadow-sm backdrop-blur-md"><UsersRound className="h-3 w-3" /> Сменить героиню</button>
+              <button onClick={onOpenHeroes} className="flex items-center gap-1 rounded-full border border-white/30 bg-sky-100/15 px-2.5 py-1.5 text-[9px] font-semibold text-sky-50 shadow-sm backdrop-blur-md"><Shirt className="h-3 w-3" /> Гардероб</button>
+            </div>
+          </div>
         </div>
 
         {/* Workshop equipment */}

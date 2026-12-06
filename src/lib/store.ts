@@ -54,6 +54,16 @@ export interface TournamentState {
   joinedAt: number | null;
 }
 
+export type HeroId = 'vyuna' | 'zlata' | 'yaroslava';
+export type HeroStage = 1 | 2 | 3;
+
+export interface HeroSelection {
+  heroId: HeroId;
+  stage: HeroStage;
+}
+
+export const defaultHeroSelection: HeroSelection = { heroId: 'vyuna', stage: 2 };
+
 // ---------- Хук локального хранилища (демо-режим) ----------
 
 export function usePersistent<T>(key: string, initial: T) {

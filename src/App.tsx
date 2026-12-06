@@ -3,15 +3,17 @@ import { LoginScreen } from '@/screens/LoginScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
 import { StatsScreen } from '@/screens/StatsScreen';
 import { HeroProfileScreen } from '@/screens/HeroProfileScreen';
+import { HeroesScreen } from '@/screens/HeroesScreen';
 import { SchemesScreen } from '@/screens/SchemesScreen';
 import { TrackerScreen } from '@/screens/TrackerScreen';
 import { TournamentScreen } from '@/screens/TournamentScreen';
-import { usePersistent } from '@/lib/store';
-import type { DailyProgress, Scheme, SchemeProgress, TournamentState, UserProfile } from '@/lib/store';
+import { defaultHeroSelection, usePersistent } from '@/lib/store';
+import type { DailyProgress, HeroSelection, Scheme, SchemeProgress, TournamentState, UserProfile } from '@/lib/store';
 import { base64ToBytes } from '@/lib/stitch';
 import { getTelegramProfile, isInTelegram } from '@/lib/telegram';
 
 type Tab = 'profile' | 'schemes' | 'tournament';
+type HeroReturnScreen = 'profile' | 'hero';
 
 const TabIcon = ({ id }: { id: Tab }) => {
   const cls = 'w-5 h-5';
@@ -64,8 +66,11 @@ export default function App() {
     { joinedSchemeId: null, joinedAt: null }
   );
   const [tab, setTab] = useState<Tab>('profile');
+  const [heroSelection, setHeroSelection] = usePersistent<HeroSelection>('hobbyleague:hero-selection', defaultHeroSelection);
   const [statsOpen, setStatsOpen] = useState(false);
   const [heroProfileOpen, setHeroProfileOpen] = useState(false);
+  const [heroesOpen, setHeroesOpen] = useState(false);
+  const [heroesReturnScreen, setHeroesReturnScreen] = useState<HeroReturnScreen>('profile');
   const [trackerId, setTrackerId] = useState<string | null>(null);
 
   const tg = getTelegramProfile();
@@ -94,6 +99,24 @@ export default function App() {
   }
 
   const trackerScheme = trackerId ? schemes.find((s) => s.id === trackerId) : null;
+
+  const openHeroes = (from: HeroReturnScreen) => {
+    setHeroesReturnScreen(from);
+    setHeroProfileOpen(false);
+    setHeroesOpen(true);
+  };
+
+  const returnFromHeroes = () => {
+    setHeroesOpen(false);
+    setHeroProfileOpen(heroesReturnScreen === 'hero');
+  };
+
+  const chooseHero = (selection: HeroSelection) => {
+    setHeroSelection(selection);
+    setHeroesOpen(false);
+    setHeroProfileOpen(false);
+    setTab('profile');
+  };
 
   const deleteScheme = (schemeId: string) => {
     setSchemes((prev) => prev.filter((s) => s.id !== schemeId));
@@ -163,12 +186,20 @@ export default function App() {
       <main>
         {statsOpen ? (
           <StatsScreen schemes={schemes} onBack={() => setStatsOpen(false)} />
+        ) : heroesOpen ? (
+          <HeroesScreen
+            schemes={schemes}
+            selection={heroSelection}
+            onBack={returnFromHeroes}
+            onChoose={chooseHero}
+          />
         ) : heroProfileOpen ? (
           <HeroProfileScreen
-            user={user}
             schemes={schemes}
             tournament={tournament}
+            selection={heroSelection}
             onBack={() => setHeroProfileOpen(false)}
+            onOpenHeroes={() => openHeroes('hero')}
           />
         ) : (
           <>
@@ -181,7 +212,9 @@ export default function App() {
             onOpenSchemes={() => setTab('schemes')}
             onOpenStats={() => setStatsOpen(true)}
             onOpenTracker={(id) => setTrackerId(id)}
+            heroSelection={heroSelection}
             onOpenDetails={() => setHeroProfileOpen(true)}
+            onOpenHeroes={() => openHeroes('profile')}
           />
         )}
         {tab === 'schemes' && (

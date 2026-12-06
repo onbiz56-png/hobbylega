@@ -22,13 +22,14 @@ import {
   schemeWorkDone,
   schemeWorkTotal,
 } from '@/lib/store';
-import type { Scheme, TournamentState, UserProfile } from '@/lib/store';
+import type { HeroSelection, Scheme, TournamentState } from '@/lib/store';
 
 interface Props {
-  user: UserProfile;
   schemes: Scheme[];
   tournament: TournamentState;
+  selection: HeroSelection;
   onBack: () => void;
+  onOpenHeroes: () => void;
 }
 
 type Sheet = 'details' | 'workshop' | 'stats' | 'wardrobe';
@@ -50,7 +51,7 @@ function fmt(value: number) {
   return Math.round(value).toLocaleString('ru-RU');
 }
 
-export function HeroProfileScreen({ user, schemes, tournament, onBack }: Props) {
+export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOpenHeroes }: Props) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [sheetVisible, setSheetVisible] = useState(false);
   const [period, setPeriod] = useState<Period>('week');
@@ -96,6 +97,8 @@ export function HeroProfileScreen({ user, schemes, tournament, onBack }: Props) 
   }, [schemes]);
 
   const crossCount = stats.done.crosses;
+  const portrait = selection.stage === 1 ? '/embroiderer-portrait.jpeg' : '/heroes/vyuna-full.jpg';
+  const heroineRank = selection.stage === 1 ? 'Рукодельница I' : 'Мастерица II';
   const threads = new Set(schemes.flatMap((scheme) => scheme.colors.filter((color) => color.count > 0).map((color) => color.blend?.length
     ? color.blend.map((part) => `${part.brand}-${part.number}-${part.strands}`).join('+')
     : `${color.brand ?? 'DMC'}-${color.number ?? color.hex}`))).size;
@@ -132,13 +135,13 @@ export function HeroProfileScreen({ user, schemes, tournament, onBack }: Props) 
   return (
     <div className="fixed inset-0 z-40 overflow-hidden bg-[#071523] text-white font-montserrat">
       {/* Soft image spill on wide screens: the central portrait remains edge-to-edge on mobile. */}
-      <img src="/heroes/vyuna-full.jpg" alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover object-top opacity-35 blur-2xl" />
+      <img src={portrait} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover object-top opacity-35 blur-2xl" />
       <div className="absolute inset-0 bg-[#071523]/45" />
       <main className="relative mx-auto h-full min-h-dvh w-full max-w-[430px] overflow-hidden bg-[#0a1825] shadow-[0_0_55px_rgba(0,0,0,0.5)]">
         <img
-          src="/heroes/vyuna-full.jpg"
+          src={portrait}
           onError={(event) => { event.currentTarget.src = '/hero-fullbody.jpeg'; }}
-          alt="Вьюна в полный рост в вышитом сарафане и сапожках"
+          alt={`Вьюна · ${heroineRank}, в вышитом сарафане и сапожках`}
           className="absolute inset-0 h-full w-full object-cover object-top"
         />
         {/* Keep the art open; darken only the bottom controls area. */}
@@ -153,8 +156,8 @@ export function HeroProfileScreen({ user, schemes, tournament, onBack }: Props) 
         </header>
 
         <aside className="absolute left-2 top-[34%] z-10 flex flex-col gap-3">
-          <SideAction icon={<Snowflake className="h-[17px] w-[17px]" />} title="Серия" subtitle={`${Math.min(3, stats.streak)}/3`} onClick={() => openSheet('details')} />
-          <SideAction icon={<Shirt className="h-[17px] w-[17px]" />} title="Гардероб" onClick={() => openSheet('wardrobe')} />
+          <SideAction icon={<Snowflake className="h-[17px] w-[17px]" />} title="Серия" subtitle={`${Math.min(3, stats.streak)}/3`} onClick={onOpenHeroes} />
+          <SideAction icon={<Shirt className="h-[17px] w-[17px]" />} title="Гардероб" onClick={onOpenHeroes} />
         </aside>
         <aside className="absolute right-2 top-[40%] z-10">
           <SideAction icon={<Trophy className="h-[17px] w-[17px]" />} title="Посох" subtitle="1/3" onClick={() => openSheet('details')} />
@@ -164,7 +167,7 @@ export function HeroProfileScreen({ user, schemes, tournament, onBack }: Props) 
           <div className={`${panel} rounded-2xl px-3.5 py-3`}>
             <div className="flex items-end justify-between gap-3">
               <div className="min-w-0">
-                <h1 className="truncate font-hero text-[22px] font-semibold leading-[1.05] tracking-wide text-[#f4f8ff] drop-shadow">{user.name}</h1>
+                <h1 className="truncate font-hero text-[22px] font-semibold leading-[1.05] tracking-wide text-[#f4f8ff] drop-shadow">Вьюна · {heroineRank}</h1>
                 <p className="mt-1 text-[9px] font-semibold tracking-wide text-sky-100/80">Крест I <span className="mx-1 text-white/25">·</span> +0.05% к ОЛ</p>
               </div>
               <button onClick={() => openSheet('details')} aria-label="Прокачать героиню" title="Улучшить" className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-100/40 bg-cyan-100/15 text-cyan-50 shadow-[0_0_15px_rgba(103,232,249,0.3)] transition active:scale-95"><ArrowUpRight className="h-4 w-4" /></button>
