@@ -35,7 +35,8 @@ type Sheet = 'details' | 'workshop' | 'stats' | 'wardrobe';
 type Period = 'week' | 'month';
 type Day = { crosses: number; backstitches: number; frenchKnots: number; beads: number };
 
-const panel = 'border border-sky-200/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_12px_36px_rgba(0,0,0,0.35)] backdrop-blur-md';
+const panel = 'border border-[#dcf8ff]/45 bg-gradient-to-b from-[#c4f4ff]/28 via-[#85dcf7]/20 to-[#5cbce3]/18 shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_10px_30px_rgba(22,92,126,0.2)] backdrop-blur-xl';
+const iconGlass = 'border border-[#dcf8ff]/60 bg-gradient-to-b from-[#c4f4ff]/55 via-[#85dcf7]/38 to-[#5cbce3]/32 shadow-[inset_0_1px_0_rgba(255,255,255,0.72),0_5px_16px_rgba(22,92,126,0.18)] backdrop-blur-xl';
 
 function dayKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -144,7 +145,7 @@ export function HeroProfileScreen({ user, schemes, tournament, onBack }: Props) 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#071523]/95 via-[#071523]/55 to-transparent" />
 
         <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-2 px-3 pt-[max(10px,env(safe-area-inset-top))]">
-          <button onClick={onBack} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-sky-100/25 bg-[#0d2032]/60 px-3 text-[11px] font-semibold shadow-lg backdrop-blur-md"><ArrowLeft className="h-4 w-4" /> Назад</button>
+          <button onClick={onBack} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/45 bg-sky-100/25 px-3 text-[11px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_6px_16px_rgba(22,92,126,0.16)] backdrop-blur-xl"><ArrowLeft className="h-4 w-4" /> Назад</button>
           <div className="flex min-w-0 items-center gap-1.5">
             <Resource icon={<Grid3X3 className="h-3.5 w-3.5" />} label="крестики" value={fmt(crossCount)} />
             <Resource icon={<Spool className="h-3.5 w-3.5" />} label="нити" value={String(threads)} />
@@ -210,15 +211,15 @@ function sheetTitle(sheet: Sheet) {
 }
 
 function Resource({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  return <div className="flex items-center gap-1.5 rounded-full border border-sky-100/20 bg-[#0d2032]/60 px-2 py-1.5 backdrop-blur-md"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-sky-100/15 bg-sky-100/10 text-cyan-100">{icon}</span><span className="min-w-0 leading-tight"><span className="block text-[8px] text-white/65">{label}</span><span className="block max-w-[58px] truncate text-[10px] font-bold tabular-nums">{value}</span></span></div>;
+  return <div className="flex items-center gap-1.5 rounded-full border border-white/40 bg-sky-100/20 px-2 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_5px_14px_rgba(22,92,126,0.14)] backdrop-blur-xl"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/45 bg-[#c4f4ff]/40 text-sky-900">{icon}</span><span className="min-w-0 leading-tight"><span className="block text-[8px] text-white/65">{label}</span><span className="block max-w-[58px] truncate text-[10px] font-bold tabular-nums">{value}</span></span></div>;
 }
 
 function SideAction({ icon, title, subtitle, onClick }: { icon: ReactNode; title: string; subtitle?: string; onClick: () => void }) {
-  return <button onClick={onClick} className="flex w-[48px] flex-col items-center gap-1 text-center drop-shadow-[0_1px_5px_rgba(0,0,0,0.75)]"><span className="flex h-10 w-10 items-center justify-center rounded-full border border-sky-100/30 bg-[#0d2032]/65 text-cyan-50 shadow-[0_4px_12px_rgba(0,0,0,0.25)] backdrop-blur-md">{icon}</span><span className="text-[8px] font-semibold leading-tight text-white">{title}{subtitle && <span className="block text-cyan-100/80">{subtitle}</span>}</span></button>;
+  return <button onClick={onClick} className="flex w-[48px] flex-col items-center gap-1 text-center drop-shadow-[0_1px_5px_rgba(0,0,0,0.75)]"><span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/45 bg-sky-100/25 text-sky-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.52),0_5px_15px_rgba(22,92,126,0.18)] backdrop-blur-xl">{icon}</span><span className="text-[8px] font-semibold leading-tight text-white">{title}{subtitle && <span className="block text-cyan-100/80">{subtitle}</span>}</span></button>;
 }
 
 function BottomAction({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
-  return <button onClick={onClick} className="flex w-[72px] flex-col items-center gap-1.5 text-center"><span className="flex h-[54px] w-[54px] items-center justify-center rounded-full border border-sky-200/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 shadow-[inset_0_2px_10px_rgba(186,230,253,0.16),0_4px_10px_rgba(0,0,0,0.25)] backdrop-blur-md transition active:scale-95"><img src={icon} alt="" className="h-[39px] w-[39px] object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]" /></span><span className="text-[10px] font-semibold leading-none text-sky-50/90">{label}</span></button>;
+  return <button onClick={onClick} className="flex w-[72px] flex-col items-center gap-1.5 text-center"><span className={`flex h-[54px] w-[54px] items-center justify-center rounded-full ${iconGlass} transition active:scale-95`}><img src={icon} alt="" className="h-[39px] w-[39px] object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]" /></span><span className="text-[10px] font-semibold leading-none text-sky-50/90">{label}</span></button>;
 }
 
 function SheetCard({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -233,7 +234,7 @@ function DetailsSheet({ onNotify, notice }: { onNotify: (text: string) => void; 
       <p className="mt-3 text-[10px] text-slate-300">Бонус героини <b className="ml-1 text-cyan-100">+0.05% к Очкам Лиги</b></p>
     </SheetCard>
     <SheetCard>
-      <div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-sky-200/25 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 shadow-[inset_0_1px_7px_rgba(186,230,253,0.12)] backdrop-blur-md"><img src="/icons/details.png" alt="" className="h-10 w-10 object-contain" /></span><div><p className="text-[9px] uppercase tracking-wide text-slate-400">Осколки чемпионатов</p><p className="text-xs font-bold text-slate-100">Посох «Ледяное веретено»</p></div></div><span className="rounded-full border border-cyan-100/25 bg-cyan-100/10 px-2.5 py-1 text-[11px] font-bold text-cyan-50">1 / 3</span></div>
+      <div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${iconGlass}`}><img src="/icons/details.png" alt="" className="h-10 w-10 object-contain" /></span><div><p className="text-[9px] uppercase tracking-wide text-slate-400">Осколки чемпионатов</p><p className="text-xs font-bold text-slate-100">Посох «Ледяное веретено»</p></div></div><span className="rounded-full border border-cyan-100/25 bg-cyan-100/10 px-2.5 py-1 text-[11px] font-bold text-cyan-50">1 / 3</span></div>
       <div className="mt-3 flex gap-1.5">{[0, 1, 2].map((item) => <span key={item} className={`h-1.5 flex-1 rounded-full ${item === 0 ? 'bg-gradient-to-r from-sky-400 to-cyan-100 shadow-[0_0_10px_rgba(103,232,249,0.7)]' : 'bg-slate-700'}`} />)}</div>
     </SheetCard>
     <SheetCard>
@@ -263,7 +264,7 @@ function WorkshopSheet({ onNotify, notice }: { onNotify: (text: string) => void;
     </SheetCard>
     <SheetCard>
       <h3 className="mb-2.5 text-[10px] font-bold tracking-wide text-sky-50">АКСЕССУАРЫ</h3>
-      <div className="grid grid-cols-4 gap-2">{gear.map((item) => <div key={item.label} className="flex flex-col items-center rounded-xl border border-sky-100/10 bg-slate-950/25 px-1 py-2"><span className="flex h-11 w-11 items-center justify-center rounded-xl border border-sky-200/20 bg-gradient-to-b from-[#304966]/65 via-[#1c2e44]/72 to-[#121e2e]/78 shadow-[inset_0_1px_7px_rgba(186,230,253,0.12)] backdrop-blur-md"><img src={item.icon} alt="" className="h-10 w-10 object-contain" /></span><span className="mt-1 text-[8px] text-slate-300">{item.label}</span></div>)}</div>
+      <div className="grid grid-cols-4 gap-2">{gear.map((item) => <div key={item.label} className="flex flex-col items-center rounded-xl border border-sky-100/10 bg-slate-950/25 px-1 py-2"><span className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconGlass}`}><img src={item.icon} alt="" className="h-10 w-10 object-contain" /></span><span className="mt-1 text-[8px] text-slate-300">{item.label}</span></div>)}</div>
     </SheetCard>
   </div>;
 }
@@ -298,7 +299,7 @@ function MiniRecord({ label, value }: { label: string; value: string }) {
 
 function WardrobeSheet() {
   return <SheetCard>
-    <div className="flex items-center gap-3"><div className="flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-2xl border border-sky-200/25 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 shadow-[inset_0_1px_7px_rgba(186,230,253,0.14)] backdrop-blur-md"><img src="/icons/details.png" alt="" className="h-14 w-14 object-contain" /></div><div><p className="text-xs font-bold text-slate-100">Кокошник мастерицы</p><p className="mt-1 text-[9px] text-slate-400">Зимний образ Вьюны · экипирован</p></div><Check className="ml-auto h-4 w-4 text-cyan-100" /></div>
+    <div className="flex items-center gap-3"><div className={`flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-2xl ${iconGlass}`}><img src="/icons/details.png" alt="" className="h-14 w-14 object-contain" /></div><div><p className="text-xs font-bold text-slate-100">Кокошник мастерицы</p><p className="mt-1 text-[9px] text-slate-400">Зимний образ Вьюны · экипирован</p></div><Check className="ml-auto h-4 w-4 text-cyan-100" /></div>
     <p className="mt-3 text-[9px] leading-relaxed text-slate-400">Новые образы и аксессуары появятся в коллекции наград.</p>
   </SheetCard>;
 }
