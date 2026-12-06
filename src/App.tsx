@@ -5,7 +5,7 @@ import { SchemesScreen } from '@/screens/SchemesScreen';
 import { TrackerScreen } from '@/screens/TrackerScreen';
 import { TournamentScreen } from '@/screens/TournamentScreen';
 import { usePersistent } from '@/lib/store';
-import type { Scheme, TournamentState, UserProfile } from '@/lib/store';
+import type { Scheme, SchemeProgress, TournamentState, UserProfile } from '@/lib/store';
 import { getTelegramProfile, isInTelegram } from '@/lib/telegram';
 
 type Tab = 'profile' | 'schemes' | 'tournament';
@@ -73,8 +73,10 @@ export default function App() {
 
   const trackerScheme = trackerId ? schemes.find((s) => s.id === trackerId) : null;
 
-  const updateProgress = (schemeId: string, stitched: string) => {
-    setSchemes((prev) => prev.map((s) => (s.id === schemeId ? { ...s, stitched } : s)));
+  const updateProgress = (schemeId: string, progress: SchemeProgress) => {
+    setSchemes((prev) =>
+      prev.map((s) => (s.id === schemeId ? { ...s, ...progress } : s))
+    );
   };
 
   return (

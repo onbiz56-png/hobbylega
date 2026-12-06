@@ -8,7 +8,10 @@ export default defineConfig({
   base: './',
   plugins: [inspectAttr(), react()],
   server: {
+    host: '0.0.0.0',
     port: 3000,
+    // Arena serves the live preview through a per-session proxy hostname.
+    allowedHosts: true,
   },
   resolve: {
     alias: {

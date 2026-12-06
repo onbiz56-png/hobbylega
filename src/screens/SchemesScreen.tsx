@@ -3,10 +3,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import { countStitched, makeId, schemeTotal } from '@/lib/store';
+import {
+  countBackDone,
+  countKnotDone,
+  countStitched,
+  makeId,
+  schemeBackstitches,
+  schemeKnots,
+  schemeTotal,
+  schemeWorkDone,
+  schemeWorkTotal,
+} from '@/lib/store';
 import type { Scheme } from '@/lib/store';
 import {
   bytesToBase64,
+  demoSchemeData,
   imageToScheme,
   multiplierForColors,
 } from '@/lib/stitch';
@@ -42,6 +53,32 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker }: Props) {
           <Button onClick={() => setWizard(true)} className="rounded-2xl font-bold">
             Загрузить схему
           </Button>
+          <button
+            onClick={() => {
+              const d = demoSchemeData();
+              const s: Scheme = {
+                id: makeId(),
+                name: 'Сердце (демо)',
+                width: d.width,
+                height: d.height,
+                colors: d.colors,
+                cells: bytesToBase64(d.cells),
+                stitched: bytesToBase64(
+                  new Uint8Array(Math.ceil((d.width * d.height) / 8))
+                ),
+                createdAt: Date.now(),
+                backstitches: d.backstitches,
+                knots: d.knots,
+                backDone: bytesToBase64(new Uint8Array(Math.ceil(d.backstitches.length / 8))),
+                knotDone: bytesToBase64(new Uint8Array(Math.ceil(d.knots.length / 8))),
+              };
+              setSchemes((prev) => [...prev, s]);
+              onOpenTracker(s.id);
+            }}
+            className="mt-3 w-full text-sm font-bold text-primary underline underline-offset-4"
+          >
+            Попробовать демо-схему «Сердце»
+          </button>
         </div>
       )}
 
@@ -51,6 +88,10 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker }: Props) {
             {schemes.map((s) => {
               const done = countStitched(s);
               const total = schemeTotal(s);
+              const workDone = schemeWorkDone(s);
+              const workTotal = schemeWorkTotal(s);
+              const backCount = schemeBackstitches(s).length;
+              const knotCount = schemeKnots(s).length;
               return (
                 <button
                   key={s.id}
@@ -66,19 +107,26 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker }: Props) {
                     </div>
                     <div className="text-right shrink-0">
                       <div className="font-display text-lg">
-                        {Math.round((done / total) * 100)}%
+                        {workTotal ? Math.round((workDone / workTotal) * 100) : 0}%
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        {done.toLocaleString('ru-RU')} / {total.toLocaleString('ru-RU')}
+                        {done.toLocaleString('ru-RU')} / {total.toLocaleString('ru-RU')} крестиков
                       </div>
                     </div>
                   </div>
                   <div className="mt-3 h-2 bg-muted rounded-full overflow-hidden">
                     <div
                       className="h-full bg-primary rounded-full transition-all"
-                      style={{ width: `${(done / total) * 100}%` }}
+                      style={{ width: `${workTotal ? (workDone / workTotal) * 100 : 0}%` }}
                     />
                   </div>
+                  {(backCount > 0 || knotCount > 0) && (
+                    <div className="text-xs text-muted-foreground mt-2">
+                      {backCount > 0 && `Бэкстич ${countBackDone(s)} / ${backCount}`}
+                      {backCount > 0 && knotCount > 0 && ' · '}
+                      {knotCount > 0 && `Узелки ${countKnotDone(s)} / ${knotCount}`}
+                    </div>
+                  )}
                 </button>
               );
             })}
@@ -320,6 +368,10 @@ function UploadWizard({
                       stitched: bytesToBase64(new Uint8Array(Math.ceil((result.width * result.height) / 8))),
                       createdAt: Date.now(),
                       filledTotal: result.filledTotal,
+                      backstitches: result.backstitches,
+                      knots: result.knots,
+                      backDone: bytesToBase64(new Uint8Array(Math.ceil(result.backstitches.length / 8))),
+                      knotDone: bytesToBase64(new Uint8Array(Math.ceil(result.knots.length / 8))),
                     })
                   }
                   className="w-full rounded-2xl font-bold h-12"

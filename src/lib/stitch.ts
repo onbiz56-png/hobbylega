@@ -6,12 +6,28 @@ export interface PaletteColor {
   symbol: string;
 }
 
+export interface Backstitch {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  color: number; // индекс в colors
+}
+
+export interface Knot {
+  x: number;
+  y: number;
+  color: number; // индекс в colors
+}
+
 export interface SchemeData {
   width: number;
   height: number;
   colors: PaletteColor[];
   cells: Uint8Array; // индекс цвета палитры для каждой клетки (255 = пусто)
   filledTotal?: number; // клетки с вышивкой (у схем XSD есть пустые)
+  backstitches: Backstitch[];
+  knots: Knot[];
 }
 
 export const SYMBOLS = '✕▲●◆■✚◉❖★♦✱▣✢⬟'.split('');
@@ -51,11 +67,25 @@ export async function imageToScheme(
     counts[idx]++;
   });
 
-  const colors: PaletteColor[] = palette
-    .map((rgb, i) => ({ hex: rgbToHex(rgb), count: counts[i], symbol: SYMBOLS[i % SYMBOLS.length] }))
-    .filter((c) => c.count > 0);
+  // Удаляем цвета с нулевым счётчиком и переназначаем индексы в cells,
+  // иначе после filter() индексы съезжают и схема красится не теми цветами.
+  const remap = new Map<number, number>();
+  const colors: PaletteColor[] = [];
+  palette.forEach((rgb, i) => {
+    if (counts[i] === 0) return;
+    remap.set(i, colors.length);
+    colors.push({
+      hex: rgbToHex(rgb),
+      count: counts[i],
+      symbol: SYMBOLS[colors.length % SYMBOLS.length],
+    });
+  });
+  for (let i = 0; i < cells.length; i++) {
+    const ni = remap.get(cells[i]);
+    cells[i] = ni === undefined ? 0 : ni;
+  }
 
-  return { width: gridWidth, height, colors, cells };
+  return { width: gridWidth, height, colors, cells, backstitches: [], knots: [] };
 }
 
 function channelRange(box: RGB[], ch: 0 | 1 | 2): number {
@@ -136,4 +166,86 @@ export function base64ToBytes(b64: string): Uint8Array {
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return bytes;
+}
+
+// --- Демо-схема «Сердце» (порт из прототипа трекера) ---
+// Позволяет сразу попробовать трекер без загрузки файла: крестики, бэкстич и узелки.
+
+export function demoSchemeData(): SchemeData {
+  const W = 60;
+  const H = 44;
+  const PAL = [
+    { c: '#c92a2a', s: '●' },
+    { c: '#f783ac', s: '▲' },
+    { c: '#2f9e44', s: '■' },
+    { c: '#f59f00', s: '✚' },
+    { c: '#1c3d6e', s: '◆' },
+  ];
+  const cell = new Int8Array(W * H).fill(-1);
+  const put = (x: number, y: number, c: number) => {
+    if (x >= 0 && y >= 0 && x < W && y < H) cell[y * W + x] = c;
+  };
+  const heart = (u: number, v: number) =>
+    Math.pow(u * u + v * v - 1, 3) - u * u * v * v * v <= 0;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const u = (x - W / 2 + 0.5) / 15;
+      const v = -(y - 23 + 0.5) / 15;
+      if (heart(u, v)) cell[y * W + x] = heart(u / 0.55, (v - 0.1) / 0.55) ? 1 : 0;
+    }
+  for (let i = 1; i < W - 1; i++)
+    for (const y of [1, H - 2]) if ((i + y) % 2 === 0) put(i, y, 4);
+  for (let j = 1; j < H - 1; j++)
+    for (const x of [1, W - 2]) if ((j + x) % 2 === 0) put(x, j, 4);
+  for (const [cx, cy] of [
+    [8, 8],
+    [51, 36],
+  ] as const)
+    for (let d = -2; d <= 2; d++) {
+      put(cx + d, cy, 3);
+      put(cx, cy + d, 3);
+    }
+  for (const [cx, cy] of [
+    [51, 8],
+    [8, 36],
+  ] as const)
+    for (let y = -3; y <= 3; y++)
+      for (let x = -3; x <= 3; x++)
+        if (Math.abs(x) + Math.abs(y) <= 3) put(cx + x, cy + y, 2);
+
+  const bs: Backstitch[] = [];
+  const seg = (x1: number, y1: number, x2: number, y2: number, n: number) => {
+    const dx = Math.sign(x2 - x1);
+    const dy = Math.sign(y2 - y1);
+    const L = Math.abs(x2 - x1) + Math.abs(y2 - y1);
+    for (let a = 0; a < L; a += n) {
+      const b = Math.min(a + n, L);
+      bs.push({ x1: x1 + dx * a, y1: y1 + dy * a, x2: x1 + dx * b, y2: y1 + dy * b, color: 4 });
+    }
+  };
+  seg(3, 3, W - 3, 3, 6);
+  seg(W - 3, 3, W - 3, H - 3, 6);
+  seg(W - 3, H - 3, 3, H - 3, 6);
+  seg(3, H - 3, 3, 3, 6);
+
+  const kn: Knot[] = [
+    [24, 16],
+    [36, 16],
+    [30, 27],
+    [27, 22],
+    [33, 22],
+  ].map(([x, y]) => ({ x, y, color: 3 }));
+
+  const cells = new Uint8Array(W * H);
+  const counts = PAL.map(() => 0);
+  for (let i = 0; i < W * H; i++) {
+    if (cell[i] >= 0) {
+      cells[i] = cell[i];
+      counts[cell[i]]++;
+    } else {
+      cells[i] = 255;
+    }
+  }
+  const colors: PaletteColor[] = PAL.map((p, i) => ({ hex: p.c, count: counts[i], symbol: p.s }));
+  return { width: W, height: H, colors, cells, backstitches: bs, knots: kn };
 }

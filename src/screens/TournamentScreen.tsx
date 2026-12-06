@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { countStitched, schemeTotal } from '@/lib/store';
+import {
+  countBackDone,
+  countKnotDone,
+  countStitched,
+  schemeBackstitches,
+  schemeKnots,
+  schemeTotal,
+} from '@/lib/store';
 import type { Scheme, TournamentState } from '@/lib/store';
 import { multiplierForColors } from '@/lib/stitch';
 
@@ -121,6 +128,15 @@ export function TournamentScreen({ schemes, tournament, setTournament, onOpenTra
               <div className="text-xs text-muted-foreground mt-1">
                 {myDone.toLocaleString('ru-RU')} / {myTotal.toLocaleString('ru-RU')} крестиков
                 · ×{multiplierForColors(myScheme.colors.length).mult.toFixed(1)}
+                {(schemeBackstitches(myScheme).length > 0 || schemeKnots(myScheme).length > 0) && (
+                  <span className="block mt-1">
+                    {schemeBackstitches(myScheme).length > 0 &&
+                      `Бэкстич ${countBackDone(myScheme)}/${schemeBackstitches(myScheme).length}`}
+                    {schemeBackstitches(myScheme).length > 0 && schemeKnots(myScheme).length > 0 && ' · '}
+                    {schemeKnots(myScheme).length > 0 &&
+                      `Узелки ${countKnotDone(myScheme)}/${schemeKnots(myScheme).length}`}
+                  </span>
+                )}
               </div>
             </div>
             <button

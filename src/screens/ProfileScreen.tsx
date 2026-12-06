@@ -1,4 +1,4 @@
-import { countStitched, levelInfo, schemeTotal } from '@/lib/store';
+import { countStitched, levelInfo, schemeWorkDone, schemeWorkTotal } from '@/lib/store';
 import type { Scheme, TournamentState, UserProfile } from '@/lib/store';
 import { multiplierForColors } from '@/lib/stitch';
 import { Progress } from '@/components/ui/progress';
@@ -12,7 +12,8 @@ interface Props {
 
 export function ProfileScreen({ user, schemes, tournament, onOpenTournament }: Props) {
   const totalStitches = schemes.reduce((s, sc) => s + countStitched(sc), 0);
-  const totalCells = schemes.reduce((s, sc) => s + schemeTotal(sc), 0);
+  const totalWorkDone = schemes.reduce((s, sc) => s + schemeWorkDone(sc), 0);
+  const totalWork = schemes.reduce((s, sc) => s + schemeWorkTotal(sc), 0);
   const level = levelInfo(totalStitches);
   const joinedScheme = schemes.find((s) => s.id === tournament.joinedSchemeId);
 
@@ -61,8 +62,8 @@ export function ProfileScreen({ user, schemes, tournament, onOpenTournament }: P
             [totalStitches.toLocaleString('ru-RU'), 'вышито'],
             [String(schemes.length), 'схем'],
             [
-              totalCells
-                ? Math.round((totalStitches / totalCells) * 100) + '%'
+              totalWork
+                ? Math.round((totalWorkDone / totalWork) * 100) + '%'
                 : '0%',
               'прогресса',
             ],
