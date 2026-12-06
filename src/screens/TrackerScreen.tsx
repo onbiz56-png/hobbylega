@@ -11,7 +11,7 @@ import {
 } from '@/lib/store';
 import type { Scheme, SchemeProgress } from '@/lib/store';
 import { bytesToBase64 } from '@/lib/stitch';
-import { threadColorLabel } from '@/lib/dmc';
+import { threadColorLabel, threadStrandLabel } from '@/lib/dmc';
 
 interface Props {
   scheme: Scheme;
@@ -42,6 +42,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
   const [locked, setLocked] = useState(false);
   const [grid, setGrid] = useState(true);
   const [filter, setFilter] = useState<number | null>(null);
+  const [threadMenuOpen, setThreadMenuOpen] = useState(false);
   const [viewTick, setViewTick] = useState(0);
   const [histLen, setHistLen] = useState(0);
 
@@ -539,6 +540,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
   };
 
   const pct = total ? Math.round((done / total) * 100) : 0;
+  const filterColor = filter === null ? null : scheme.colors[filter] ?? null;
 
   return (
     <div className="fixed inset-0 z-40 bg-background flex flex-col">
@@ -578,22 +580,63 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
           {knots.length > 0 && ` · узелки ${knotDoneCount} из ${knots.length}`}
         </div>
         <div className="grid grid-cols-2 gap-2 mt-3">
-          <label className="min-w-0">
+          <div className="relative min-w-0">
             <span className="block text-[10px] font-bold text-muted-foreground mb-1">Нить / номер DMC</span>
-            <select
+            <button
+              type="button"
               aria-label="Фильтр по номеру нити"
-              value={filter === null ? '' : String(filter)}
-              onChange={(e) => setFilter(e.target.value === '' ? null : Number(e.target.value))}
-              className="w-full min-w-0 bg-card border rounded-xl px-2.5 py-2 text-xs font-bold"
+              aria-expanded={threadMenuOpen}
+              onClick={() => setThreadMenuOpen((open) => !open)}
+              className="w-full min-w-0 bg-card border rounded-xl px-2.5 py-2 text-xs font-bold flex items-center gap-2 text-left"
             >
-              <option value="">Все нити</option>
-              {scheme.colors.map((c, i) => (
-                <option key={`${c.hex}-${i}`} value={i}>
-                  {threadColorLabel(c)} · осталось {perColor.tot[i] - perColor.dn[i]}
-                </option>
-              ))}
-            </select>
-          </label>
+              {filterColor ? (
+                <>
+                  <span className="w-5 h-5 rounded-full border shrink-0" style={{ backgroundColor: filterColor.hex }} />
+                  <span className="truncate flex-1">{threadColorLabel(filterColor)}</span>
+                  <span className="text-muted-foreground">{threadStrandLabel(filterColor)}</span>
+                </>
+              ) : (
+                <span className="truncate flex-1">Все нити · {done.toLocaleString('ru-RU')} / {total.toLocaleString('ru-RU')}</span>
+              )}
+              <span aria-hidden="true">⌄</span>
+            </button>
+            {threadMenuOpen && (
+              <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border bg-card shadow-xl">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilter(null);
+                    setThreadMenuOpen(false);
+                  }}
+                  className={`w-full p-2 text-left text-xs font-bold border-b hover:bg-muted ${filter === null ? 'bg-muted' : ''}`}
+                >
+                  Все нити · {done.toLocaleString('ru-RU')} / {total.toLocaleString('ru-RU')} стежков
+                </button>
+                {scheme.colors.map((c, i) => (
+                  <button
+                    type="button"
+                    key={`${c.hex}-${i}`}
+                    onClick={() => {
+                      setFilter(i);
+                      setThreadMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-2 p-2 text-left border-b last:border-b-0 hover:bg-muted ${filter === i ? 'bg-muted' : ''}`}
+                    title={`${threadColorLabel(c)} · ${threadStrandLabel(c)} нити`}
+                  >
+                    <span className="w-8 h-8 rounded-full border shrink-0 flex items-center justify-center font-bold text-sm" style={{ backgroundColor: c.hex }}>
+                      {c.symbol}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs font-bold truncate">{threadColorLabel(c)}</span>
+                      <span className="block text-[10px] text-muted-foreground">
+                        {threadStrandLabel(c)} нити · {perColor.tot[i] - perColor.dn[i]} / {perColor.tot[i]} стежков
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <label className="min-w-0">
             <span className="block text-[10px] font-bold text-muted-foreground mb-1">Тип стежка</span>
             <select
@@ -602,7 +645,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
               onChange={(e) => setTool(e.target.value as Tool)}
               className="w-full min-w-0 bg-card border rounded-xl px-2.5 py-2 text-xs font-bold"
             >
-              <option value="cross">Крестики</option>
+              <option value="cross">Крестики · {Math.max(0, total - done)} осталось</option>
               <option value="back" disabled={!backstitches.length}>Бэкстич{backstitches.length ? ` · ${backstitches.length - backDoneCount} осталось` : ' · нет в схеме'}</option>
               <option value="knot" disabled={!knots.length}>Узелки{knots.length ? ` · ${knots.length - knotDoneCount} осталось` : ' · нет в схеме'}</option>
               <option value="hand">Рука / перемещение</option>

@@ -6,6 +6,8 @@ export interface ThreadColorInfo {
   number?: string;
   name?: string;
   approximate?: boolean;
+  blend?: { brand: string; number: string; strands: number }[];
+  strands?: number;
 }
 
 export interface DmcColor {
@@ -56,8 +58,16 @@ export function matchDmcColor(hex: string): DmcColor {
 
 /** A display label for exact imported thread codes or an estimated DMC match. */
 export function threadColorLabel(color: ThreadColorInfo): string {
+  if (color.blend?.length) {
+    return color.blend.map((part) => `${part.brand} ${part.number}`).join(' + ');
+  }
   const info = color.number && color.brand
     ? { number: color.number, name: color.name, brand: color.brand, approximate: color.approximate }
     : { ...matchDmcColor(color.hex), brand: 'DMC', approximate: true };
   return `${info.approximate ? '≈ ' : ''}${info.brand} ${info.number}${info.name ? ` · ${info.name}` : ''}`;
+}
+
+export function threadStrandLabel(color: ThreadColorInfo): string {
+  if (color.blend?.length) return color.blend.map((part) => part.strands).join('+');
+  return String(color.strands ?? 2);
 }

@@ -2,6 +2,12 @@
 
 import { matchDmcColor } from './dmc';
 
+export interface ThreadBlendComponent {
+  brand: string;
+  number: string;
+  strands: number;
+}
+
 export interface PaletteColor {
   hex: string;
   count: number;
@@ -10,6 +16,8 @@ export interface PaletteColor {
   number?: string;
   name?: string;
   approximate?: boolean;
+  blend?: ThreadBlendComponent[];
+  strands?: number;
 }
 
 export interface Backstitch {
