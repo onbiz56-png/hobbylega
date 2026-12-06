@@ -19,6 +19,7 @@ interface Props {
   onOpenSchemes: () => void;
   onOpenStats: () => void;
   onOpenTracker: (id: string) => void;
+  onOpenDetails: () => void;
 }
 
 const workshopItems = [
@@ -36,6 +37,7 @@ export function ProfileScreen({
   onOpenSchemes,
   onOpenStats,
   onOpenTracker,
+  onOpenDetails,
 }: Props) {
   const season = useSeasonTheme();
   const totalStitches = schemes.reduce((sum, scheme) => sum + schemeStitchScore(scheme), 0);
@@ -144,7 +146,7 @@ export function ProfileScreen({
             {user.name} · {level.name}
           </h1>
           <button
-            onClick={onOpenStats}
+            onClick={onOpenDetails}
             className="flex shrink-0 items-center rounded-lg border border-sky-200/20 bg-[#18283b]/80 px-3 py-1.5 text-xs font-medium text-sky-100/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] backdrop-blur-md transition active:scale-95"
           >
             Подробнее →
