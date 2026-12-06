@@ -14,6 +14,7 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
+import { celebrationPreviews } from '@/lib/store';
 import {
   countBackDone,
   countKnotsDoneOfKind,
@@ -22,7 +23,8 @@ import {
   schemeWorkDone,
   schemeWorkTotal,
 } from '@/lib/store';
-import type { HeroSelection, Scheme, TournamentState } from '@/lib/store';
+import type { HeroCelebrationPreview, HeroSelection, Scheme, TournamentState } from '@/lib/store';
+import { CelebrationModal } from '@/screens/CelebrationModal';
 
 interface Props {
   schemes: Scheme[];
@@ -56,6 +58,7 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
   const [sheetVisible, setSheetVisible] = useState(false);
   const [period, setPeriod] = useState<Period>('week');
   const [notice, setNotice] = useState('');
+  const [celebration, setCelebration] = useState<HeroCelebrationPreview | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const raf = useRef<number | undefined>(undefined);
 
@@ -170,7 +173,7 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
                 <h1 className="truncate font-hero text-[22px] font-semibold leading-[1.05] tracking-wide text-[#f4f8ff] drop-shadow">Вьюна · {heroineRank}</h1>
                 <p className="mt-1 text-[9px] font-semibold tracking-wide text-sky-100/80">Крест I <span className="mx-1 text-white/25">·</span> +0.05% к ОЛ</p>
               </div>
-              <button onClick={() => openSheet('details')} aria-label="Прокачать героиню" title="Улучшить" className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-100/40 bg-cyan-100/15 text-cyan-50 shadow-[0_0_15px_rgba(103,232,249,0.3)] transition active:scale-95"><ArrowUpRight className="h-4 w-4" /></button>
+              <button onClick={() => setCelebration(celebrationPreviews.stage)} aria-label="Прокачать героиню" title="Улучшить" className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-100/40 bg-cyan-100/15 text-cyan-50 shadow-[0_0_15px_rgba(103,232,249,0.3)] transition active:scale-95"><ArrowUpRight className="h-4 w-4" /></button>
             </div>
             <div className="mt-2 flex items-center gap-2">
               <div className="relative h-[5px] flex-1 overflow-hidden rounded-full bg-slate-950/75 ring-1 ring-sky-100/20">
@@ -198,13 +201,14 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
                 <button onClick={closeSheet} aria-label="Закрыть" className="flex h-8 w-8 items-center justify-center rounded-full border border-sky-100/20 bg-white/5 text-slate-200"><X className="h-4 w-4" /></button>
               </div>
               {sheet === 'details' && <DetailsSheet onNotify={setNotice} notice={notice} />}
-              {sheet === 'workshop' && <WorkshopSheet onNotify={setNotice} notice={notice} />}
+              {sheet === 'workshop' && <WorkshopSheet onCelebrate={() => { closeSheet(); setCelebration(celebrationPreviews.workshop); }} />}
               {sheet === 'stats' && <StatsSheet stats={stats} chart={chart} maxChart={maxChart} period={period} setPeriod={setPeriod} percent={percent} activeScheme={activeScheme?.name} />}
               {sheet === 'wardrobe' && <WardrobeSheet />}
             </section>
           </div>
         )}
       </main>
+      {celebration && <CelebrationModal isOpen onClose={() => setCelebration(null)} {...celebration} />}
     </div>
   );
 }
@@ -247,7 +251,7 @@ function DetailsSheet({ onNotify, notice }: { onNotify: (text: string) => void; 
   </div>;
 }
 
-function WorkshopSheet({ onNotify, notice }: { onNotify: (text: string) => void; notice: string }) {
+function WorkshopSheet({ onCelebrate }: { onCelebrate: () => void }) {
   const gear = [
     { label: 'Станок', icon: '/icons/stand.png' },
     { label: 'Ножницы', icon: '/icons/scissors.png' },
@@ -262,8 +266,7 @@ function WorkshopSheet({ onNotify, notice }: { onNotify: (text: string) => void;
     <SheetCard>
       <div className="flex items-center justify-between"><div><p className="text-[9px] uppercase tracking-wide text-slate-400">Следующий станок</p><p className="mt-0.5 text-xs font-bold">Пяльцы с винтом</p></div><span className="rounded-full border border-sky-100/20 bg-white/5 px-2.5 py-1 text-[10px] font-semibold">3 / 4 детали</span></div>
       <div className="mt-3 flex gap-1.5">{[0, 1, 2, 3].map((part) => <span key={part} className={`flex h-7 flex-1 items-center justify-center rounded-lg border ${part < 3 ? 'border-cyan-100/25 bg-cyan-100/10 text-cyan-100' : 'border-white/10 bg-slate-950/30 text-slate-600'}`}>{part < 3 ? <Check className="h-3 w-3" /> : <CircleHelp className="h-3 w-3" />}</span>)}</div>
-      <button onClick={() => onNotify('Для сборки не хватает одной детали из 48-часового турнира.')} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-100/25 bg-gradient-to-r from-sky-400/20 to-cyan-100/10 px-3 py-2 text-[10px] font-bold text-cyan-50"><Hammer className="h-3.5 w-3.5" /> Собрать</button>
-      {notice && <p className="mt-2 text-[9px] text-cyan-100/75">{notice}</p>}
+      <button onClick={onCelebrate} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-100/25 bg-gradient-to-r from-sky-400/20 to-cyan-100/10 px-3 py-2 text-[10px] font-bold text-cyan-50"><Hammer className="h-3.5 w-3.5" /> Собрать</button>
     </SheetCard>
     <SheetCard>
       <h3 className="mb-2.5 text-[10px] font-bold tracking-wide text-sky-50">АКСЕССУАРЫ</h3>

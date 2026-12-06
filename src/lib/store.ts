@@ -64,6 +64,52 @@ export interface HeroSelection {
 
 export const defaultHeroSelection: HeroSelection = { heroId: 'vyuna', stage: 2 };
 
+export interface CelebrationReward {
+  id: string;
+  text: string;
+  icon?: string;
+}
+
+export interface HeroCelebrationPreview {
+  title?: string;
+  subtitle?: string;
+  heroName: string;
+  heroTitle: string;
+  heroImage: string;
+  transitionLabel?: string;
+  stars?: number;
+  rewards: CelebrationReward[];
+}
+
+// Preview payloads make the celebration flow testable until rewards are backed by a server inventory.
+export const celebrationPreviews: Record<'stage' | 'workshop', HeroCelebrationPreview> = {
+  stage: {
+    heroName: 'Вьюна',
+    heroTitle: 'Мастерица II',
+    heroImage: '/heroes/vyuna-full.jpg',
+    transitionLabel: 'I → II',
+    stars: 5,
+    rewards: [
+      { id: 'stand', text: 'Настольный станок открыт', icon: '/icons/stand.png' },
+      { id: 'league-bonus', text: 'Бонус к Очкам Лиги: +0.05%' },
+      { id: 'craft-market', text: 'Доступна продажа изделий' },
+    ],
+  },
+  workshop: {
+    title: 'ПОЗДРАВЛЯЕМ!',
+    subtitle: 'Новая мастерская готова',
+    heroName: 'Вьюна',
+    heroTitle: 'Мастерица II',
+    heroImage: '/heroes/vyuna-full.jpg',
+    stars: 5,
+    rewards: [
+      { id: 'workshop', text: 'Настольный станок собран', icon: '/icons/stand.png' },
+      { id: 'league-bonus', text: 'Бонус к Очкам Лиги: +0.05%' },
+      { id: 'craft-market', text: 'Мастерская готова к работе' },
+    ],
+  },
+};
+
 // ---------- Хук локального хранилища (демо-режим) ----------
 
 export function usePersistent<T>(key: string, initial: T) {
