@@ -8,6 +8,10 @@ export interface XsdSchemeColor {
   hex: string;
   symbol: string;
   count: number;
+  brand?: string;
+  number?: string;
+  name?: string;
+  approximate?: boolean;
 }
 
 // Преобразует распарсенный XSD во внутренний формат схемы приложения.
@@ -36,7 +40,14 @@ export function xsdToSchemeData(x: XsdScheme): {
       // Коды символов из XSD — это индексы в фирменном шрифте Pattern Maker,
       // которого нет на телефонах (рендерятся пустотой). Всегда ставим свои символы.
       const symbol = SYMBOLS[fallbackSymbol++ % SYMBOLS.length];
-      colors.push({ hex: src?.hex ?? '#999999', symbol, count: 0 });
+      colors.push({
+        hex: src?.hex ?? '#999999',
+        symbol,
+        count: 0,
+        brand: src?.brand,
+        number: src?.number,
+        name: src?.name,
+      });
       counts.push(0);
     }
     return ni;

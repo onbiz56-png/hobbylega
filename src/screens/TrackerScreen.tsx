@@ -11,6 +11,7 @@ import {
 } from '@/lib/store';
 import type { Scheme, SchemeProgress } from '@/lib/store';
 import { bytesToBase64 } from '@/lib/stitch';
+import { threadColorLabel } from '@/lib/dmc';
 
 interface Props {
   scheme: Scheme;
@@ -662,15 +663,18 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
               className={`shrink-0 flex items-center gap-1.5 px-2 py-1.5 rounded-full text-xs font-bold border ${
                 filter === i ? 'bg-foreground text-background' : 'bg-card text-muted-foreground'
               }`}
-              title={`${c.symbol} · ${c.hex}`}
+              title={`${threadColorLabel(c)} · ${c.hex} · осталось ${perColor.tot[i] - perColor.dn[i]}`}
             >
               <span
-                className="w-6 h-6 rounded-md flex items-center justify-center text-sm"
+                className="w-7 h-7 rounded-md flex items-center justify-center text-sm"
                 style={{ backgroundColor: c.hex, color: '#fff', textShadow: '0 0 2px #000' }}
               >
                 {c.symbol}
               </span>
-              <span>осталось {perColor.tot[i] - perColor.dn[i]}</span>
+              <span className="text-left leading-tight">
+                <span className="block font-bold max-w-28 truncate">{threadColorLabel(c)}</span>
+                <span className="block opacity-75">осталось {perColor.tot[i] - perColor.dn[i]}</span>
+              </span>
             </button>
           ))}
         </div>

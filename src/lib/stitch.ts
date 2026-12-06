@@ -1,9 +1,15 @@
 // Движок конвертации картинки в схему вышивания (median cut + привязка к палитре)
 
+import { matchDmcColor } from './dmc';
+
 export interface PaletteColor {
   hex: string;
   count: number;
   symbol: string;
+  brand?: string;
+  number?: string;
+  name?: string;
+  approximate?: boolean;
 }
 
 export interface Backstitch {
@@ -74,10 +80,16 @@ export async function imageToScheme(
   palette.forEach((rgb, i) => {
     if (counts[i] === 0) return;
     remap.set(i, colors.length);
+    const hex = rgbToHex(rgb);
+    const thread = matchDmcColor(hex);
     colors.push({
-      hex: rgbToHex(rgb),
+      hex,
       count: counts[i],
       symbol: SYMBOLS[colors.length % SYMBOLS.length],
+      brand: 'DMC',
+      number: thread.number,
+      name: thread.name,
+      approximate: true,
     });
   });
   for (let i = 0; i < cells.length; i++) {
