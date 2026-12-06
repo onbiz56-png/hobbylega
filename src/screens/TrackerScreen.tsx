@@ -277,21 +277,22 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
         const px = ox + x * s;
         const py = oy + y * s;
         const isDone = (stitched[i >> 3] >> (i & 7)) & 1;
-        if (selected) {
-          // При фильтре выбранная нить остаётся яркой даже на общем плане.
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = col.hex;
-          ctx.fillRect(px + 0.5, py + 0.5, s - 1, s - 1);
-          if (s >= 9) {
-            ctx.fillStyle = FG;
-            ctx.fillText(col.symbol, px + s / 2, py + s / 2 + 0.5);
-          }
-        } else if (isDone) {
+        if (isDone) {
+          // Отмеченный крестик становится белым и визуально уходит из неготовой схемы.
           ctx.globalAlpha = dim ? 0.12 : 1;
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(px + 0.5, py + 0.5, s - 1, s - 1);
           if (s >= 9) {
-            ctx.globalAlpha = dim ? 0.12 : 1;
+            ctx.globalAlpha = dim ? 0.12 : 0.45;
+            ctx.fillStyle = FG;
+            ctx.fillText(col.symbol, px + s / 2, py + s / 2 + 0.5);
+          }
+        } else if (selected) {
+          // Незашитая выбранная нить остаётся яркой даже на общем плане.
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = col.hex;
+          ctx.fillRect(px + 0.5, py + 0.5, s - 1, s - 1);
+          if (s >= 9) {
             ctx.fillStyle = FG;
             ctx.fillText(col.symbol, px + s / 2, py + s / 2 + 0.5);
           }
