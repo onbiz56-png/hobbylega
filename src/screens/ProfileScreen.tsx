@@ -60,7 +60,7 @@ export function ProfileScreen({
   onOpenHeroes,
 }: Props) {
   const heroPortrait = heroPortraitForSelection(heroSelection);
-  const profilePortrait = heroSelection.heroId === 'vyuna'
+  const profilePortrait = heroSelection.heroId === 'vyuna' && heroSelection.stage > 1
     ? '/heroes/vyuna-profile-expanded.jpg'
     : heroPortrait;
   const totalStitches = schemes.reduce((sum, scheme) => sum + schemeStitchScore(scheme), 0);
