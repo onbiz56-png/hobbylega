@@ -22,6 +22,8 @@ interface Props {
   schemes: Scheme[];
   tournament: TournamentState;
   tournaments: TournamentEvent[];
+  canManageEvents: boolean;
+  communityNotice?: string;
   onOpenTournament: (id: string) => void;
   onOpenAdmin: () => void;
   onBack: () => void;
@@ -54,7 +56,7 @@ function uniqueThreadCount(schemes: Scheme[]): number {
       : `${color.brand ?? 'DMC'}-${color.number ?? color.hex}`))).size;
 }
 
-export function TournamentsListScreen({ schemes, tournament, tournaments, onOpenTournament, onOpenAdmin, onBack }: Props) {
+export function TournamentsListScreen({ schemes, tournament, tournaments, canManageEvents, communityNotice, onOpenTournament, onOpenAdmin, onBack }: Props) {
   const [filter, setFilter] = useState<'all' | TournamentFormatFilter>('all');
   const [now, setNow] = useState(Date.now());
   const crosses = schemes.reduce((sum, scheme) => sum + countStitched(scheme), 0);
@@ -105,6 +107,7 @@ export function TournamentsListScreen({ schemes, tournament, tournaments, onOpen
             );
           })}
         </div>
+        {communityNotice && <p role="status" className="mb-4 rounded-xl border border-amber-100/15 bg-amber-100/[0.04] px-3 py-2 text-[11px] leading-relaxed text-amber-100/80">{communityNotice}</p>}
 
         <section className="mb-4 flex flex-wrap items-end justify-between gap-2.5">
           <div className="min-w-0">
@@ -113,7 +116,7 @@ export function TournamentsListScreen({ schemes, tournament, tournaments, onOpen
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <span className="rounded-full border border-sky-100/15 bg-sky-100/[0.04] px-2.5 py-1.5 text-[13px] font-medium leading-normal text-slate-300">{events.length}</span>
-            <button type="button" onClick={onOpenAdmin} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sky-200/25 bg-sky-100/[0.06] px-3 text-[13px] font-medium leading-normal text-sky-100 transition hover:border-sky-100/45 hover:bg-sky-100/10"><Plus className="h-4 w-4" />Создать турнир</button>
+            {canManageEvents && <button type="button" onClick={onOpenAdmin} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sky-200/25 bg-sky-100/[0.06] px-3 text-[13px] font-medium leading-normal text-sky-100 transition hover:border-sky-100/45 hover:bg-sky-100/10"><Plus className="h-4 w-4" />Создать турнир</button>}
           </div>
         </section>
 

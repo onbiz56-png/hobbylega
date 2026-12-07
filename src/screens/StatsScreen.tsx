@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ArrowLeft, Sparkles, Trophy } from 'lucide-react';
+import { ArrowLeft, Gauge, Sparkles, Trophy } from 'lucide-react';
 import {
   countBackDone,
   countKnotsDoneOfKind,
@@ -39,6 +39,9 @@ export function StatsScreen({ schemes, workshopProgress, onBack, onOpenTournamen
   const totalWorkDone = schemes.reduce((sum, scheme) => sum + schemeWorkDone(scheme), 0);
   const totalWork = schemes.reduce((sum, scheme) => sum + schemeWorkTotal(scheme), 0);
   const overallPct = totalWork ? Math.round((totalWorkDone / totalWork) * 100) : 0;
+  const trackedCrosses = schemes.reduce((sum, scheme) => sum + (scheme.dailyProgress ?? []).reduce((daySum, day) => daySum + (day.timedCrosses ?? 0), 0), 0);
+  const trackedSeconds = schemes.reduce((sum, scheme) => sum + (scheme.dailyProgress ?? []).reduce((daySum, day) => daySum + (day.activeSeconds ?? 0), 0), 0);
+  const averageStitchSpeed = trackedSeconds > 0 ? Math.round((trackedCrosses / trackedSeconds) * 3600) : null;
 
   const breakdown = schemes.reduce(
     (totals, scheme) => {
@@ -73,7 +76,10 @@ export function StatsScreen({ schemes, workshopProgress, onBack, onOpenTournamen
         days.set(entry.date, day);
       });
     });
-    return [...days.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14);
+    return [...days.values()]
+      .filter((day) => day.crosses + day.backstitches + day.frenchKnots + day.beads > 0)
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 14);
   }, [schemes]);
 
   return (
@@ -149,6 +155,15 @@ export function StatsScreen({ schemes, workshopProgress, onBack, onOpenTournamen
             <Trophy className="h-4 w-4 text-cyan-200" />
             {totalStitches.toLocaleString('ru-RU')} эквивалентных крестиков · {multiplierForColors(schemes[0]?.colors.length ?? 0).label}
           </div>
+        </section>
+
+        <section className="mt-4 flex items-center gap-3 rounded-2xl border border-sky-200/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_8px_24px_rgba(0,0,0,0.25)] backdrop-blur-md">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-100/20 bg-cyan-100/[0.07] text-cyan-100"><Gauge className="h-5 w-5" /></span>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-sm">СРЕДНЯЯ СКОРОСТЬ ВЫШИВКИ</h2>
+            <p className="mt-1 text-[10px] text-slate-400">Крестиков в час, пока трекер открыт и экран виден. Учёт начинается с этого обновления.</p>
+          </div>
+          <span className="shrink-0 font-display text-lg font-semibold tabular-nums text-cyan-200">{averageStitchSpeed === null ? '—' : `${averageStitchSpeed.toLocaleString('ru-RU')}/ч`}</span>
         </section>
 
         {schemes.length > 0 && (

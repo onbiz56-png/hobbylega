@@ -6,8 +6,10 @@ const LOCAL_SESSION_KEY = 'hobbyleague:local-auth:session';
 const LOCAL_ACCOUNTS_KEY = 'hobbyleague:local-auth:accounts';
 const PASSWORD_ITERATIONS = 180_000;
 
+export type AccountRole = 'admin' | 'organizer' | 'member';
+
 export interface AuthSession {
-  user: UserProfile & { id: string; email: string };
+  user: UserProfile & { id: string; email: string; role?: AccountRole };
   mode: 'cloud' | 'local';
 }
 
@@ -85,6 +87,7 @@ export function makeCloudSession(user: User): AuthSession {
       id: user.id,
       email,
       name: user.user_metadata?.full_name?.trim() || email.split('@')[0],
+      role: user.app_metadata?.role === 'admin' || user.app_metadata?.role === 'organizer' ? user.app_metadata.role : 'member',
       joinedAt: Date.parse(user.created_at) || Date.now(),
     },
     mode: 'cloud',
@@ -175,6 +178,32 @@ export async function signInWithEmail(emailInput: string, password: string): Pro
   const digest = await passwordDigest(password, account.salt);
   if (digest !== account.passwordHash) throw new Error('Неверный адрес почты или пароль.');
   return storeLocalSession({ user: { id: account.id, email: account.email, name: account.name, joinedAt: account.joinedAt }, mode: 'local' });
+}
+
+export async function updateAccountName(session: AuthSession, nameInput: string): Promise<AuthSession> {
+  const name = nameInput.trim();
+  const nicknameError = validateNickname(name);
+  if (nicknameError) throw new Error(nicknameError);
+
+  if (session.mode === 'cloud') {
+    const client = await getSupabaseClient();
+    if (!client) throw new Error('Облачный клиент не настроен.');
+    const { data, error } = await client.auth.updateUser({ data: { full_name: name } });
+    if (error) throw new Error(translatedAuthError(error.message));
+    return makeCloudSession(data.user);
+  }
+
+  const accounts = readLocalAccounts();
+  const accountIndex = accounts.findIndex((account) => account.id === session.user.id);
+  if (accountIndex < 0) throw new Error('Не удалось найти локальный аккаунт на этом устройстве.');
+  accounts[accountIndex] = { ...accounts[accountIndex], name };
+  try {
+    localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
+  } catch {
+    throw new Error('Не удалось сохранить имя. Проверьте свободное место в хранилище браузера.');
+  }
+  const updatedSession: AuthSession = { ...session, user: { ...session.user, name } };
+  return storeLocalSession(updatedSession);
 }
 
 export async function signOut(session: AuthSession): Promise<void> {

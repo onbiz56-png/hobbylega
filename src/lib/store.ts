@@ -18,6 +18,10 @@ export interface DailyProgress {
   backstitches: number;
   frenchKnots: number;
   beads: number;
+  /** Time spent with the embroidery tracker open and visible, collected from this release onward. */
+  activeSeconds?: number;
+  /** Crosses completed during tracked sessions, used for an honest crosses/hour average. */
+  timedCrosses?: number;
 }
 
 export interface Scheme {
@@ -73,6 +77,7 @@ export interface TournamentEvent {
   chatUrl?: string;
   status?: TournamentEventStatus;
   createdByAdmin?: boolean;
+  createdBy?: string;
 }
 
 export interface TournamentMembership {

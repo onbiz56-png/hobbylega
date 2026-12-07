@@ -141,7 +141,7 @@ export function LoginScreen({ onSubmit, cloudReady, notice }: Props) {
               : 'Облачное хранилище не подключено. Доступен безопасный локальный аккаунт на этом устройстве; синхронизация между устройствами появится после настройки Supabase.'}
           </p>
         )}
-        <p className="mt-3 text-center text-[10px] text-slate-500">Только вход по электронной почте и паролю</p>
+        <p className="mt-3 text-center text-[10px] text-slate-500">Вход только по электронной почте и паролю</p>
       </main>
     </div>
   );

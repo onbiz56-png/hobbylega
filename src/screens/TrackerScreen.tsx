@@ -22,6 +22,7 @@ interface Props {
   xp: number;
   leaguePoints: number;
   heroStars: number;
+  onActivityDuration: (schemeId: string, seconds: number) => void;
 }
 
 type Tool = 'cross' | 'back' | 'knot' | 'hand';
@@ -36,7 +37,7 @@ type HistEntry =
 // инструменты (крестики/бэкстич/узелки/рука), карандаш, замок, отмена,
 // пинч-зум, сетка 10×10, фильтр по цвету, сохранение прогресса.
 
-export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, heroStars }: Props) {
+export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, heroStars, onActivityDuration }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -83,6 +84,33 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
   const pvRef = useRef(0);
   const pendRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const histRef = useRef<HistEntry[]>([]);
+  const onActivityDurationRef = useRef(onActivityDuration);
+  onActivityDurationRef.current = onActivityDuration;
+
+  useEffect(() => {
+    let lastTick = performance.now();
+    let wasVisible = document.visibilityState === 'visible';
+    let pendingMs = 0;
+    const flushVisibleTime = () => {
+      const now = performance.now();
+      if (wasVisible) pendingMs += Math.max(0, now - lastTick);
+      wasVisible = document.visibilityState === 'visible';
+      lastTick = now;
+      const seconds = Math.floor(pendingMs / 1000);
+      if (seconds > 0) {
+        onActivityDurationRef.current(scheme.id, seconds);
+        pendingMs -= seconds * 1000;
+      }
+    };
+    const onVisibilityChange = () => flushVisibleTime();
+    const timer = window.setInterval(flushVisibleTime, 10_000);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      flushVisibleTime();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [scheme.id]);
 
   const sched = () => setViewTick((t) => t + 1);
 

@@ -1,14 +1,18 @@
 import { useMemo, useState } from 'react';
 import type { Dispatch, FormEvent, SetStateAction } from 'react';
-import { ArrowLeft, CalendarClock, Check, CirclePlus, Gift, Grid3X3, Plus, ShieldCheck, Snowflake, Spool, Trash2, Trophy, UsersRound } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Check, CirclePlus, Gift, Grid3X3, Mail, Plus, ShieldCheck, Snowflake, Spool, Trash2, Trophy, UsersRound } from 'lucide-react';
 import { countStitched, makeId } from '@/lib/store';
 import type { Scheme, TournamentEvent, TournamentFormatFilter, TournamentState } from '@/lib/store';
+import type { AccountRole } from '@/lib/auth';
 
 interface Props {
   schemes: Scheme[];
   events: TournamentEvent[];
   setEvents: Dispatch<SetStateAction<TournamentEvent[]>>;
   tournament: TournamentState;
+  userId: string;
+  userRole: AccountRole;
+  onAssignOrganizer: (email: string, role: 'organizer' | 'member') => Promise<void>;
   onBack: () => void;
   onOpenTournament: (id: string) => void;
 }
@@ -31,7 +35,7 @@ function uniqueThreadCount(schemes: Scheme[]): number {
       : `${color.brand ?? 'DMC'}-${color.number ?? color.hex}`))).size;
 }
 
-export function AdminTournamentsScreen({ schemes, events, setEvents, tournament, onBack, onOpenTournament }: Props) {
+export function AdminTournamentsScreen({ schemes, events, setEvents, tournament, userId, userRole, onAssignOrganizer, onBack, onOpenTournament }: Props) {
   const [title, setTitle] = useState('');
   const [format, setFormat] = useState<FormatOption>('45plus');
   const [participantCount, setParticipantCount] = useState(0);
@@ -42,10 +46,29 @@ export function AdminTournamentsScreen({ schemes, events, setEvents, tournament,
   const [status, setStatus] = useState<'active' | 'draft'>('active');
   const [prizes, setPrizes] = useState(['+100 ОЛ за завершение', '+150 XP', 'Звезда героини', 'Игольница в мастерской']);
   const [formError, setFormError] = useState('');
+  const [organizerEmail, setOrganizerEmail] = useState('');
+  const [organizerAction, setOrganizerAction] = useState<'organizer' | 'member'>('organizer');
+  const [roleSaving, setRoleSaving] = useState(false);
+  const [roleNotice, setRoleNotice] = useState('');
 
   const crosses = schemes.reduce((sum, scheme) => sum + countStitched(scheme), 0);
   const threads = useMemo(() => uniqueThreadCount(schemes), [schemes]);
-  const customEvents = events.filter((event) => event.createdByAdmin);
+  const customEvents = events.filter((event) => userRole === 'admin' ? Boolean(event.createdByAdmin || event.createdBy) : event.createdBy === userId);
+
+  const submitOrganizerRole = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setRoleSaving(true);
+    setRoleNotice('');
+    try {
+      await onAssignOrganizer(organizerEmail.trim(), organizerAction);
+      setRoleNotice(organizerAction === 'organizer' ? 'Права организатора выданы. Они появятся после повторного входа пользователя.' : 'Права организатора сняты. Изменение вступит в силу после повторного входа пользователя.');
+      setOrganizerEmail('');
+    } catch (error) {
+      setRoleNotice(error instanceof Error ? error.message : 'Не удалось изменить роль.');
+    } finally {
+      setRoleSaving(false);
+    }
+  };
 
   const createEvent = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -92,7 +115,8 @@ export function AdminTournamentsScreen({ schemes, events, setEvents, tournament,
       prizes: validPrizes,
       rewardNote: '12-часовые отчёты · 5 минут на фото · опоздание: 90% до 30 минут, затем 70%',
       status,
-      createdByAdmin: true,
+      createdByAdmin: userRole === 'admin',
+      createdBy: userId,
     };
     setEvents((current) => [eventData, ...current]);
     setFormError('');
@@ -122,10 +146,23 @@ export function AdminTournamentsScreen({ schemes, events, setEvents, tournament,
         <header className="mb-5 rounded-b-2xl border-x border-b border-sky-100/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/90 px-3 pb-3 pt-2 shadow-[0_8px_25px_rgba(0,0,0,0.24)] backdrop-blur-md">
           <div className="grid grid-cols-[40px_1fr_auto] items-center gap-2">
             <button type="button" onClick={onBack} aria-label="Назад" className="flex h-10 w-10 items-center justify-center rounded-full border border-sky-100/25 bg-sky-100/10 text-sky-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_4px_12px_rgba(0,0,0,0.2)]"><ArrowLeft className="h-5 w-5" /></button>
-            <h1 className="text-center font-hero text-[23px] font-semibold leading-tight text-sky-50">Админка турниров</h1>
+            <h1 className="text-center font-hero text-[23px] font-semibold leading-tight text-sky-50">{userRole === 'admin' ? 'Админка турниров' : 'Управление турнирами'}</h1>
             <div className="flex min-w-[93px] flex-col gap-1"><ResourcePill icon={<Grid3X3 className="h-3 w-3" />} value={`${crosses.toLocaleString('ru-RU')} кр.`} /><ResourcePill icon={<Spool className="h-3 w-3" />} value={`${threads} нитей`} /></div>
           </div>
         </header>
+
+        {userRole === 'admin' && (
+          <section className="mb-5 rounded-[25px] border border-sky-200/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 p-4 shadow-[0_12px_28px_rgba(0,0,0,0.25)] backdrop-blur-md">
+            <div className="mb-3 flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-100/20 bg-sky-100/[0.07] text-cyan-100"><ShieldCheck className="h-5 w-5" /></span><div><p className="text-[13px] font-medium uppercase tracking-[0.12em] text-sky-200/70">ДОСТУП</p><h2 className="font-hero text-[21px] font-semibold text-sky-50">Организаторы</h2></div></div>
+            <form onSubmit={submitOrganizerRole} className="space-y-2.5">
+              <Field label="Email существующего аккаунта"><input type="email" required value={organizerEmail} onChange={(event) => setOrganizerEmail(event.target.value)} placeholder="organizer@example.com" className={inputClass} /></Field>
+              <Field label="Действие"><select value={organizerAction} onChange={(event) => setOrganizerAction(event.target.value as 'organizer' | 'member')} className={inputClass}><option value="organizer">Выдать права организатора</option><option value="member">Снять права организатора</option></select></Field>
+              <button type="submit" disabled={roleSaving} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-sky-100/25 bg-sky-100/10 text-xs font-semibold text-sky-50 disabled:opacity-50"><Mail className="h-4 w-4" />{roleSaving ? 'Сохраняем…' : 'Изменить доступ'}</button>
+            </form>
+            {roleNotice && <p role="status" className="mt-2 text-[11px] leading-relaxed text-cyan-100/80">{roleNotice}</p>}
+            <p className="mt-2 text-[10px] leading-relaxed text-slate-500">Организатор управляет только своими турнирами. Права выдаются аккаунту по подтверждённой почте.</p>
+          </section>
+        )}
 
         <section className="mb-5 rounded-[25px] border border-sky-200/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 p-4 shadow-[0_12px_28px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-md">
           <div className="mb-4 flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-100/20 bg-sky-100/[0.07] text-cyan-100"><CirclePlus className="h-5 w-5" /></span><div><p className="text-[13px] font-medium uppercase leading-normal tracking-[0.12em] text-sky-200/70">НОВОЕ СОБЫТИЕ</p><h2 className="font-hero text-[23px] font-semibold leading-none text-sky-50">Создать турнир</h2></div></div>

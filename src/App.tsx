@@ -13,12 +13,15 @@ const AdminTournamentsScreen = lazy(() => import('@/screens/AdminTournamentsScre
 import { ACCOUNT_PROGRESS_EVENT, CUSTOM_TOURNAMENTS_STORAGE_KEY, DEFAULT_ECONOMY_PROGRESS, DEFAULT_WORKSHOP_PROGRESS, applyXp, completeTournamentEconomy, countStitched, defaultHeroSelection, isJoinedTournament, levelForXp, migrateLegacyProgressToAccount, readAccountProgressSnapshot, reconcileWorkshopProgress, removeSchemeFromTournamentMemberships, restoreAccountProgressSnapshot, setActiveStorageAccount, toggleWorkshopItem, upgradeWorkshopItem, usePersistent } from '@/lib/store';
 import type { DailyProgress, EconomyProgress, HeroSelection, Scheme, SchemeProgress, TournamentEvent, TournamentState, UserProfile, WorkshopItemProgress } from '@/lib/store';
 import { base64ToBytes, bytesToBase64 } from '@/lib/stitch';
-import { clearStoredSession, hasCloudAuth, loadCloudProgress, makeCloudSession, readStoredSession, registerWithEmail, saveCloudProgress, signInWithEmail, signOut } from '@/lib/auth';
-import type { AuthResult, AuthSession } from '@/lib/auth';
+import { clearStoredSession, hasCloudAuth, loadCloudProgress, makeCloudSession, readStoredSession, registerWithEmail, saveCloudProgress, signInWithEmail, signOut, updateAccountName } from '@/lib/auth';
+import type { AccountRole, AuthResult, AuthSession } from '@/lib/auth';
 import type { AuthFormMode } from '@/screens/LoginScreen';
 import { getSupabaseClient } from '@/lib/supabase';
+import { LeaderboardScreen } from '@/screens/LeaderboardScreen';
+import { LeaguesScreen } from '@/screens/LeaguesScreen';
+import { Award, Trophy } from 'lucide-react';
 
-type Tab = 'profile' | 'schemes' | 'tournament';
+type Tab = 'profile' | 'schemes' | 'tournament' | 'leaderboard' | 'league';
 type HeroReturnScreen = 'profile' | 'hero';
 
 const TabIcon = ({ id, active = false, fantasy = false }: { id: Tab; active?: boolean; fantasy?: boolean }) => {
@@ -26,6 +29,8 @@ const TabIcon = ({ id, active = false, fantasy = false }: { id: Tab; active?: bo
     const cls = 'w-5 h-5';
     if (id === 'profile') return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={cls} aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" strokeLinecap="round" /></svg>;
     if (id === 'schemes') return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={cls} aria-hidden><path d="M5 5l14 14M19 5L5 19" strokeLinecap="round" /><rect x="3" y="3" width="18" height="18" rx="4" /></svg>;
+    if (id === 'leaderboard') return <Trophy className={cls} aria-hidden="true" />;
+    if (id === 'league') return <Award className={cls} aria-hidden="true" />;
     return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={cls} aria-hidden><path d="M7 4h10v4a5 5 0 0 1-10 0V4z" strokeLinejoin="round" /><path d="M7 5H4a3 3 0 0 0 3 5M17 5h3a3 3 0 0 1-3 5" strokeLinecap="round" /><path d="M12 13v3M9 20h6M10 16h4l1 4H9l1-4z" strokeLinejoin="round" /></svg>;
   }
   const cls = `h-6 w-6 transition duration-200 ${active ? 'drop-shadow-[0_0_7px_rgba(125,211,252,0.85)]' : 'drop-shadow-[0_0_3px_rgba(186,230,253,0.32)]'}`;
@@ -51,6 +56,8 @@ const TabIcon = ({ id, active = false, fantasy = false }: { id: Tab; active?: bo
         <path d="M21.5 5.5l1-2 1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill={stroke} stroke="none" />
       </svg>
     );
+  if (id === 'leaderboard') return <Trophy className={cls} stroke={stroke} strokeWidth={strokeWidth} aria-hidden="true" />;
+  if (id === 'league') return <Award className={cls} stroke={stroke} strokeWidth={strokeWidth} aria-hidden="true" />;
   return (
     <svg viewBox="0 0 28 28" fill="none" stroke={stroke} strokeWidth={strokeWidth} className={cls} aria-hidden>
       <circle cx="14" cy="14" r="12" strokeOpacity=".7" />
@@ -180,6 +187,12 @@ export default function App() {
     return result;
   };
 
+  const handleUpdateName = async (name: string) => {
+    if (!session) throw new Error('Сессия завершена. Войдите в аккаунт снова.');
+    const updatedSession = await updateAccountName(session, name);
+    setSession(updatedSession);
+  };
+
   const handleLogout = () => {
     const previousSession = session;
     activeUserId.current = null;
@@ -191,10 +204,10 @@ export default function App() {
 
   if (authLoading) return <div className="min-h-dvh bg-[#0c1624]" aria-label="Проверка сессии" />;
   if (!session) return <LoginScreen onSubmit={handleAuth} cloudReady={cloudReady} notice={accountStatus || undefined} />;
-  return <AuthenticatedApp key={session.user.id} user={session.user} onLogout={() => void handleLogout()} accountStatus={accountStatus} cloudMode={session.mode === 'cloud'} />;
+  return <AuthenticatedApp key={session.user.id} user={session.user} role={session.user.role ?? 'member'} onLogout={() => void handleLogout()} onUpdateName={handleUpdateName} accountStatus={accountStatus} cloudMode={session.mode === 'cloud'} />;
 }
 
-function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: UserProfile & { id: string; email: string }; onLogout: () => void; accountStatus: string; cloudMode: boolean }) {
+function AuthenticatedApp({ user, role, onLogout, onUpdateName, accountStatus, cloudMode }: { user: UserProfile & { id: string; email: string }; role: AccountRole; onLogout: () => void; onUpdateName: (name: string) => Promise<void>; accountStatus: string; cloudMode: boolean }) {
   const [schemes, setSchemes] = usePersistent<Scheme[]>('hobbyleague:schemes', []);
   const [tournament, setTournament] = usePersistent<TournamentState>(
     'hobbyleague:tournament',
@@ -204,6 +217,9 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
     CUSTOM_TOURNAMENTS_STORAGE_KEY,
     []
   );
+  const [communityTournamentsLoaded, setCommunityTournamentsLoaded] = useState(!cloudMode);
+  const [communitySyncError, setCommunitySyncError] = useState('');
+  const communityEventsRef = useRef<TournamentEvent[] | null>(null);
   const [workshopProgress, setWorkshopProgress] = usePersistent<WorkshopItemProgress>(
     'hobbyleague:workshop-progress',
     DEFAULT_WORKSHOP_PROGRESS,
@@ -252,6 +268,78 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
       document.documentElement.style.removeProperty('--visual-viewport-bottom-inset');
     };
   }, []);
+
+  useEffect(() => {
+    if (!cloudMode) {
+      setCommunityTournamentsLoaded(true);
+      return;
+    }
+    let cancelled = false;
+    setCommunityTournamentsLoaded(false);
+    void getSupabaseClient().then(async (client) => {
+      if (!client) throw new Error('Supabase is not configured');
+      const { data, error } = await client.from('community_tournaments').select('id, owner_id, event');
+      if (error) throw error;
+      if (cancelled) return;
+      const remoteEvents = (data ?? []).map((row) => ({ ...(row.event as TournamentEvent), id: row.id as string, createdBy: row.owner_id as string }));
+      communityEventsRef.current = remoteEvents;
+      setCommunitySyncError('');
+      setCustomTournaments((localEvents) => {
+        if (role === 'member') return remoteEvents;
+        const remoteIds = new Set(remoteEvents.map((event) => event.id));
+        const localOwnedEvents = localEvents.filter((event) => !remoteIds.has(event.id) && (role === 'admin' || event.createdBy === user.id || event.createdByAdmin));
+        return [...remoteEvents, ...localOwnedEvents];
+      });
+      setCommunityTournamentsLoaded(true);
+    }).catch(() => {
+      if (cancelled) return;
+      communityEventsRef.current = [];
+      setCommunitySyncError('Общие турниры пока не подключены к Supabase.');
+      setCommunityTournamentsLoaded(true);
+    });
+    return () => { cancelled = true; };
+  }, [cloudMode, user.id, role, setCustomTournaments]);
+
+  useEffect(() => {
+    const previousEvents = communityEventsRef.current;
+    if (!cloudMode || role === 'member' || !communityTournamentsLoaded || !previousEvents) return;
+    if (JSON.stringify(previousEvents) === JSON.stringify(customTournaments)) return;
+    let cancelled = false;
+    const syncEvents = async () => {
+      const client = await getSupabaseClient();
+      if (!client) throw new Error('Supabase is not configured');
+      const currentIds = new Set(customTournaments.map((event) => event.id));
+      await Promise.all(previousEvents.filter((event) => !currentIds.has(event.id)).map(async (event) => {
+        const { error } = await client.from('community_tournaments').delete().eq('id', event.id);
+        if (error) throw error;
+      }));
+      await Promise.all(customTournaments.filter((event) => {
+        const previous = previousEvents.find((item) => item.id === event.id);
+        return !previous || JSON.stringify(previous) !== JSON.stringify(event);
+      }).map(async (event) => {
+        const { error } = await client.from('community_tournaments').upsert({
+          id: event.id,
+          owner_id: event.createdBy ?? user.id,
+          event,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'id' });
+        if (error) throw error;
+      }));
+      if (!cancelled) communityEventsRef.current = customTournaments;
+    };
+    void syncEvents().catch(() => {
+      if (!cancelled) setCommunitySyncError('Не удалось синхронизировать турнир. Проверьте права организатора и подключение Supabase.');
+    });
+    return () => { cancelled = true; };
+  }, [customTournaments, cloudMode, role, communityTournamentsLoaded, user.id]);
+
+  const canManageEvents = role === 'admin' || role === 'organizer';
+  const updateOrganizerRole = async (email: string, targetRole: 'organizer' | 'member') => {
+    const client = await getSupabaseClient();
+    if (!client) throw new Error('Облачный клиент не настроен.');
+    const { error } = await client.rpc('set_community_account_role', { target_email: email, target_role: targetRole });
+    if (error) throw new Error(error.message.includes('No confirmed account') ? 'Подтверждённый аккаунт с такой почтой не найден.' : 'Не удалось изменить роль. Проверьте подключение и права администратора.');
+  };
 
   const allTournamentEvents = customTournaments;
   const stitchedCrosses = schemes.reduce((total, scheme) => total + countStitched(scheme), 0);
@@ -360,6 +448,7 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
             backstitches,
             frenchKnots,
             beads,
+            timedCrosses: crosses,
           };
           dailyProgress = existing
             ? dailyProgress.map((entry) =>
@@ -370,6 +459,7 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
                       backstitches: entry.backstitches + backstitches,
                       frenchKnots: entry.frenchKnots + frenchKnots,
                       beads: entry.beads + beads,
+                      timedCrosses: (entry.timedCrosses ?? 0) + crosses,
                     }
                   : entry
               )
@@ -380,16 +470,41 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
     );
   };
 
+  const recordTrackerDuration = (schemeId: string, seconds: number) => {
+    if (seconds <= 0) return;
+    const date = localDateKey();
+    setSchemes((previous) => previous.map((scheme) => {
+      if (scheme.id !== schemeId) return scheme;
+      const dailyProgress = scheme.dailyProgress ?? [];
+      const existing = dailyProgress.find((entry) => entry.date === date);
+      if (existing) {
+        return {
+          ...scheme,
+          dailyProgress: dailyProgress.map((entry) => entry.date === date
+            ? { ...entry, activeSeconds: (entry.activeSeconds ?? 0) + seconds }
+            : entry),
+        };
+      }
+      return {
+        ...scheme,
+        dailyProgress: [...dailyProgress, { date, crosses: 0, backstitches: 0, frenchKnots: 0, beads: 0, activeSeconds: seconds, timedCrosses: 0 }],
+      };
+    }));
+  };
+
   return (
     <div className="min-h-dvh bg-[#0c1624]">
       <main>
-        {adminTournamentsOpen ? (
+        {adminTournamentsOpen && canManageEvents ? (
           <Suspense fallback={<div className="min-h-dvh bg-[#0c1624]" aria-label="Загрузка админки турниров" />}>
             <AdminTournamentsScreen
               schemes={schemes}
               events={customTournaments}
               setEvents={setCustomTournaments}
               tournament={tournament}
+              userId={user.id}
+              userRole={role}
+              onAssignOrganizer={updateOrganizerRole}
               onBack={() => setAdminTournamentsOpen(false)}
               onOpenTournament={(id) => {
                 setTournament((prev) => ({ ...prev, activeTournamentId: id }));
@@ -432,6 +547,7 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
             accountStatus={accountStatus}
             cloudMode={cloudMode}
             onLogout={onLogout}
+            onUpdateName={onUpdateName}
             onToggleWorkshopItem={(id) => setWorkshopProgress((previous) => toggleWorkshopItem(previous, id))}
             onUpgradeWorkshopItem={(id) => setWorkshopProgress((previous) => upgradeWorkshopItem(previous, id))}
             onOpenTournament={() => setTab('tournament')}
@@ -453,6 +569,8 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
             onBack={() => setTab('profile')}
           />
         )}
+        {tab === 'leaderboard' && <LeaderboardScreen cloudMode={cloudMode} onBack={() => setTab('schemes')} />}
+        {tab === 'league' && <LeaguesScreen cloudMode={cloudMode} userId={user.id} role={role} onBack={() => setTab('schemes')} />}
             {tab === 'tournament' && (
               <Suspense fallback={<div className="min-h-dvh bg-[#0c1624]" aria-label="Загрузка турниров" />}>
                 {activeTournament ? (
@@ -475,7 +593,9 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
                 schemes={schemes}
                 tournament={tournament}
                 tournaments={allTournamentEvents}
-                onOpenAdmin={() => setAdminTournamentsOpen(true)}
+                canManageEvents={canManageEvents}
+                communityNotice={communitySyncError}
+                onOpenAdmin={() => { if (canManageEvents) setAdminTournamentsOpen(true); }}
                 onOpenTournament={(id) => setTournament((prev) => ({ ...prev, activeTournamentId: id }))}
                 onBack={() => setTab('profile')}
               />
@@ -487,11 +607,11 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
       </main>
 
       {/* Нижняя навигация */}
-      <nav className={`${tab === 'profile' || adminTournamentsOpen ? 'hidden' : 'fixed inset-x-0 z-30 visual-bottom-inset'}`}>
+      <nav className={`${tab === 'profile' || tab === 'leaderboard' || tab === 'league' || adminTournamentsOpen ? 'hidden' : 'fixed inset-x-0 z-30 visual-bottom-inset'}`}>
         <div className="mx-auto max-w-[430px] px-4 pb-[max(12px,env(safe-area-inset-bottom))]">
           <div
             className={tab === 'schemes'
-              ? 'flex items-end justify-around gap-4 px-2 py-1'
+              ? 'flex items-end justify-around gap-1 px-1 py-1'
               : tab === 'tournament'
                 ? 'flex justify-around rounded-full border border-sky-200/20 bg-[#152234]/90 py-2 text-sky-100 shadow-[0_10px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl'
                 : 'flex justify-around rounded-full border border-white/10 bg-slate-950/90 py-2 text-slate-100 shadow-xl backdrop-blur-xl'}
@@ -501,6 +621,8 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
                 ['profile', 'Профиль'],
                 ['schemes', 'Схемы'],
                 ['tournament', 'Турнир'],
+                ['leaderboard', 'Таблица'],
+                ['league', 'Лиги'],
               ] as [Tab, string][]
             ).map(([id, label]) => {
               const active = tab === id;
@@ -508,7 +630,7 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
                 <button
                   key={id}
                   onClick={() => setTab(id)}
-                  className="flex w-[72px] flex-col items-center gap-1 rounded-full text-slate-300/75 transition"
+                  className="flex w-[58px] flex-col items-center gap-1 rounded-full text-slate-300/75 transition"
                 >
                   <span className={`flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-xl transition ${active ? 'border-sky-100/55 bg-[#1d3147]/95 text-sky-50 shadow-[0_0_16px_rgba(125,211,252,0.34),inset_0_1px_0_rgba(225,246,255,0.28)]' : 'border-sky-200/25 bg-[#152234]/90 text-slate-300 shadow-[0_4px_12px_rgba(5,14,26,0.4)]'}`}>
                     <TabIcon id={id} active={active} fantasy />
@@ -547,6 +669,7 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
           scheme={trackerScheme}
           onBack={() => setTrackerId(null)}
           onProgress={updateProgress}
+          onActivityDuration={recordTrackerDuration}
           xp={economy.xp}
           leaguePoints={economy.leaguePoints}
           heroStars={economy.heroStars}

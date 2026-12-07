@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import type { FormEvent } from 'react';
 import {
   Award,
   Grid3X3,
   LogOut,
+  Pencil,
   Settings,
   Snowflake,
   Spool,
@@ -25,6 +27,7 @@ interface Props {
   accountStatus: string;
   cloudMode: boolean;
   onLogout: () => void;
+  onUpdateName: (name: string) => Promise<void>;
   onToggleWorkshopItem: (id: WorkshopItemId) => void;
   onUpgradeWorkshopItem: (id: WorkshopItemId) => void;
   onOpenTournament: () => void;
@@ -44,6 +47,7 @@ export function ProfileScreen({
   accountStatus,
   cloudMode,
   onLogout,
+  onUpdateName,
   onToggleWorkshopItem,
   onUpgradeWorkshopItem,
   onOpenTournament,
@@ -61,6 +65,24 @@ export function ProfileScreen({
   const crossCount = schemes.reduce((sum, scheme) => sum + countStitched(scheme), 0);
   const workshopItems = getWorkshopItems(heroSelection);
   const [selectedWorkshopId, setSelectedWorkshopId] = useState<WorkshopItemId | null>(null);
+  const [editingName, setEditingName] = useState(false);
+  const [draftName, setDraftName] = useState(user.name);
+  const [savingName, setSavingName] = useState(false);
+  const [nameError, setNameError] = useState('');
+
+  const saveName = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSavingName(true);
+    setNameError('');
+    try {
+      await onUpdateName(draftName);
+      setEditingName(false);
+    } catch (error) {
+      setNameError(error instanceof Error ? error.message : 'Не удалось сохранить имя. Попробуйте ещё раз.');
+    } finally {
+      setSavingName(false);
+    }
+  };
   const selectedWorkshopItem = workshopItems.find((item) => item.id === selectedWorkshopId) ?? null;
   const selectedWorkshopLevel = selectedWorkshopItem ? (workshopProgress.levels?.[selectedWorkshopItem.id] ?? 1) : 1;
   const completedTournaments = workshopProgress.completedTournamentIds?.length ?? 0;
@@ -195,9 +217,38 @@ export function ProfileScreen({
         {/* Name and detail action sit at the bottom edge of the hero, like the reference. */}
         <div className="mx-3 mb-2.5 px-1">
           <div className="flex items-center justify-between gap-2">
-            <h1 className="font-hero min-w-0 truncate text-[26px] font-semibold leading-none tracking-wide text-[#eef6ff] drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
-              {user.name} · {level.name}
-            </h1>
+            {editingName ? (
+              <form onSubmit={saveName} className="min-w-0 flex-1">
+                <label htmlFor="profile-display-name" className="sr-only">Имя в профиле</label>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    id="profile-display-name"
+                    autoFocus
+                    value={draftName}
+                    onChange={(event) => setDraftName(event.target.value)}
+                    maxLength={24}
+                    className="h-9 min-w-0 flex-1 rounded-lg border border-sky-200/30 bg-[#0c1624]/90 px-2 text-base font-semibold text-sky-50 outline-none focus:border-sky-200/60"
+                    aria-invalid={!!nameError}
+                  />
+                  <button type="submit" disabled={savingName} className="flex h-9 shrink-0 items-center rounded-lg border border-sky-200/30 bg-sky-100/10 px-2.5 text-xs font-semibold text-sky-50 disabled:opacity-50">
+                    {savingName ? 'Сохранение…' : 'Сохранить'}
+                  </button>
+                  <button type="button" disabled={savingName} onClick={() => { setEditingName(false); setDraftName(user.name); setNameError(''); }} aria-label="Отменить изменение имени" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-300 disabled:opacity-50">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                {nameError && <p role="alert" className="mt-1 text-[10px] text-rose-200">{nameError}</p>}
+              </form>
+            ) : (
+              <div className="flex min-w-0 items-center gap-1.5">
+                <h1 className="font-hero min-w-0 truncate text-[26px] font-semibold leading-none tracking-wide text-[#eef6ff] drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+                  {user.name} · {level.name}
+                </h1>
+                <button type="button" onClick={() => { setDraftName(user.name); setNameError(''); setEditingName(true); }} aria-label="Изменить имя" title="Изменить имя" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sky-200/25 bg-[#18283b]/80 text-sky-100/90 backdrop-blur-md">
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
             <button
               onClick={onOpenDetails}
               className="flex shrink-0 items-center rounded-lg border border-sky-200/20 bg-[#18283b]/80 px-3 py-1.5 text-xs font-medium text-sky-100/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] backdrop-blur-md transition active:scale-95"
