@@ -6,14 +6,13 @@ export interface WorkshopItem {
   title: string;
   subtitle: string;
   shortLabel: string;
-  imageBackground?: string;
 }
 
 const vyunaLevelOneWorkshop: WorkshopItem[] = [
-  { id: 'hoop', icon: '/workshop/level-1/embroidery-hoop.webp', title: 'Пяльцы', subtitle: 'с вышивкой', shortLabel: 'Пяльцы', imageBackground: '#0f1925' },
-  { id: 'scissors', icon: '/workshop/level-1/scissors.webp', title: 'Ножницы', subtitle: 'для рукоделия', shortLabel: 'Ножницы', imageBackground: '#0c1929' },
-  { id: 'thread', icon: '/workshop/level-1/thread-spool.webp', title: 'Нитки', subtitle: 'мулине', shortLabel: 'Мулине', imageBackground: '#0c1929' },
-  { id: 'needle-case', icon: '/workshop/level-1/wooden-spool.webp', title: 'Футляр', subtitle: 'для игл', shortLabel: 'Футляр', imageBackground: '#0e1927' },
+  { id: 'hoop', icon: '/workshop/level-1/embroidery-hoop.webp', title: 'Пяльцы', subtitle: 'для вышивки', shortLabel: 'Пяльцы' },
+  { id: 'scissors', icon: '/workshop/level-1/scissors.webp', title: 'Ножницы', subtitle: 'для шитья', shortLabel: 'Ножницы' },
+  { id: 'thread', icon: '/workshop/level-1/thread-spool.webp', title: 'Нитки', subtitle: 'мулине', shortLabel: 'Мулине' },
+  { id: 'needle-case', icon: '/workshop/level-1/wooden-spool.webp', title: 'Футляр', subtitle: 'для игл', shortLabel: 'Футляр' },
 ];
 
 // Keep the current second-stage art in place; it becomes visible again at Вьюна II and above.

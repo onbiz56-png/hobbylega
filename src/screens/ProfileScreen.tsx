@@ -192,26 +192,23 @@ export function ProfileScreen({
             {workshopItems.map((item) => (
               <div
                 key={item.id}
-                className="flex min-h-[122px] flex-col items-center justify-between rounded-xl border border-sky-200/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 px-1.5 py-2.5 text-center shadow-[inset_0_2px_10px_rgba(186,230,253,0.22),0_4px_10px_rgba(0,0,0,0.3)]"
+                className="flex min-h-[128px] flex-col items-center justify-between rounded-xl border border-sky-200/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 px-1.5 py-3 text-center shadow-[inset_0_2px_10px_rgba(186,230,253,0.22),0_4px_10px_rgba(0,0,0,0.3)]"
               >
-                <div
-                  className={`relative mb-1.5 flex h-[72px] w-full items-center justify-center ${item.imageBackground ? 'overflow-hidden rounded-xl border border-sky-100/10 shadow-inner' : ''}`}
-                  style={item.imageBackground ? { backgroundColor: item.imageBackground } : undefined}
-                >
+                <div className="relative mb-1.5 flex h-[76px] w-full items-center justify-center">
                   {item.id === 'lamp' && (
                     <span className="pointer-events-none absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-300/35 blur-2xl" />
                   )}
                   <img
                     src={item.icon}
                     alt={item.title}
-                    className={`relative h-[72px] w-[72px] object-contain ${
+                    className={`relative h-[76px] w-[76px] object-contain ${
                       item.id === 'lamp'
                         ? 'drop-shadow-[0_0_14px_rgba(255,190,95,0.9)]'
                         : 'drop-shadow-[0_3px_6px_rgba(0,0,0,0.55)]'
                     }`}
                   />
                 </div>
-                <span className="text-[10px] font-medium leading-[1.15] text-[#d5e4f5]">
+                <span className="text-[11px] font-medium leading-[1.15] text-[#d5e4f5]">
                   {item.title}<br />{item.subtitle}
                 </span>
               </div>

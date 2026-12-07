@@ -291,7 +291,7 @@ function WorkshopSheet({ selection, onCelebrate }: { selection: HeroSelection; o
     </SheetCard>
     <SheetCard>
       <h3 className="mb-2.5 text-[10px] font-bold tracking-wide text-sky-50">АКСЕССУАРЫ</h3>
-      <div className="grid grid-cols-4 gap-2">{gear.map((item) => <div key={item.id} className="flex flex-col items-center rounded-xl border border-sky-100/10 bg-slate-950/25 px-1 py-2"><span className={`flex h-11 w-11 items-center justify-center rounded-xl ${item.imageBackground ? 'border border-sky-100/10 shadow-inner' : iconGlass}`} style={item.imageBackground ? { backgroundColor: item.imageBackground } : undefined}><img src={item.icon} alt="" className="h-10 w-10 rounded-lg object-contain" /></span><span className="mt-1 text-center text-[8px] leading-tight text-slate-300">{item.shortLabel}</span></div>)}</div>
+      <div className="grid grid-cols-4 gap-2">{gear.map((item) => <div key={item.id} className="flex flex-col items-center rounded-xl border border-sky-100/10 bg-slate-950/25 px-1 py-2"><span className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconGlass}`}><img src={item.icon} alt="" className="h-10 w-10 object-contain" /></span><span className="mt-1 text-center text-[8px] leading-tight text-slate-300">{item.shortLabel}</span></div>)}</div>
     </SheetCard>
   </div>;
 }
