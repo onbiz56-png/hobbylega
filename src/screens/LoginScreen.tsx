@@ -72,7 +72,7 @@ export function LoginScreen({ onSubmit, cloudReady, notice }: Props) {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_10%,rgba(125,211,252,0.18),transparent_48%),linear-gradient(180deg,#0c1624_0%,#101e30_55%,#091522_100%)]" />
       <div className="pointer-events-none absolute -left-24 top-28 h-64 w-64 rounded-full bg-sky-400/10 blur-[100px]" />
       <main className="relative w-full max-w-[420px]">
-        <header className="mb-5 text-center">
+        <header className="relative z-30 mb-5 text-center">
           <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl border border-sky-100/25 bg-sky-100/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.17),0_8px_26px_rgba(0,0,0,0.32)] backdrop-blur-md">
             <img src="/icon.svg" alt="" className="h-12 w-12 object-contain" />
           </div>

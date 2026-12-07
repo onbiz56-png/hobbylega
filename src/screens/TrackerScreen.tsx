@@ -687,7 +687,7 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
   return (
     <div className="fixed inset-0 z-40 flex flex-col bg-[#0c1624] pt-[env(safe-area-inset-top)] text-slate-100 visual-safe-scroll" style={{ '--background': '220 50% 9%', '--foreground': '210 30% 96%', '--card': '215 40% 15%', '--card-foreground': '210 30% 96%', '--muted': '215 35% 21%', '--muted-foreground': '215 18% 72%', '--border': '210 30% 28%', '--input': '210 30% 28%', '--primary': '196 90% 72%', '--primary-foreground': '220 50% 10%' } as CSSProperties}>
       {/* Шапка */}
-      <div className="mx-auto w-full max-w-[430px] px-4 pb-3 pt-3">
+      <div className="relative z-30 mx-auto w-full max-w-[430px] px-4 pb-3 pt-3">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}

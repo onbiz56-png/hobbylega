@@ -162,8 +162,8 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto overscroll-y-contain bg-[#071523] text-white font-montserrat visual-safe-scroll">
       {/* Keep the portrait fixed behind the scrollable controls so short phone viewports can scroll safely. */}
-      <img src={portrait} alt="" aria-hidden className="pointer-events-none fixed inset-0 h-dvh w-full scale-110 object-cover object-top opacity-35 blur-2xl" />
-      <div className="pointer-events-none fixed inset-0 bg-[#071523]/45" />
+      <img src={portrait} alt="" aria-hidden className="pointer-events-none fixed inset-0 z-0 h-dvh w-full scale-110 object-cover object-top opacity-35 blur-2xl" />
+      <div className="pointer-events-none fixed inset-0 z-0 bg-[#071523]/35" />
       <main className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-transparent pb-[max(16px,env(safe-area-inset-bottom))] shadow-[0_0_55px_rgba(0,0,0,0.5)]">
         <img
           src={portrait}
@@ -171,11 +171,12 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
           alt={`${heroName} · ${heroineRank}`}
           className="pointer-events-none fixed left-1/2 top-0 z-0 h-dvh w-full max-w-[430px] -translate-x-1/2 object-cover object-top"
         />
-        {/* Keep the art open; darken only the bottom controls area. */}
+        {/* Keep the art open; darken only the safe-area strip above the top controls and the bottom controls area. */}
+        <div aria-hidden="true" className="pointer-events-none fixed left-1/2 top-0 z-[1] h-[env(safe-area-inset-top)] w-full max-w-[430px] -translate-x-1/2 bg-gradient-to-b from-[#0c1624]/85 via-[#0c1624]/40 to-transparent" />
         <div className="pointer-events-none fixed bottom-0 left-1/2 z-0 h-40 w-full max-w-[430px] -translate-x-1/2 bg-gradient-to-t from-[#071523]/95 via-[#071523]/55 to-transparent" />
 
-        <header className="relative z-10 flex items-center justify-between gap-2 px-3 pb-2 pt-[max(12px,env(safe-area-inset-top))]">
-          <button onClick={onBack} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/45 bg-sky-100/25 px-3 text-[11px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_6px_16px_rgba(22,92,126,0.16)] backdrop-blur-xl"><ArrowLeft className="h-4 w-4" /> Назад</button>
+        <header className="relative z-30 flex items-center justify-between gap-2 px-3 pb-2 pt-[max(12px,env(safe-area-inset-top))]">
+          <button onClick={onBack} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/45 bg-[#0c1624]/55 px-3 text-[11px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_6px_16px_rgba(22,92,126,0.16)] backdrop-blur-md"><ArrowLeft className="h-4 w-4" /> Назад</button>
           <div className="flex min-w-0 items-center gap-1.5">
             <Resource icon={<Grid3X3 className="h-3.5 w-3.5" />} label="крестики" value={fmt(crossCount)} />
             <Resource icon={<Spool className="h-3.5 w-3.5" />} label="нити" value={String(threads)} />
@@ -244,7 +245,7 @@ function sheetTitle(sheet: Sheet) {
 }
 
 function Resource({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  return <div className="flex items-center gap-1.5 rounded-full border border-white/40 bg-sky-100/20 px-2 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_5px_14px_rgba(22,92,126,0.14)] backdrop-blur-xl"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/45 bg-[#c4f4ff]/40 text-sky-900">{icon}</span><span className="min-w-0 leading-tight"><span className="block text-[8px] text-white/65">{label}</span><span className="block max-w-[58px] truncate text-[10px] font-bold tabular-nums">{value}</span></span></div>;
+  return <div className="flex items-center gap-1.5 rounded-full border border-white/40 bg-[#0c1624]/55 px-2 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_5px_14px_rgba(22,92,126,0.14)] backdrop-blur-md"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/45 bg-[#c4f4ff]/40 text-sky-900">{icon}</span><span className="min-w-0 leading-tight"><span className="block text-[8px] text-white/80">{label}</span><span className="block max-w-[58px] truncate text-[10px] font-bold tabular-nums">{value}</span></span></div>;
 }
 
 function SideAction({ icon, title, subtitle, onClick }: { icon: ReactNode; title: string; subtitle?: string; onClick: () => void }) {

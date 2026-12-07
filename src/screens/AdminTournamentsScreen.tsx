@@ -143,7 +143,7 @@ export function AdminTournamentsScreen({ schemes, events, setEvents, tournament,
   return (
     <div className="min-h-dvh bg-[#0c1624] font-montserrat text-slate-100">
       <main className="mx-auto min-h-dvh w-full max-w-[430px] px-4 pb-12 pt-[max(12px,env(safe-area-inset-top))]">
-        <header className="mb-5 rounded-b-2xl border-x border-b border-sky-100/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/90 px-3 pb-3 pt-2 shadow-[0_8px_25px_rgba(0,0,0,0.24)] backdrop-blur-md">
+        <header className="relative z-30 mb-5 rounded-b-2xl border-x border-b border-sky-100/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/90 px-3 pb-3 pt-2 shadow-[0_8px_25px_rgba(0,0,0,0.24)]">
           <div className="grid grid-cols-[40px_1fr_auto] items-center gap-2">
             <button type="button" onClick={onBack} aria-label="Назад" className="flex h-10 w-10 items-center justify-center rounded-full border border-sky-100/25 bg-sky-100/10 text-sky-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_4px_12px_rgba(0,0,0,0.2)]"><ArrowLeft className="h-5 w-5" /></button>
             <h1 className="text-center font-hero text-[23px] font-semibold leading-tight text-sky-50">{userRole === 'admin' ? 'Админка турниров' : 'Управление турнирами'}</h1>
@@ -231,5 +231,5 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function ResourcePill({ icon, value }: { icon: React.ReactNode; value: string }) {
-  return <span className="flex items-center justify-between gap-1 rounded-full border border-sky-100/15 bg-slate-950/35 px-2 py-1 text-[13px] text-sky-50/90 shadow-inner backdrop-blur-md"><span className="text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></span>;
+  return <span className="flex items-center justify-between gap-1 rounded-full border border-sky-100/15 bg-[#0c1624]/55 px-2 py-1 text-[13px] text-sky-50/90 shadow-inner backdrop-blur-md"><span className="text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></span>;
 }
