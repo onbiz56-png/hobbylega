@@ -185,8 +185,8 @@ export function ProfileScreen({
               >
                 <Settings className="h-[18px] w-[18px]" />
               </button>
-              <button type="button" onClick={onLogout} aria-label="Выйти из аккаунта" title="Выйти" className="flex h-10 w-10 items-center justify-center rounded-full border border-sky-100/25 bg-slate-950/30 text-slate-100 shadow-sm backdrop-blur-lg transition hover:border-rose-100/40 hover:text-rose-100">
-                <LogOut className="h-4 w-4" />
+              <button type="button" onClick={onLogout} aria-label="Выйти из аккаунта" title="Выйти" className="flex h-10 items-center justify-center gap-1 rounded-full border border-sky-100/25 bg-slate-950/30 px-2 text-[9px] font-bold text-slate-100 shadow-sm backdrop-blur-lg transition hover:border-rose-100/40 hover:text-rose-100">
+                <LogOut className="h-3.5 w-3.5" />Выйти
               </button>
             </div>
           </div>

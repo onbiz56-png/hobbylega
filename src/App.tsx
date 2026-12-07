@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { LoginScreen } from '@/screens/LoginScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
 import { StatsScreen } from '@/screens/StatsScreen';
@@ -13,9 +13,10 @@ import { ACTIVE_TOURNAMENTS } from '@/lib/tournaments';
 import { ACCOUNT_PROGRESS_EVENT, CUSTOM_TOURNAMENTS_STORAGE_KEY, DEFAULT_WORKSHOP_PROGRESS, countStitched, defaultHeroSelection, isJoinedTournament, migrateLegacyProgressToAccount, readAccountProgressSnapshot, reconcileWorkshopProgress, removeSchemeFromTournamentMemberships, restoreAccountProgressSnapshot, setActiveStorageAccount, toggleWorkshopItem, upgradeWorkshopItem, usePersistent } from '@/lib/store';
 import type { DailyProgress, HeroSelection, Scheme, SchemeProgress, TournamentEvent, TournamentState, UserProfile, WorkshopItemProgress } from '@/lib/store';
 import { base64ToBytes } from '@/lib/stitch';
-import { clearStoredSession, hasCloudAuth, loadCloudProgress, readStoredSession, registerWithEmail, saveCloudProgress, signInWithEmail, signOut } from '@/lib/auth';
+import { clearStoredSession, hasCloudAuth, loadCloudProgress, makeCloudSession, readStoredSession, registerWithEmail, saveCloudProgress, signInWithEmail, signOut } from '@/lib/auth';
 import type { AuthResult, AuthSession } from '@/lib/auth';
 import type { AuthFormMode } from '@/screens/LoginScreen';
+import { getSupabaseClient } from '@/lib/supabase';
 
 type Tab = 'profile' | 'schemes' | 'tournament';
 type HeroReturnScreen = 'profile' | 'hero';
@@ -83,8 +84,11 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [cloudReady, setCloudReady] = useState(hasCloudAuth());
   const [accountStatus, setAccountStatus] = useState('');
+  const activeUserId = useRef<string | null>(null);
 
   const activateSession = useCallback(async (nextSession: AuthSession) => {
+    if (activeUserId.current === nextSession.user.id) return;
+    activeUserId.current = nextSession.user.id;
     migrateLegacyProgressToAccount(nextSession.user.id);
     setActiveStorageAccount(nextSession.user.id);
     if (nextSession.mode === 'cloud') {
@@ -107,13 +111,36 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
+    let initialized = false;
+    let unsubscribe: (() => void) | undefined;
+    void getSupabaseClient().then((client) => {
+      if (!client || cancelled) return;
+      const { data: { subscription } } = client.auth.onAuthStateChange((event, cloudSession) => {
+        if (!initialized || cancelled) return;
+        if (event === 'SIGNED_OUT') {
+          activeUserId.current = null;
+          setActiveStorageAccount(null);
+          setSession(null);
+          setAccountStatus('');
+          return;
+        }
+        if (cloudSession && (event === 'SIGNED_IN' || event === 'USER_UPDATED')) {
+          const nextSession = makeCloudSession(cloudSession.user);
+          window.setTimeout(() => { if (!cancelled) void activateSession(nextSession); }, 0);
+        }
+      });
+      unsubscribe = () => subscription.unsubscribe();
+    });
     void readStoredSession().then(async (stored) => {
-      if (!stored || cancelled) return;
-      await activateSession(stored);
+      if (!cancelled && stored) await activateSession(stored);
     }).finally(() => {
+      initialized = true;
       if (!cancelled) setAuthLoading(false);
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
   }, [activateSession]);
 
   useEffect(() => {
@@ -155,6 +182,7 @@ export default function App() {
 
   const handleLogout = () => {
     const previousSession = session;
+    activeUserId.current = null;
     setActiveStorageAccount(null);
     setSession(null);
     setAccountStatus('');

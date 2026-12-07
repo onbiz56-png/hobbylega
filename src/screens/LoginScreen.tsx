@@ -30,8 +30,8 @@ export function LoginScreen({ onSubmit, cloudReady, notice }: Props) {
       setError('Введите корректный адрес электронной почты.');
       return;
     }
-    if (mode === 'register' && password.length < 8) {
-      setError('Пароль должен содержать не менее 8 символов.');
+    if (mode === 'register' && password.length < 6) {
+      setError('Пароль должен содержать не менее 6 символов.');
       return;
     }
     if (password.length > 128) {
@@ -93,7 +93,7 @@ export function LoginScreen({ onSubmit, cloudReady, notice }: Props) {
               Пароль
               <span className="mt-1.5 flex h-12 items-center gap-2.5 rounded-xl border border-sky-100/15 bg-slate-950/35 px-3 focus-within:border-cyan-100/50">
                 <LockKeyhole className="h-4 w-4 shrink-0 text-sky-200/75" />
-                <input autoComplete={mode === 'login' ? 'current-password' : 'new-password'} type={showPassword ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={mode === 'register' ? 'Не менее 8 символов' : 'Ваш пароль'} className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500" />
+                <input autoComplete={mode === 'login' ? 'current-password' : 'new-password'} type={showPassword ? 'text' : 'password'} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={mode === 'register' ? 'Не менее 6 символов' : 'Ваш пароль'} className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500" />
                 <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'} className="text-slate-400 hover:text-sky-100">{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
               </span>
             </label>
