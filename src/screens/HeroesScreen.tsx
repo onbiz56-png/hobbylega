@@ -121,10 +121,10 @@ export function HeroesScreen({ schemes, selection, onBack, onChoose }: Props) {
             if (offset < -1) offset += heroes.length;
             const center = offset === 0;
             const isUnlocked = item.id === 'vyuna';
-            const cardImage = isUnlocked && center && selectedStage === 1 ? '/embroiderer-portrait.jpeg' : '/heroes/vyuna-full.jpg';
+            const cardImage = isUnlocked && center && selectedStage === 1 ? '/embroiderer-portrait.jpeg' : '/heroes/vyuna-stage-2.jpeg';
             const frameTint = center ? palette.frame : item.tint === 'emerald' ? 'border-emerald-200/65 shadow-[0_0_25px_rgba(16,185,129,0.22)]' : item.tint === 'rose' ? 'border-rose-200/65 shadow-[0_0_25px_rgba(244,63,94,0.22)]' : 'border-sky-100/75 shadow-[0_0_28px_rgba(125,211,252,0.35)]';
             return <button key={item.id} onClick={() => { if (!center) { setSelectedHero(item.id); setSelectedStage(2); } else if (!isUnlocked) showToast(item.condition); }} className={`absolute left-1/2 top-0 overflow-hidden rounded-[22px] border-[2px] ${frameTint} transition-all duration-300 ${center ? 'z-20 h-full w-[67%] opacity-100' : 'z-10 top-7 h-[86%] w-[58%] opacity-80'}`} style={{ transform: `translateX(calc(-50% + ${offset * 72}%)) scale(${center ? 1 : 0.86})`, backgroundColor: center ? palette.wash : '#122237' }} aria-label={`${item.name}${isUnlocked ? '' : ', закрыта'}`}>
-              <img src={cardImage} onError={(event) => { event.currentTarget.src = '/heroes/vyuna-full.jpg'; }} alt="" className={`absolute inset-0 h-full w-full object-cover object-[center_15%] transition-all duration-500 ${isUnlocked ? 'brightness-[0.92]' : 'brightness-[0.16] grayscale'}`} />
+              <img src={cardImage} onError={(event) => { event.currentTarget.src = '/heroes/vyuna-stage-2.jpeg'; }} alt="" className={`absolute inset-0 h-full w-full object-cover object-[center_15%] transition-all duration-500 ${isUnlocked ? 'brightness-[0.92]' : 'brightness-[0.16] grayscale'}`} />
               <div className={`absolute inset-0 transition-colors duration-500 ${isUnlocked ? selectedStage === 1 && center ? 'bg-gradient-to-b from-amber-900/10 via-amber-950/0 to-[#251812]/80' : selectedStage === 3 && center ? 'bg-gradient-to-b from-violet-950/20 via-slate-900/15 to-[#0b1020]/85' : 'bg-gradient-to-b from-sky-950/10 via-transparent to-[#091521]/85' : item.tint === 'emerald' ? 'bg-emerald-950/40' : 'bg-rose-950/45'}`} />
               {center && isUnlocked && <>
                 <div className="absolute left-3 top-3 z-10 flex flex-col gap-1.5"><span className="flex items-center gap-1 rounded-lg border border-white/25 bg-slate-950/45 px-2 py-1 text-[10px] font-semibold backdrop-blur-md"><Star className="h-3.5 w-3.5 fill-sky-100 text-sky-100" /> {starCount}/5</span><span className="rounded-lg border border-white/25 bg-slate-950/45 px-2 py-1 text-left text-[10px] backdrop-blur-md">{profileLevel.name}</span></div>
@@ -147,7 +147,7 @@ export function HeroesScreen({ schemes, selection, onBack, onChoose }: Props) {
               const stage = (index + 1) as HeroStage;
               const locked = stage === 3 || !unlockedHero;
               const selected = stage === selectedStage && unlockedHero;
-              const preview = stage === 1 ? '/embroiderer-portrait.jpeg' : '/heroes/vyuna-full.jpg';
+              const preview = stage === 1 ? '/embroiderer-portrait.jpeg' : '/heroes/vyuna-stage-2.jpeg';
               const selectedFrame = stage === 1 ? 'border-amber-200/75 shadow-[0_0_18px_rgba(226,185,134,0.3)]' : stage === 2 ? 'border-sky-300 shadow-[0_0_18px_rgba(125,211,252,0.36)]' : 'border-violet-200/65 shadow-[0_0_18px_rgba(139,92,246,0.25)]';
               return <button key={name} onClick={() => setSelectedStage(stage)} className={`relative flex min-h-[128px] flex-col overflow-hidden rounded-2xl border text-center transition-all duration-300 ${selected ? selectedFrame : locked ? 'border-white/10 shadow-inner' : 'border-sky-100/20 shadow-inner'}`} style={{ background: selected ? `linear-gradient(180deg, ${palette.wash}, rgba(13,25,39,.94))` : 'linear-gradient(180deg, rgba(36,54,73,.78), rgba(12,23,36,.88))' }}>
                 <div className="relative h-[76px] w-full overflow-hidden">

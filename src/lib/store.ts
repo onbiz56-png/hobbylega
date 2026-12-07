@@ -371,7 +371,8 @@ export interface HeroSelection {
 
 export function heroPortraitForSelection(selection: HeroSelection): string {
   if (selection.heroId === 'vyuna') {
-    return selection.stage === 1 ? '/embroiderer-portrait.jpeg' : '/heroes/vyuna-full.jpg';
+    if (selection.stage === 1) return '/embroiderer-portrait.jpeg';
+    return '/heroes/vyuna-stage-2.jpeg';
   }
   return '/hero-fullbody.jpeg';
 }
