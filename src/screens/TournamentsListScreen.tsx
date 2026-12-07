@@ -65,7 +65,7 @@ export function TournamentsListScreen({ schemes, tournament, tournaments, onOpen
     return () => window.clearInterval(interval);
   }, []);
 
-  const events = tournaments.filter((event) => event.status !== 'draft' && (filter === 'all' || event.filters.includes(filter)));
+  const events = tournaments.filter((event) => event.status !== 'draft' && event.endsAt > now && (filter === 'all' || event.filters.includes(filter)));
   const open = (event: TournamentEvent) => onOpenTournament(event.id);
 
   return (
@@ -166,10 +166,17 @@ export function TournamentsListScreen({ schemes, tournament, tournaments, onOpen
               </article>
             );
           })}
-          {!events.length && <div className="rounded-2xl border border-dashed border-sky-100/20 bg-[#152234]/55 px-4 py-6 text-center text-sm font-normal leading-normal text-slate-400">В этом формате пока нет активных турниров.</div>}
+          {!events.length && (
+            <div className="rounded-2xl border border-dashed border-sky-100/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 px-4 py-7 text-center shadow-[0_8px_20px_rgba(0,0,0,0.2)] backdrop-blur-md">
+              <Trophy className="mx-auto mb-3 h-8 w-8 text-sky-200/70" />
+              <p className="font-hero text-xl font-semibold text-sky-50">Активных турниров пока нет</p>
+              <p className="mt-1 text-sm text-slate-400">Создайте свой турнир в админке, чтобы начать путь участницы.</p>
+              <button type="button" onClick={onOpenAdmin} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full border border-sky-100/35 bg-gradient-to-b from-sky-100/20 to-sky-400/10 px-4 text-sm font-semibold text-sky-50"><Plus className="h-4 w-4" />Создать турнир в админке</button>
+            </div>
+          )}
         </div>
 
-        <p className="mt-5 text-center text-[13px] font-normal leading-normal text-slate-500">Каталог турниров — демо-данные. Счётчики ресурсов рассчитаны по вашим схемам.</p>
+        <p className="mt-5 text-center text-[13px] font-normal leading-normal text-slate-500">Счётчики ресурсов рассчитаны по вашим схемам. Турниры создаются в админке и синхронизируются вместе с прогрессом аккаунта.</p>
       </main>
     </div>
   );

@@ -6,13 +6,13 @@ import { HeroProfileScreen } from '@/screens/HeroProfileScreen';
 import { HeroesScreen } from '@/screens/HeroesScreen';
 import { SchemesScreen } from '@/screens/SchemesScreen';
 import { TrackerScreen } from '@/screens/TrackerScreen';
+import { CelebrationModal } from '@/screens/CelebrationModal';
 const TournamentScreen = lazy(() => import('@/screens/TournamentScreen').then((module) => ({ default: module.TournamentScreen })));
 const TournamentsListScreen = lazy(() => import('@/screens/TournamentsListScreen').then((module) => ({ default: module.TournamentsListScreen })));
 const AdminTournamentsScreen = lazy(() => import('@/screens/AdminTournamentsScreen').then((module) => ({ default: module.AdminTournamentsScreen })));
-import { ACTIVE_TOURNAMENTS } from '@/lib/tournaments';
-import { ACCOUNT_PROGRESS_EVENT, CUSTOM_TOURNAMENTS_STORAGE_KEY, DEFAULT_WORKSHOP_PROGRESS, countStitched, defaultHeroSelection, isJoinedTournament, migrateLegacyProgressToAccount, readAccountProgressSnapshot, reconcileWorkshopProgress, removeSchemeFromTournamentMemberships, restoreAccountProgressSnapshot, setActiveStorageAccount, toggleWorkshopItem, upgradeWorkshopItem, usePersistent } from '@/lib/store';
-import type { DailyProgress, HeroSelection, Scheme, SchemeProgress, TournamentEvent, TournamentState, UserProfile, WorkshopItemProgress } from '@/lib/store';
-import { base64ToBytes } from '@/lib/stitch';
+import { ACCOUNT_PROGRESS_EVENT, CUSTOM_TOURNAMENTS_STORAGE_KEY, DEFAULT_ECONOMY_PROGRESS, DEFAULT_WORKSHOP_PROGRESS, applyXp, completeTournamentEconomy, countStitched, defaultHeroSelection, isJoinedTournament, levelForXp, migrateLegacyProgressToAccount, readAccountProgressSnapshot, reconcileWorkshopProgress, removeSchemeFromTournamentMemberships, restoreAccountProgressSnapshot, setActiveStorageAccount, toggleWorkshopItem, upgradeWorkshopItem, usePersistent } from '@/lib/store';
+import type { DailyProgress, EconomyProgress, HeroSelection, Scheme, SchemeProgress, TournamentEvent, TournamentState, UserProfile, WorkshopItemProgress } from '@/lib/store';
+import { base64ToBytes, bytesToBase64 } from '@/lib/stitch';
 import { clearStoredSession, hasCloudAuth, loadCloudProgress, makeCloudSession, readStoredSession, registerWithEmail, saveCloudProgress, signInWithEmail, signOut } from '@/lib/auth';
 import type { AuthResult, AuthSession } from '@/lib/auth';
 import type { AuthFormMode } from '@/screens/LoginScreen';
@@ -208,10 +208,22 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
     'hobbyleague:workshop-progress',
     DEFAULT_WORKSHOP_PROGRESS,
   );
-  const [tournamentDeadlines, setTournamentDeadlines] = usePersistent<Record<string, number>>(
-    'hobbyleague:tournament-deadlines',
-    {},
+  const [economy, setEconomy] = usePersistent<EconomyProgress>(
+    'hobbyleague:economy',
+    DEFAULT_ECONOMY_PROGRESS,
   );
+  const economyRef = useRef(economy);
+  economyRef.current = economy;
+  const [levelCelebration, setLevelCelebration] = useState<number | null>(null);
+  const updateEconomy = useCallback((update: (previous: EconomyProgress) => EconomyProgress) => {
+    const previous = economyRef.current;
+    const next = update(previous);
+    economyRef.current = next;
+    setEconomy(next);
+    const oldLevel = levelForXp(previous.xp ?? 0);
+    const newLevel = levelForXp(next.xp ?? 0);
+    if (newLevel > oldLevel) setLevelCelebration(newLevel);
+  }, [setEconomy]);
   const [tab, setTab] = useState<Tab>('profile');
   const [heroSelection, setHeroSelection] = usePersistent<HeroSelection>('hobbyleague:hero-selection', defaultHeroSelection);
   const [statsOpen, setStatsOpen] = useState(false);
@@ -241,31 +253,18 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
     };
   }, []);
 
-  const allTournamentEvents = [
-    ...customTournaments,
-    ...ACTIVE_TOURNAMENTS.map((event) => ({ ...event, endsAt: tournamentDeadlines[event.id] ?? event.endsAt })),
-  ];
+  const allTournamentEvents = customTournaments;
   const stitchedCrosses = schemes.reduce((total, scheme) => total + countStitched(scheme), 0);
 
   useEffect(() => {
-    const missingDeadlines = ACTIVE_TOURNAMENTS.filter((event) => tournamentDeadlines[event.id] === undefined);
-    if (missingDeadlines.length) {
-      setTournamentDeadlines((previous) => Object.fromEntries([
-        ...Object.entries(previous),
-        ...missingDeadlines.map((event) => [event.id, event.endsAt]),
-      ]));
-    }
-  }, [tournamentDeadlines, setTournamentDeadlines]);
-
-  useEffect(() => {
-    const syncWorkshopUnlocks = () => {
-      const completionEvents = [...customTournaments, ...ACTIVE_TOURNAMENTS.map((event) => ({
-        ...event,
-        endsAt: tournamentDeadlines[event.id] ?? event.endsAt,
-      }))];
-      const completedIds = completionEvents
-        .filter((event) => isJoinedTournament(tournament, event.id) && event.endsAt <= Date.now())
-        .map((event) => event.id);
+    const finishEligibleTournaments = () => {
+      const finished = customTournaments.filter((event) =>
+        isJoinedTournament(tournament, event.id)
+        && event.status !== 'draft'
+        && event.endsAt <= Date.now()
+        && !economyRef.current.completedTournamentIds.includes(event.id));
+      finished.forEach((event) => updateEconomy((previous) => completeTournamentEconomy(previous, event.id)));
+      const completedIds = [...economyRef.current.completedTournamentIds];
       const nextProgress = reconcileWorkshopProgress(workshopProgress, {
         schemeCount: schemes.length,
         stitchedCrosses,
@@ -273,10 +272,10 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
       });
       if (JSON.stringify(nextProgress) !== JSON.stringify(workshopProgress)) setWorkshopProgress(nextProgress);
     };
-    syncWorkshopUnlocks();
-    const completionTimer = window.setInterval(syncWorkshopUnlocks, 60_000);
+    finishEligibleTournaments();
+    const completionTimer = window.setInterval(finishEligibleTournaments, 60_000);
     return () => window.clearInterval(completionTimer);
-  }, [schemes.length, stitchedCrosses, tournament, customTournaments, tournamentDeadlines, workshopProgress, setWorkshopProgress]);
+  }, [schemes.length, stitchedCrosses, tournament, customTournaments, economy, workshopProgress, setWorkshopProgress, updateEconomy]);
 
   const trackerScheme = trackerId ? schemes.find((s) => s.id === trackerId) : null;
   const activeTournament = tournament.activeTournamentId
@@ -310,7 +309,23 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
     setTrackerId((current) => (current === schemeId ? null : current));
   };
 
+  const creditedCrossesRef = useRef<Record<string, string>>({});
   const updateProgress = (schemeId: string, progress: SchemeProgress) => {
+    const currentScheme = schemes.find((scheme) => scheme.id === schemeId);
+    const credited = currentScheme
+      ? creditedCrossesRef.current[schemeId] ?? currentScheme.xpCredited ?? currentScheme.stitched
+      : '';
+    const newlyStitchedCrosses = currentScheme
+      ? countNewBits(credited, progress.stitched, currentScheme.width * currentScheme.height)
+      : 0;
+    if (currentScheme) {
+      const oldBits = base64ToBytes(credited);
+      const newBits = base64ToBytes(progress.stitched);
+      const combined = new Uint8Array(Math.max(oldBits.length, newBits.length));
+      for (let index = 0; index < combined.length; index++) combined[index] = (oldBits[index] ?? 0) | (newBits[index] ?? 0);
+      creditedCrossesRef.current[schemeId] = bytesToBase64(combined);
+    }
+    if (newlyStitchedCrosses > 0) updateEconomy((previous) => applyXp(previous, newlyStitchedCrosses));
     setSchemes((prev) =>
       prev.map((s) => {
         if (s.id !== schemeId) return s;
@@ -360,7 +375,7 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
               )
             : [...dailyProgress, event];
         }
-        return { ...s, ...progress, dailyProgress };
+        return { ...s, ...progress, xpCredited: creditedCrossesRef.current[schemeId] ?? s.xpCredited ?? s.stitched, dailyProgress };
       })
     );
   };
@@ -442,10 +457,10 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
                 onOpenTracker={(id) => setTrackerId(id)}
                 onBack={() => setTournament((prev) => ({ ...prev, activeTournamentId: undefined }))}
                 userName={user.name}
-                onReportSubmitted={() => setWorkshopProgress((previous) => reconcileWorkshopProgress(
-                  { ...previous, hasSubmittedReport: true },
-                  { schemeCount: schemes.length, stitchedCrosses, completedTournamentIds: previous.completedTournamentIds ?? [] },
-                ))}
+                onReportSubmitted={(result) => updateEconomy((previous) => ({
+                  ...applyXp(previous, result.onTime ? 50 : 0),
+                  leaguePoints: (previous.leaguePoints ?? 0) + result.leaguePointsAwarded,
+                }))}
               />
             ) : (
               <TournamentsListScreen
@@ -524,8 +539,22 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
           scheme={trackerScheme}
           onBack={() => setTrackerId(null)}
           onProgress={updateProgress}
+          xp={economy.xp}
+          leaguePoints={economy.leaguePoints}
+          heroStars={economy.heroStars}
         />
       )}
+      <CelebrationModal
+        isOpen={levelCelebration !== null}
+        onClose={() => setLevelCelebration(null)}
+        title="НОВЫЙ УРОВЕНЬ!"
+        subtitle={`Достигнут уровень ${levelCelebration ?? ''}`}
+        heroName={user.name}
+        heroTitle={`Уровень ${levelCelebration ?? ''}`}
+        heroImage="/heroes/vyuna-full.jpg"
+        stars={economy.heroStars}
+        rewards={[{ id: 'xp-level', text: `Опыт: ${economy.xp.toLocaleString('ru-RU')} XP` }]}
+      />
     </div>
   );
 }

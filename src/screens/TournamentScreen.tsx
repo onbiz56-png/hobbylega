@@ -23,16 +23,14 @@ import {
   createTournamentReportLedger,
   isJoinedTournament,
   joinTournament,
-  LATE_REPORT_SCORE_MULTIPLIER,
   makeId,
-  schemeStitchScore,
-  schemeWorkTotal,
+  reportScoreMultiplier,
+  schemeTotal,
   TOURNAMENT_REPORT_ATTEMPT_MS,
   TOURNAMENT_REPORT_WINDOW_MS,
   usePersistent,
 } from '@/lib/store';
 import type { Scheme, TournamentReportLedger, TournamentReportRecord, TournamentState } from '@/lib/store';
-import { multiplierForColors } from '@/lib/stitch';
 import type { TournamentEvent } from '@/lib/tournaments';
 
 interface Props {
@@ -43,7 +41,7 @@ interface Props {
   onOpenTracker: (id: string) => void;
   onBack?: () => void;
   userName?: string;
-  onReportSubmitted?: () => void;
+  onReportSubmitted?: (result: { onTime: boolean; multiplier: number; leaguePointsAwarded: number }) => void;
 }
 
 const DEFAULT_CHAT_URL = import.meta.env.VITE_TOURNAMENT_CHAT_URL?.trim() || '';
@@ -103,9 +101,8 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
   const mySchemeId = savedMembership?.schemeId
     ?? (tournament.joinedTournamentId === tournamentEvent.id ? tournament.joinedSchemeId : null);
   const myScheme = isJoined && mySchemeId ? schemes.find((scheme) => scheme.id === mySchemeId) : undefined;
-  const myDone = myScheme ? schemeStitchScore(myScheme) : 0;
-  const myTotal = myScheme ? schemeWorkTotal(myScheme) : 0;
-  const multiplier = myScheme ? multiplierForColors(myScheme.colors.length).mult : 1;
+  const myDone = myScheme ? countStitched(myScheme) : 0;
+  const myTotal = myScheme ? schemeTotal(myScheme) : 0;
   const points = ledger.accumulatedPoints;
   const nextMilestone = (Math.floor(points / 1000) + 1) * 1000;
   const milestoneProgress = points % 1000;
@@ -117,6 +114,7 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
   const threads = useMemo(() => uniqueThreadCount(schemes), [schemes]);
   const totalParticipants = tournamentEvent.participantCount + (isJoined ? 1 : 0);
   const isFull = tournamentEvent.participantLimit != null && totalParticipants >= tournamentEvent.participantLimit;
+  const isFinished = now >= tournamentEvent.endsAt;
   const attempt = ledger.attempt;
   const attemptSecondsLeft = attempt ? Math.max(0, Math.ceil((attempt.expiresAt - now) / 1000)) : 0;
 
@@ -194,12 +192,12 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
   }, [capturedPhoto]);
 
   const confirmTournamentJoin = () => {
-    if (!joinSchemeId || isFull || tournamentEvent.status === 'draft') return;
+    if (!joinSchemeId || isFull || isFinished || tournamentEvent.status === 'draft') return;
     setTournament(joinTournament(tournament, tournamentEvent.id, joinSchemeId, Date.now()));
   };
 
   const startReportAttempt = () => {
-    if (!myScheme) return;
+    if (!myScheme || isFinished) return;
     const startedAt = Date.now();
     if (ledger.attempt && ledger.attempt.expiresAt > startedAt) {
       setAttemptNotice('');
@@ -283,6 +281,12 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
   };
 
   const submitReport = async () => {
+    if (Date.now() >= tournamentEvent.endsAt) {
+      setReportOpen(false);
+      setCapturedPhoto(null);
+      setAttemptNotice('Турнир завершён: новые отчёты больше не принимаются.');
+      return;
+    }
     if (!myScheme || !attempt || !capturedPhoto) {
       setFormError('Сделайте фото камерой перед отправкой.');
       return;
@@ -299,6 +303,13 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
     setFormError('');
     try {
       const imageDataUrl = await fileToDataUrl(capturedPhoto);
+      if (Date.now() >= tournamentEvent.endsAt) {
+        setLedger((previous) => ({ ...previous, attempt: null }));
+        setCapturedPhoto(null);
+        setReportOpen(false);
+        setAttemptNotice('Турнир завершён: отчёт не был отправлен.');
+        return;
+      }
       if (Date.now() >= attempt.expiresAt) {
         setLedger((previous) => ({ ...previous, attempt: null }));
         setCapturedPhoto(null);
@@ -308,10 +319,11 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
       }
       const cycleDeadline = ledger.nextDeadlineAt
         ?? (ledger.lastSubmittedAt ?? membershipJoinedAt ?? submittedAt) + TOURNAMENT_REPORT_WINDOW_MS;
-      const onTime = submittedAt <= cycleDeadline;
-      const scoreNow = Math.round(schemeStitchScore(myScheme) * multiplier);
+      const latenessMs = Math.max(0, submittedAt - cycleDeadline);
+      const onTime = latenessMs === 0;
+      const scoreNow = countStitched(myScheme);
       const basePoints = Math.max(0, scoreNow - ledger.scoreSnapshot);
-      const scoreMultiplier = onTime ? 1 : LATE_REPORT_SCORE_MULTIPLIER;
+      const scoreMultiplier = reportScoreMultiplier(latenessMs);
       const pointsAwarded = Math.round(basePoints * scoreMultiplier);
       const nextStreak = onTime ? ledger.onTimeStreak + 1 : 0;
       const report: TournamentReportRecord = {
@@ -345,10 +357,12 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
         accumulatedPoints: previous.accumulatedPoints + pointsAwarded,
         scoreSnapshot: Math.max(previous.scoreSnapshot, scoreNow),
       }));
-      onReportSubmitted?.();
+      onReportSubmitted?.({ onTime, multiplier: scoreMultiplier, leaguePointsAwarded: pointsAwarded });
       setCapturedPhoto(null);
       setReportOpen(false);
-      setAttemptNotice('Отчёт зафиксирован. Следующее 12-часовое окно началось с момента отправки.');
+      setAttemptNotice(onTime
+        ? 'Отчёт сдан вовремя: +50 XP и серия +1. Следующее 12-часовое окно началось сейчас.'
+        : `Отчёт сдан с опозданием: применён коэффициент ${scoreMultiplier.toFixed(1)} (${Math.round(scoreMultiplier * 100)}% Очков Лиги), серия сброшена. Следующее 12-часовое окно началось сейчас.`);
     } catch {
       setFormError('Не удалось подготовить снимок. Сделайте фото ещё раз и повторите отправку.');
     } finally {
@@ -411,10 +425,10 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
           <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl border border-sky-100/10 bg-slate-950/20 p-2.5">
             <Stat label="До финиша" value={formatCountdown(tournamentEvent.endsAt - now)} />
             <Stat label="Место" value={myScheme ? '—' : '—'} small={myScheme ? 'нет таблицы участников' : 'не участвуете'} />
-            <Stat label="Очки" value={myScheme ? points.toLocaleString('ru-RU') : '—'} small={myScheme ? `×${multiplier.toFixed(1)} множитель` : 'выберите схему'} />
+            <Stat label="Очки Лиги" value={myScheme ? points.toLocaleString('ru-RU') : '—'} small={myScheme ? 'только отшитые крестики' : 'выберите схему'} />
           </div>
           <p className="mt-2 text-right text-[14px] text-slate-500">Финиш: {formatDateTime(tournamentEvent.endsAt)}</p>
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-sky-100/10 bg-slate-950/20 p-2.5"><Trophy className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-100" /><div><p className="text-[14px] font-bold uppercase tracking-wide text-sky-100/75">Призы турнира</p><p className="mt-0.5 text-[14px] leading-relaxed text-slate-200">{tournamentEvent.prizes.join(' · ')}</p>{tournamentEvent.rewardNote && <p className="mt-0.5 text-[14px] text-slate-500">{tournamentEvent.rewardNote}</p>}</div></div>
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-sky-100/10 bg-slate-950/20 p-2.5"><Trophy className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-100" /><div><p className="text-[14px] font-bold uppercase tracking-wide text-sky-100/75">Призы турнира</p><p className="mt-0.5 text-[14px] leading-relaxed text-slate-200">{tournamentEvent.prizes.join(' · ')}</p><p className="mt-1 text-[14px] leading-relaxed text-cyan-100/85">За финиш: +150 XP, +100 ОЛ и звезда героини (до 5). Первый завершённый турнир откроет Игольницу.</p>{tournamentEvent.rewardNote && <p className="mt-0.5 text-[14px] text-slate-500">{tournamentEvent.rewardNote}</p>}</div></div>
 
           <div className="mt-3">
             <div className="mb-1.5 flex items-center justify-between gap-2 text-[14px]">
@@ -450,7 +464,7 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
         {isJoined && myScheme ? (
           <section className="mb-3 flex items-center gap-3 rounded-2xl border border-cyan-100/25 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 px-3 py-2.5 shadow-[0_0_16px_rgba(125,211,252,0.08)]">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-100/15 bg-sky-100/[0.06] text-cyan-100"><Snowflake className="h-4 w-4" /></span>
-            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-sky-50">{myScheme.name}</p><p className="text-[14px] text-slate-400">{Math.round(myDone).toLocaleString('ru-RU')} / {Math.round(myTotal).toLocaleString('ru-RU')} экв. крестиков · {myScheme.colors.length} цветов</p><p className="mt-1 text-[14px] font-semibold text-cyan-100">Вы участвуете</p></div>
+            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-sky-50">{myScheme.name}</p><p className="text-[14px] text-slate-400">{myDone.toLocaleString('ru-RU')} / {myTotal.toLocaleString('ru-RU')} крестиков · {myScheme.colors.length} цветов</p><p className="mt-1 text-[14px] font-semibold text-cyan-100">Вы участвуете</p></div>
             <button type="button" onClick={() => onOpenTracker(myScheme.id)} className="rounded-full border border-sky-100/20 bg-sky-100/[0.06] px-3 py-1.5 text-[14px] font-semibold text-sky-100">Вышивать</button>
           </section>
         ) : (
@@ -464,13 +478,13 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
                 })}
               </div>
             ) : <p className="mb-3 text-[14px] text-slate-400">Сначала добавьте схему во вкладке «Схемы».</p>}
-            <button type="button" disabled={!joinSchemeId || !schemes.some((scheme) => scheme.id === joinSchemeId) || isFull || tournamentEvent.status === 'draft'} onClick={confirmTournamentJoin} className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-sky-300/40 bg-gradient-to-b from-sky-100/20 to-sky-300/10 px-4 text-sm font-bold text-sky-50 shadow-[0_0_18px_rgba(125,211,252,0.15),inset_0_1px_0_rgba(255,255,255,0.14)] transition hover:border-sky-200/65 hover:bg-sky-100/15 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40">{tournamentEvent.status === 'draft' ? 'Черновик' : isFull ? 'Мест нет' : 'Участвовать в турнире'}</button>
+            <button type="button" disabled={!joinSchemeId || !schemes.some((scheme) => scheme.id === joinSchemeId) || isFull || isFinished || tournamentEvent.status === 'draft'} onClick={confirmTournamentJoin} className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-sky-300/40 bg-gradient-to-b from-sky-100/20 to-sky-300/10 px-4 text-sm font-bold text-sky-50 shadow-[0_0_18px_rgba(125,211,252,0.15),inset_0_1px_0_rgba(255,255,255,0.14)] transition hover:border-sky-200/65 hover:bg-sky-100/15 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40">{tournamentEvent.status === 'draft' ? 'Черновик' : isFinished ? 'Турнир завершён' : isFull ? 'Мест нет' : 'Участвовать в турнире'}</button>
           </section>
         )}
 
-        {attemptNotice && <p role="status" className="mb-2 rounded-xl border border-sky-100/15 bg-sky-100/[0.05] px-3 py-2 text-[14px] leading-relaxed text-sky-100/85">{attemptNotice}</p>}
-        <button type="button" disabled={!myScheme} onClick={startReportAttempt} className="relative mb-4 flex h-[50px] w-full items-center justify-center gap-2 overflow-hidden rounded-full border border-[#dcf8ff]/75 bg-gradient-to-b from-[#c4f4ff] via-[#85dcf7] to-[#5cbce3] text-[14px] font-extrabold tracking-[0.08em] text-[#0c2740] shadow-[0_0_22px_rgba(125,211,252,0.36),inset_0_2px_4px_rgba(255,255,255,0.85)] transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40">
-          <Snowflake className="absolute left-4 h-4 w-4 text-white/75" /><FileCheck2 className="h-4 w-4" /> {attempt && attemptSecondsLeft > 0 ? `ПРОДОЛЖИТЬ · ${formatCountdown(attemptSecondsLeft * 1000)}` : 'ОТЧЁТ'} <Snowflake className="absolute right-4 h-4 w-4 text-white/75" />
+        {attemptNotice && <p role="status" className={`mb-2 rounded-xl border px-3 py-2 text-[14px] leading-relaxed ${attemptNotice.includes('опозданием') ? 'border-amber-100/25 bg-amber-100/[0.07] text-amber-100' : 'border-sky-100/15 bg-sky-100/[0.05] text-sky-100/85'}`}>{attemptNotice}</p>}
+        <button type="button" disabled={!myScheme || isFinished} onClick={startReportAttempt} className="relative mb-4 flex h-[50px] w-full items-center justify-center gap-2 overflow-hidden rounded-full border border-[#dcf8ff]/75 bg-gradient-to-b from-[#c4f4ff] via-[#85dcf7] to-[#5cbce3] text-[14px] font-extrabold tracking-[0.08em] text-[#0c2740] shadow-[0_0_22px_rgba(125,211,252,0.36),inset_0_2px_4px_rgba(255,255,255,0.85)] transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40">
+          <Snowflake className="absolute left-4 h-4 w-4 text-white/75" /><FileCheck2 className="h-4 w-4" /> {isFinished ? 'ТУРНИР ЗАВЕРШЁН' : attempt && attemptSecondsLeft > 0 ? `ПРОДОЛЖИТЬ · ${formatCountdown(attemptSecondsLeft * 1000)}` : 'ОТЧЁТ'} <Snowflake className="absolute right-4 h-4 w-4 text-white/75" />
         </button>
 
         <section className="mb-4">

@@ -3,7 +3,6 @@ import type { Dispatch, FormEvent, SetStateAction } from 'react';
 import { ArrowLeft, CalendarClock, Check, CirclePlus, Gift, Grid3X3, Plus, ShieldCheck, Snowflake, Spool, Trash2, Trophy, UsersRound } from 'lucide-react';
 import { countStitched, makeId } from '@/lib/store';
 import type { Scheme, TournamentEvent, TournamentFormatFilter, TournamentState } from '@/lib/store';
-import { ACTIVE_TOURNAMENTS } from '@/lib/tournaments';
 
 interface Props {
   schemes: Scheme[];
@@ -41,7 +40,7 @@ export function AdminTournamentsScreen({ schemes, events, setEvents, tournament,
   const [duration, setDuration] = useState(7);
   const [durationUnit, setDurationUnit] = useState<'hours' | 'days'>('days');
   const [status, setStatus] = useState<'active' | 'draft'>('active');
-  const [prizes, setPrizes] = useState(['+250 очков Лиги', '15 нитей', 'Осколок станка', '5 звёзд героини']);
+  const [prizes, setPrizes] = useState(['+100 ОЛ за завершение', '+150 XP', 'Звезда героини', 'Игольница в мастерской']);
   const [formError, setFormError] = useState('');
 
   const crosses = schemes.reduce((sum, scheme) => sum + countStitched(scheme), 0);
@@ -91,7 +90,7 @@ export function AdminTournamentsScreen({ schemes, events, setEvents, tournament,
       durationHours,
       reportIntervalHours: 12,
       prizes: validPrizes,
-      rewardNote: '12-часовые отчёты · 5 минут на фото · опоздание засчитывается с коэффициентом 75%',
+      rewardNote: '12-часовые отчёты · 5 минут на фото · опоздание: 90% до 30 минут, затем 70%',
       status,
       createdByAdmin: true,
     };
@@ -161,7 +160,7 @@ export function AdminTournamentsScreen({ schemes, events, setEvents, tournament,
               <Field label="Статус"><select value={status} onChange={(event) => setStatus(event.target.value as 'active' | 'draft')} className={inputClass}><option value="active">Активен</option><option value="draft">Черновик</option></select></Field>
             </div>
 
-            <div className="rounded-2xl border border-sky-100/12 bg-slate-950/20 p-3 text-[13px] leading-normal text-slate-300"><div className="mb-1 flex items-center gap-1.5 text-sm font-semibold leading-normal text-sky-100/90"><ShieldCheck className="h-3.5 w-3.5" />Правила отчётов</div>Отчёт каждые 12 часов от времени предыдущей сдачи. На фото — 5 минут: камера, код и листок с кодом от руки. Опоздавший отчёт засчитывается с мягким коэффициентом 75%.</div>
+            <div className="rounded-2xl border border-sky-100/12 bg-slate-950/20 p-3 text-[13px] leading-normal text-slate-300"><div className="mb-1 flex items-center gap-1.5 text-sm font-semibold leading-normal text-sky-100/90"><ShieldCheck className="h-3.5 w-3.5" />Правила отчётов</div>Отчёт каждые 12 часов от времени предыдущей сдачи. На фото — 5 минут: камера, код и листок с кодом от руки. Опоздание до 30 минут засчитывается с коэффициентом 90%, позже — 70%; серия в срок сбрасывается.</div>
             {formError && <p role="alert" className="text-sm leading-normal text-rose-200">{formError}</p>}
             <button type="submit" className="relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-full border border-[#dcf8ff]/80 bg-gradient-to-b from-[#c4f4ff] via-[#85dcf7] to-[#5cbce3] text-sm font-semibold tracking-[0.04em] text-[#0c2740] shadow-[0_0_22px_rgba(125,211,252,0.35),inset_0_2px_4px_rgba(255,255,255,0.85)]"><Snowflake className="absolute left-3 h-4 w-4 text-white/75" /><Check className="h-4 w-4" />СОЗДАТЬ ТУРНИР<Snowflake className="absolute right-3 h-4 w-4 text-white/75" /></button>
           </form>
@@ -181,7 +180,7 @@ export function AdminTournamentsScreen({ schemes, events, setEvents, tournament,
               </div>
             </article>;
           })}</div> : <div className="rounded-2xl border border-dashed border-sky-100/15 bg-slate-900/20 p-4 text-center text-[13px] text-slate-500">Созданные турниры появятся здесь.</div>}
-          <p className="mt-3 text-center text-[13px] text-slate-600">Встроенные турниры каталога: {ACTIVE_TOURNAMENTS.length}. Черновики видны только в этой админке.</p>
+          <p className="mt-3 text-center text-[13px] text-slate-600">Созданные турниры сохраняются в аккаунте. Черновики видны только в этой админке.</p>
         </section>
       </main>
     </div>

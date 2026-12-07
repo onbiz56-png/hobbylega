@@ -9,6 +9,7 @@ import {
   schemeTotal,
   setBit,
   stitchedArray,
+  xpProgress,
 } from '@/lib/store';
 import type { Scheme, SchemeProgress } from '@/lib/store';
 import { bytesToBase64 } from '@/lib/stitch';
@@ -18,6 +19,9 @@ interface Props {
   scheme: Scheme;
   onBack: () => void;
   onProgress: (schemeId: string, progress: SchemeProgress) => void;
+  xp: number;
+  leaguePoints: number;
+  heroStars: number;
 }
 
 type Tool = 'cross' | 'back' | 'knot' | 'hand';
@@ -32,7 +36,7 @@ type HistEntry =
 // инструменты (крестики/бэкстич/узелки/рука), карандаш, замок, отмена,
 // пинч-зум, сетка 10×10, фильтр по цвету, сохранение прогресса.
 
-export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
+export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, heroStars }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -649,6 +653,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
   const scoreDone = done + backDoneCount * 0.5 + knotDoneCount;
   const scoreTotal = total + backstitches.length * 0.5 + knots.length;
   const pct = scoreTotal ? Math.round((scoreDone / scoreTotal) * 100) : 0;
+  const xpInfo = xpProgress(xp);
   const filterColor = filter === null ? null : scheme.colors[filter] ?? null;
 
   return (
@@ -683,11 +688,18 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
           />
         </div>
         <div className="text-xs text-muted-foreground mt-2">
-          Крестики {done.toLocaleString('ru-RU')} из {total.toLocaleString('ru-RU')}
-          {backstitches.length > 0 &&
-            ` · бэкстич ${backDoneCount} из ${backstitches.length}`}
+          Крестики {done.toLocaleString('ru-RU')} из {total.toLocaleString('ru-RU')} · каждый новый крестик даёт +1 XP
+          {backstitches.length > 0 && ` · бэкстич ${backDoneCount} из ${backstitches.length}`}
           {knotTypeStats.frenchTotal > 0 && ` · фр. узелки ${knotTypeStats.frenchDone} из ${knotTypeStats.frenchTotal}`}
           {knotTypeStats.beadTotal > 0 && ` · бисер ${knotTypeStats.beadDone} из ${knotTypeStats.beadTotal}`}
+        </div>
+        <div className="mt-3 rounded-xl border border-sky-200/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 p-3 shadow-inner backdrop-blur-md">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-sky-100">Уровень {xpInfo.level} · {xp.toLocaleString('ru-RU')} XP</span>
+            <span className="text-slate-300">{xpInfo.nextLevelXp - xp} XP до ур. {xpInfo.level + 1}</span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-950/70"><div className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-100" style={{ width: `${xpInfo.progress * 100}%` }} /></div>
+          <div className="mt-2 flex justify-between text-xs text-slate-300"><span>Очки Лиги: {leaguePoints.toLocaleString('ru-RU')}</span><span>Звёзды: {heroStars}/5</span></div>
         </div>
         <div className="grid grid-cols-2 gap-2 mt-3">
           <div className="relative min-w-0">

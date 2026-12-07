@@ -36,6 +36,7 @@ export interface Scheme {
   backDone?: string; // base64 битовый массив: 1 = сегмент бэкстича вышит
   knotDone?: string; // base64 битовый массив: 1 = узелок вышит
   dailyProgress?: DailyProgress[]; // положительные отметки по дням
+  xpCredited?: string; // клетки, за которые опыт уже начислен (защита от фарма через стирание)
 }
 
 // Прогресс вышивания схемы (крестики + бэкстич + узелки)
@@ -156,7 +157,7 @@ export function reconcileWorkshopProgress(
       ...(progress.unlocked ?? {}),
       hoop: true,
       needle: Boolean(progress.unlocked?.needle || input.schemeCount > 0),
-      thread: Boolean(progress.unlocked?.thread || input.stitchedCrosses >= 100 || progress.hasSubmittedReport),
+      thread: Boolean(progress.unlocked?.thread || input.stitchedCrosses >= 100),
       'needle-case': Boolean(progress.unlocked?.['needle-case'] || completedTournamentIds.length > 0),
     },
     active: { ...DEFAULT_WORKSHOP_PROGRESS.active, ...(progress.active ?? {}) },
@@ -235,7 +236,65 @@ export function removeSchemeFromTournamentMemberships(state: TournamentState, sc
 
 export const TOURNAMENT_REPORT_WINDOW_MS = 12 * 60 * 60 * 1000;
 export const TOURNAMENT_REPORT_ATTEMPT_MS = 5 * 60 * 1000;
-export const LATE_REPORT_SCORE_MULTIPLIER = 0.75;
+export const LATE_REPORT_GRACE_MS = 30 * 60 * 1000;
+export const LATE_REPORT_SCORE_MULTIPLIER = 0.9;
+export const VERY_LATE_REPORT_SCORE_MULTIPLIER = 0.7;
+
+export function reportScoreMultiplier(latenessMs: number): number {
+  if (latenessMs <= 0) return 1;
+  return latenessMs <= LATE_REPORT_GRACE_MS ? LATE_REPORT_SCORE_MULTIPLIER : VERY_LATE_REPORT_SCORE_MULTIPLIER;
+}
+
+export const XP_LEVEL_THRESHOLDS = [0, 400, 900, 1600] as const;
+
+export interface EconomyProgress {
+  xp: number;
+  leaguePoints: number;
+  heroStars: number;
+  completedTournamentIds: string[];
+}
+
+export const DEFAULT_ECONOMY_PROGRESS: EconomyProgress = {
+  xp: 0,
+  leaguePoints: 0,
+  heroStars: 0,
+  completedTournamentIds: [],
+};
+
+export function xpRequiredForLevel(level: number): number {
+  if (level <= 1) return 0;
+  if (level <= XP_LEVEL_THRESHOLDS.length) return XP_LEVEL_THRESHOLDS[level - 1];
+  return XP_LEVEL_THRESHOLDS[XP_LEVEL_THRESHOLDS.length - 1] + (level - XP_LEVEL_THRESHOLDS.length) * 1000;
+}
+
+export function levelForXp(xp: number): number {
+  let level = 1;
+  while (xp >= xpRequiredForLevel(level + 1)) level++;
+  return level;
+}
+
+export function xpProgress(xp: number): { level: number; currentLevelXp: number; nextLevelXp: number; progress: number } {
+  const level = levelForXp(xp);
+  const currentLevelXp = xpRequiredForLevel(level);
+  const nextLevelXp = xpRequiredForLevel(level + 1);
+  return { level, currentLevelXp, nextLevelXp, progress: Math.min(1, (xp - currentLevelXp) / (nextLevelXp - currentLevelXp)) };
+}
+
+export function applyXp(progress: EconomyProgress, amount: number): EconomyProgress {
+  return { ...DEFAULT_ECONOMY_PROGRESS, ...progress, xp: Math.max(0, (progress.xp ?? 0) + Math.max(0, amount)) };
+}
+
+export function completeTournamentEconomy(progress: EconomyProgress, tournamentId: string): EconomyProgress {
+  if (progress.completedTournamentIds?.includes(tournamentId)) return progress;
+  return {
+    ...DEFAULT_ECONOMY_PROGRESS,
+    ...progress,
+    xp: (progress.xp ?? 0) + 150,
+    leaguePoints: (progress.leaguePoints ?? 0) + 100,
+    heroStars: Math.min(5, (progress.heroStars ?? 0) + 1),
+    completedTournamentIds: [...(progress.completedTournamentIds ?? []), tournamentId],
+  };
+}
 
 export interface TournamentReportAttempt {
   code: string;
