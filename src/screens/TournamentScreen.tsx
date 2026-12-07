@@ -385,11 +385,11 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
           </div>
           <div className="mt-3 flex justify-end">
             {chatUrl ? (
-              <a href={chatUrl} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-full border border-sky-100/25 bg-sky-100/[0.07] px-3 text-[10px] font-semibold text-sky-100 transition hover:bg-sky-100/15">
+              <a href={chatUrl} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-full border border-sky-100/25 bg-sky-100/[0.07] px-3 text-[13px] font-semibold text-sky-100 transition hover:bg-sky-100/15">
                 <MessageCircle className="h-3.5 w-3.5" /> Чат в ТГ <ExternalLink className="h-3 w-3 opacity-70" />
               </a>
             ) : (
-              <span title="Добавьте VITE_TOURNAMENT_CHAT_URL, чтобы подключить чат" className="inline-flex h-8 items-center gap-1.5 rounded-full border border-sky-100/15 bg-sky-100/[0.035] px-3 text-[10px] font-semibold text-slate-400">
+              <span title="Добавьте VITE_TOURNAMENT_CHAT_URL, чтобы подключить чат" className="inline-flex h-8 items-center gap-1.5 rounded-full border border-sky-100/15 bg-sky-100/[0.035] px-3 text-[13px] font-semibold text-slate-400">
                 <MessageCircle className="h-3.5 w-3.5" /> Чат в ТГ <ExternalLink className="h-3 w-3 opacity-50" />
               </span>
             )}
@@ -399,9 +399,9 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
         <section className="mb-3 overflow-hidden rounded-[26px] border border-sky-200/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 p-4 shadow-[0_12px_28px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-md">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-sky-200/65">{tournamentEvent.subtitle} · АКТИВНЫЙ ЭТАП</p>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-200/65">{tournamentEvent.subtitle} · АКТИВНЫЙ ЭТАП</p>
               <h2 className="mt-1 font-hero text-[25px] font-semibold leading-tight text-sky-50">{tournamentEvent.title}</h2>
-              <p className="mt-1 text-[10px] leading-relaxed text-slate-400">{tournamentEvent.formatLabel}. Отчёт раз в {tournamentEvent.reportIntervalHours} ч.</p>
+              <p className="mt-1 text-[13px] leading-relaxed text-slate-400">{tournamentEvent.formatLabel}. Отчёт раз в {tournamentEvent.reportIntervalHours} ч.</p>
             </div>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-sky-100/25 bg-sky-100/[0.08] text-cyan-100 shadow-[0_0_18px_rgba(125,211,252,0.12)]"><Trophy className="h-5 w-5" /></span>
           </div>
@@ -411,18 +411,18 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
             <Stat label="Место" value={myScheme ? '—' : '—'} small={myScheme ? 'нет таблицы участников' : 'не участвуете'} />
             <Stat label="Очки" value={myScheme ? points.toLocaleString('ru-RU') : '—'} small={myScheme ? `×${multiplier.toFixed(1)} множитель` : 'выберите схему'} />
           </div>
-          <p className="mt-2 text-right text-[8px] text-slate-500">Финиш: {formatDateTime(tournamentEvent.endsAt)}</p>
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-sky-100/10 bg-slate-950/20 p-2.5"><Trophy className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-100" /><div><p className="text-[8px] font-bold uppercase tracking-wide text-sky-100/75">Призы турнира</p><p className="mt-0.5 text-[9px] leading-relaxed text-slate-200">{tournamentEvent.prizes.join(' · ')}</p>{tournamentEvent.rewardNote && <p className="mt-0.5 text-[8px] text-slate-500">{tournamentEvent.rewardNote}</p>}</div></div>
+          <p className="mt-2 text-right text-xs text-slate-500">Финиш: {formatDateTime(tournamentEvent.endsAt)}</p>
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-sky-100/10 bg-slate-950/20 p-2.5"><Trophy className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-100" /><div><p className="text-xs font-bold uppercase tracking-wide text-sky-100/75">Призы турнира</p><p className="mt-0.5 text-xs leading-relaxed text-slate-200">{tournamentEvent.prizes.join(' · ')}</p>{tournamentEvent.rewardNote && <p className="mt-0.5 text-xs text-slate-500">{tournamentEvent.rewardNote}</p>}</div></div>
 
           <div className="mt-3">
-            <div className="mb-1.5 flex items-center justify-between gap-2 text-[9px]">
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
               <span className="text-slate-400">Следующий порог очков</span>
               <span className="font-semibold tabular-nums text-sky-100">{myScheme ? `${milestoneProgress.toLocaleString('ru-RU')} / 1 000` : 'после выбора схемы'}</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full border border-white/5 bg-slate-950/70">
               <div className="h-full rounded-full bg-gradient-to-r from-sky-500 via-cyan-200 to-white shadow-[0_0_12px_rgba(125,211,252,0.7)] transition-all" style={{ width: `${myScheme ? milestoneProgress / 10 : 0}%` }} />
             </div>
-            <p className="mt-1 text-right text-[8px] text-slate-500">{myScheme ? `до ${nextMilestone.toLocaleString('ru-RU')} очков` : 'Порог — каждые 1 000 личных очков'}</p>
+            <p className="mt-1 text-right text-xs text-slate-500">{myScheme ? `до ${nextMilestone.toLocaleString('ru-RU')} очков` : 'Порог — каждые 1 000 личных очков'}</p>
           </div>
         </section>
 
@@ -430,58 +430,58 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
           <div className="flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-sky-100/20 bg-sky-100/[0.07] text-sky-100"><Clock3 className="h-4 w-4" /></span>
             <div className="min-w-0 flex-1">
-              <h3 className="text-[11px] font-bold text-sky-50">Личное окно отчётов</h3>
-              <p className="text-[8px] text-slate-400">Периодичность — каждые 12 часов</p>
+              <h3 className="text-sm font-bold text-sky-50">Личное окно отчётов</h3>
+              <p className="text-xs text-slate-400">Периодичность — каждые 12 часов</p>
             </div>
-            <span className={`rounded-full border px-2 py-1 text-[8px] font-semibold ${reportWindowLeft === null ? 'border-slate-400/20 bg-slate-400/5 text-slate-400' : reportWindowLeft > 0 ? 'border-cyan-100/20 bg-cyan-100/[0.07] text-cyan-100' : 'border-amber-100/20 bg-amber-100/[0.06] text-amber-100'}`}>
+            <span className={`rounded-full border px-2 py-1 text-xs font-semibold ${reportWindowLeft === null ? 'border-slate-400/20 bg-slate-400/5 text-slate-400' : reportWindowLeft > 0 ? 'border-cyan-100/20 bg-cyan-100/[0.07] text-cyan-100' : 'border-amber-100/20 bg-amber-100/[0.06] text-amber-100'}`}>
               {reportWindowLeft === null ? 'Не начато' : reportWindowLeft > 0 ? 'В рамках окна' : 'Время вышло / Опоздание'}
             </span>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-2.5">
-            <div><p className="text-[8px] text-slate-500">Последний отчёт</p><p className="mt-0.5 text-[9px] font-medium text-slate-200">{formatDateTime(lastReportAt)}</p></div>
-            <div className="text-right"><p className="text-[8px] text-slate-500">Следующая сдача до</p><p className="mt-0.5 text-[9px] font-medium text-slate-200">{deadlineLabel}</p></div>
+            <div><p className="text-xs text-slate-500">Последний отчёт</p><p className="mt-0.5 text-xs font-medium text-slate-200">{formatDateTime(lastReportAt)}</p></div>
+            <div className="text-right"><p className="text-xs text-slate-500">Следующая сдача до</p><p className="mt-0.5 text-xs font-medium text-slate-200">{deadlineLabel}</p></div>
           </div>
-          {reportWindowLeft !== null && <p className={`mt-2 text-right text-[9px] tabular-nums ${reportWindowLeft > 0 ? 'text-sky-100/80' : 'text-amber-100/80'}`}>{reportWindowLeft > 0 ? 'До дедлайна' : 'Просрочка'}: {formatCountdown(Math.abs(reportWindowLeft))}</p>}
-          <div className="mt-2 flex justify-between border-t border-white/10 pt-2 text-[8px] text-slate-400"><span>Серия в срок: <b className="text-sky-100">{ledger.onTimeStreak}</b></span><span>Накоплено очков: <b className="text-sky-100">{ledger.accumulatedPoints.toLocaleString('ru-RU')}</b></span></div>
+          {reportWindowLeft !== null && <p className={`mt-2 text-right text-xs tabular-nums ${reportWindowLeft > 0 ? 'text-sky-100/80' : 'text-amber-100/80'}`}>{reportWindowLeft > 0 ? 'До дедлайна' : 'Просрочка'}: {formatCountdown(Math.abs(reportWindowLeft))}</p>}
+          <div className="mt-2 flex justify-between border-t border-white/10 pt-2 text-xs text-slate-400"><span>Серия в срок: <b className="text-sky-100">{ledger.onTimeStreak}</b></span><span>Накоплено очков: <b className="text-sky-100">{ledger.accumulatedPoints.toLocaleString('ru-RU')}</b></span></div>
         </section>
 
         {isJoined && myScheme ? (
           <section className="mb-3 flex items-center gap-3 rounded-2xl border border-cyan-100/25 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 px-3 py-2.5 shadow-[0_0_16px_rgba(125,211,252,0.08)]">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-100/15 bg-sky-100/[0.06] text-cyan-100"><Snowflake className="h-4 w-4" /></span>
-            <div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-sky-50">{myScheme.name}</p><p className="text-[9px] text-slate-400">{Math.round(myDone).toLocaleString('ru-RU')} / {Math.round(myTotal).toLocaleString('ru-RU')} экв. крестиков · {myScheme.colors.length} цветов</p><p className="mt-1 text-[8px] font-semibold text-cyan-100">Вы участвуете</p></div>
-            <button type="button" onClick={() => onOpenTracker(myScheme.id)} className="rounded-full border border-sky-100/20 bg-sky-100/[0.06] px-3 py-1.5 text-[9px] font-semibold text-sky-100">Вышивать</button>
+            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-sky-50">{myScheme.name}</p><p className="text-xs text-slate-400">{Math.round(myDone).toLocaleString('ru-RU')} / {Math.round(myTotal).toLocaleString('ru-RU')} экв. крестиков · {myScheme.colors.length} цветов</p><p className="mt-1 text-xs font-semibold text-cyan-100">Вы участвуете</p></div>
+            <button type="button" onClick={() => onOpenTracker(myScheme.id)} className="rounded-full border border-sky-100/20 bg-sky-100/[0.06] px-3 py-1.5 text-xs font-semibold text-sky-100">Вышивать</button>
           </section>
         ) : (
           <section className="mb-3 rounded-2xl border border-sky-200/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 p-3.5 backdrop-blur-md">
-            <div className="mb-2 flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-sky-200" /><p className="text-[10px] font-semibold text-sky-50">{isJoined ? 'Выберите схему участия' : 'Вступление в турнир'}</p></div>
+            <div className="mb-2 flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-sky-200" /><p className="text-[13px] font-semibold text-sky-50">{isJoined ? 'Выберите схему участия' : 'Вступление в турнир'}</p></div>
             {schemes.length ? (
               <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
                 {schemes.map((scheme) => {
                   const selected = joinSchemeId === scheme.id;
-                  return <button key={scheme.id} type="button" aria-pressed={selected} onClick={() => setJoinSchemeId(scheme.id)} className={`shrink-0 rounded-full border px-3 py-2 text-[9px] transition ${selected ? 'border-sky-200/55 bg-sky-100/15 text-sky-50 shadow-[0_0_12px_rgba(125,211,252,0.16)]' : 'border-sky-100/15 bg-sky-100/[0.04] text-slate-300'}`}>{scheme.name}</button>;
+                  return <button key={scheme.id} type="button" aria-pressed={selected} onClick={() => setJoinSchemeId(scheme.id)} className={`shrink-0 rounded-full border px-3 py-2 text-xs transition ${selected ? 'border-sky-200/55 bg-sky-100/15 text-sky-50 shadow-[0_0_12px_rgba(125,211,252,0.16)]' : 'border-sky-100/15 bg-sky-100/[0.04] text-slate-300'}`}>{scheme.name}</button>;
                 })}
               </div>
-            ) : <p className="mb-3 text-[9px] text-slate-400">Сначала добавьте схему во вкладке «Схемы».</p>}
-            <button type="button" disabled={!joinSchemeId || !schemes.some((scheme) => scheme.id === joinSchemeId) || isFull || tournamentEvent.status === 'draft'} onClick={confirmTournamentJoin} className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-sky-300/40 bg-gradient-to-b from-sky-100/20 to-sky-300/10 px-4 text-[11px] font-bold text-sky-50 shadow-[0_0_18px_rgba(125,211,252,0.15),inset_0_1px_0_rgba(255,255,255,0.14)] transition hover:border-sky-200/65 hover:bg-sky-100/15 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40">{tournamentEvent.status === 'draft' ? 'Черновик' : isFull ? 'Мест нет' : 'Участвовать в турнире'}</button>
+            ) : <p className="mb-3 text-xs text-slate-400">Сначала добавьте схему во вкладке «Схемы».</p>}
+            <button type="button" disabled={!joinSchemeId || !schemes.some((scheme) => scheme.id === joinSchemeId) || isFull || tournamentEvent.status === 'draft'} onClick={confirmTournamentJoin} className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-sky-300/40 bg-gradient-to-b from-sky-100/20 to-sky-300/10 px-4 text-sm font-bold text-sky-50 shadow-[0_0_18px_rgba(125,211,252,0.15),inset_0_1px_0_rgba(255,255,255,0.14)] transition hover:border-sky-200/65 hover:bg-sky-100/15 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40">{tournamentEvent.status === 'draft' ? 'Черновик' : isFull ? 'Мест нет' : 'Участвовать в турнире'}</button>
           </section>
         )}
 
-        {attemptNotice && <p role="status" className="mb-2 rounded-xl border border-sky-100/15 bg-sky-100/[0.05] px-3 py-2 text-[9px] leading-relaxed text-sky-100/85">{attemptNotice}</p>}
+        {attemptNotice && <p role="status" className="mb-2 rounded-xl border border-sky-100/15 bg-sky-100/[0.05] px-3 py-2 text-xs leading-relaxed text-sky-100/85">{attemptNotice}</p>}
         <button type="button" disabled={!myScheme} onClick={startReportAttempt} className="relative mb-4 flex h-[50px] w-full items-center justify-center gap-2 overflow-hidden rounded-full border border-[#dcf8ff]/75 bg-gradient-to-b from-[#c4f4ff] via-[#85dcf7] to-[#5cbce3] text-[13px] font-extrabold tracking-[0.08em] text-[#0c2740] shadow-[0_0_22px_rgba(125,211,252,0.36),inset_0_2px_4px_rgba(255,255,255,0.85)] transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40">
           <Snowflake className="absolute left-4 h-4 w-4 text-white/75" /><FileCheck2 className="h-4 w-4" /> {attempt && attemptSecondsLeft > 0 ? `ПРОДОЛЖИТЬ · ${formatCountdown(attemptSecondsLeft * 1000)}` : 'ОТЧЁТ'} <Snowflake className="absolute right-4 h-4 w-4 text-white/75" />
         </button>
 
         <section className="mb-4">
           <div className="mb-2 flex items-end justify-between">
-            <div><h3 className="font-hero text-[21px] font-semibold text-sky-50">Турнирная таблица</h3><p className="text-[8px] text-slate-500">Общие позиции появятся после подключения турнирного сервера</p></div>
-            <span className="text-[8px] text-slate-500">{totalParticipants} участник</span>
+            <div><h3 className="font-hero text-[21px] font-semibold text-sky-50">Турнирная таблица</h3><p className="text-xs text-slate-500">Общие позиции появятся после подключения турнирного сервера</p></div>
+            <span className="text-xs text-slate-500">{totalParticipants} участник</span>
           </div>
           {myScheme ? (
             <article className="rounded-2xl border border-cyan-100/35 bg-gradient-to-r from-sky-100/[0.1] to-[#101b29]/95 p-3 shadow-[0_0_18px_rgba(125,211,252,0.1)]">
               <div className="flex items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-100/30 bg-cyan-100/10 text-cyan-50"><Crown className="h-4 w-4" /></span>
-                <div className="min-w-0 flex-1"><p className="truncate text-[11px] font-bold text-sky-50">{userName} <span className="font-normal text-slate-400">· вы</span></p><p className="truncate text-[9px] text-slate-400">{myScheme.name} · личный результат</p></div>
-                <div className="text-right"><p className="font-hero text-[19px] font-semibold leading-none text-sky-50">{points.toLocaleString('ru-RU')}</p><p className="mt-1 text-[8px] text-slate-400">очков · место —</p></div>
+                <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold text-sky-50">{userName} <span className="font-normal text-slate-400">· вы</span></p><p className="truncate text-xs text-slate-400">{myScheme.name} · личный результат</p></div>
+                <div className="text-right"><p className="font-hero text-[19px] font-semibold leading-none text-sky-50">{points.toLocaleString('ru-RU')}</p><p className="mt-1 text-xs text-slate-400">очков · место —</p></div>
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-950/60"><div className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-100" style={{ width: `${myTotal ? Math.min(100, myDone / myTotal * 100) : 0}%` }} /></div>
             </article>
@@ -489,26 +489,26 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
         </section>
 
         <section className="mb-4">
-          <div className="mb-2 flex items-end justify-between"><div><h3 className="font-hero text-[21px] font-semibold text-sky-50">Фотоотчёты</h3><p className="text-[8px] text-slate-500">Лента отчётов без чата и переписки</p></div><span className="text-[8px] text-slate-500">{reports.length}</span></div>
+          <div className="mb-2 flex items-end justify-between"><div><h3 className="font-hero text-[21px] font-semibold text-sky-50">Фотоотчёты</h3><p className="text-xs text-slate-500">Лента отчётов без чата и переписки</p></div><span className="text-xs text-slate-500">{reports.length}</span></div>
           {reports.length ? <div className="space-y-2.5">{reports.map((report) => <ReportCard key={report.id} report={report} onReact={toggleReaction} />)}</div> : <EmptyCard icon={<Camera className="h-4 w-4" />} title="Фотоотчётов пока нет" text="Сдайте первый отчёт — он появится в ленте на этом устройстве." />}
         </section>
 
-        <p className="pb-2 text-center text-[8px] leading-relaxed text-slate-600">Локальный режим: отчёты и реакции сохраняются только на этом устройстве, глобальная таблица ещё не подключена.</p>
+        <p className="pb-2 text-center text-xs leading-relaxed text-slate-600">Локальный режим: отчёты и реакции сохраняются только на этом устройстве, глобальная таблица ещё не подключена.</p>
       </main>
 
       {reportOpen && attempt && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/75 px-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur-sm" role="presentation" onClick={() => setReportOpen(false)}>
           <section role="dialog" aria-modal="true" aria-labelledby="report-dialog-title" className="max-h-[92dvh] w-full max-w-[430px] overflow-y-auto rounded-[26px] border border-sky-100/25 bg-gradient-to-b from-[#1a2b40] to-[#101b29] p-4 shadow-[0_18px_50px_rgba(0,0,0,0.55)]" onClick={(event) => event.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
-              <div><p className="text-[8px] font-bold uppercase tracking-[0.15em] text-sky-200/65">ПОПЫТКА ОТЧЁТА</p><h2 id="report-dialog-title" className="font-hero text-[23px] font-semibold text-sky-50">Фотофиксация вышивки</h2></div>
+              <div><p className="text-xs font-bold uppercase tracking-[0.15em] text-sky-200/65">ПОПЫТКА ОТЧЁТА</p><h2 id="report-dialog-title" className="font-hero text-[23px] font-semibold text-sky-50">Фотофиксация вышивки</h2></div>
               <button type="button" onClick={() => setReportOpen(false)} aria-label="Закрыть" className="flex h-9 w-9 items-center justify-center rounded-full border border-sky-100/20 bg-white/5 text-sky-100"><X className="h-4 w-4" /></button>
             </div>
             <div className="mb-3 rounded-2xl border border-cyan-100/30 bg-cyan-100/[0.07] p-3 text-center shadow-[0_0_20px_rgba(125,211,252,0.1)]">
-              <p className="text-[8px] font-semibold uppercase tracking-[0.16em] text-sky-100/70">Ваш одноразовый код</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-100/70">Ваш одноразовый код</p>
               <p className="my-1 font-mono text-[30px] font-bold tracking-[0.28em] text-white">{attempt.code}</p>
-              <p className="text-[9px] text-slate-300">Осталось <b className="tabular-nums text-cyan-100">{formatCountdown(attemptSecondsLeft * 1000)}</b> · до {formatDateTime(attempt.expiresAt)}</p>
+              <p className="text-xs text-slate-300">Осталось <b className="tabular-nums text-cyan-100">{formatCountdown(attemptSecondsLeft * 1000)}</b> · до {formatDateTime(attempt.expiresAt)}</p>
             </div>
-            <p className="mb-3 rounded-xl border border-sky-100/10 bg-slate-950/20 px-3 py-2.5 text-[9px] leading-relaxed text-slate-300">Положите рядом с вышивкой листок с написанным <b className="text-sky-100">от руки кодом {attempt.code}</b> и сфотографируйте работу камерой.</p>
+            <p className="mb-3 rounded-xl border border-sky-100/10 bg-slate-950/20 px-3 py-2.5 text-xs leading-relaxed text-slate-300">Положите рядом с вышивкой листок с написанным <b className="text-sky-100">от руки кодом {attempt.code}</b> и сфотографируйте работу камерой.</p>
 
             <div className="relative flex min-h-[190px] items-center justify-center overflow-hidden rounded-2xl border border-sky-100/20 bg-slate-950/50">
               {capturedPhoto && photoPreview ? (
@@ -516,22 +516,22 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
               ) : (
                 <>
                   <video ref={videoRef} autoPlay playsInline muted className={`max-h-[42vh] min-h-[190px] w-full object-contain ${cameraReady ? '' : 'hidden'}`} onCanPlay={() => setCameraReady(true)} />
-                  {!cameraReady && !cameraError && <div className="px-5 text-center text-[10px] text-slate-400"><Camera className="mx-auto mb-2 h-7 w-7 text-sky-200/70" />Подключаем основную камеру…</div>}
+                  {!cameraReady && !cameraError && <div className="px-5 text-center text-[13px] text-slate-400"><Camera className="mx-auto mb-2 h-7 w-7 text-sky-200/70" />Подключаем основную камеру…</div>}
                 </>
               )}
             </div>
-            {cameraError && !capturedPhoto && <div role="alert" className="mt-2 rounded-xl border border-amber-100/20 bg-amber-100/[0.06] p-3 text-[9px] leading-relaxed text-amber-50/90">{cameraError}<button type="button" onClick={() => void retryCameraFromGesture()} className="mt-2 block font-bold text-sky-100 underline underline-offset-2">Повторить доступ к камере</button></div>}
-            {formError && <p role="alert" className="mt-2 text-[9px] text-rose-200">{formError}</p>}
+            {cameraError && !capturedPhoto && <div role="alert" className="mt-2 rounded-xl border border-amber-100/20 bg-amber-100/[0.06] p-3 text-xs leading-relaxed text-amber-50/90">{cameraError}<button type="button" onClick={() => void retryCameraFromGesture()} className="mt-2 block font-bold text-sky-100 underline underline-offset-2">Повторить доступ к камере</button></div>}
+            {formError && <p role="alert" className="mt-2 text-xs text-rose-200">{formError}</p>}
 
             {!capturedPhoto ? (
-              <button type="button" disabled={!cameraReady || attemptSecondsLeft <= 0} onClick={capturePhoto} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full border border-sky-100/35 bg-sky-100/[0.08] text-[11px] font-bold text-sky-50 disabled:opacity-40"><Camera className="h-4 w-4" />Сделать фото</button>
+              <button type="button" disabled={!cameraReady || attemptSecondsLeft <= 0} onClick={capturePhoto} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full border border-sky-100/35 bg-sky-100/[0.08] text-sm font-bold text-sky-50 disabled:opacity-40"><Camera className="h-4 w-4" />Сделать фото</button>
             ) : (
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <button type="button" disabled={attemptSecondsLeft <= 0} onClick={() => { setCapturedPhoto(null); setFormError(''); }} className="flex h-11 items-center justify-center gap-2 rounded-full border border-sky-100/25 bg-sky-100/[0.06] text-[10px] font-semibold text-sky-100 disabled:opacity-40"><Camera className="h-4 w-4" />Переснять</button>
-                <button type="button" disabled={submitting || attemptSecondsLeft <= 0} onClick={() => void submitReport()} className="flex h-11 items-center justify-center gap-2 rounded-full border border-sky-50/60 bg-gradient-to-b from-sky-100 to-sky-400 text-[10px] font-extrabold text-[#10263b] shadow-[0_0_18px_rgba(125,211,252,0.25)] disabled:opacity-40"><Upload className="h-4 w-4" />{submitting ? 'Отправляем…' : 'Отправить отчёт'}</button>
+                <button type="button" disabled={attemptSecondsLeft <= 0} onClick={() => { setCapturedPhoto(null); setFormError(''); }} className="flex h-11 items-center justify-center gap-2 rounded-full border border-sky-100/25 bg-sky-100/[0.06] text-[13px] font-semibold text-sky-100 disabled:opacity-40"><Camera className="h-4 w-4" />Переснять</button>
+                <button type="button" disabled={submitting || attemptSecondsLeft <= 0} onClick={() => void submitReport()} className="flex h-11 items-center justify-center gap-2 rounded-full border border-sky-50/60 bg-gradient-to-b from-sky-100 to-sky-400 text-[13px] font-extrabold text-[#10263b] shadow-[0_0_18px_rgba(125,211,252,0.25)] disabled:opacity-40"><Upload className="h-4 w-4" />{submitting ? 'Отправляем…' : 'Отправить отчёт'}</button>
               </div>
             )}
-            <p className="mt-2 text-center text-[8px] text-slate-500">Код действителен только для этой попытки и аннулируется через 5 минут.</p>
+            <p className="mt-2 text-center text-xs text-slate-500">Код действителен только для этой попытки и аннулируется через 5 минут.</p>
           </section>
         </div>
       )}
@@ -576,27 +576,27 @@ function fileToDataUrl(file: Blob): Promise<string> {
 }
 
 function ResourcePill({ icon, value }: { icon: React.ReactNode; value: string }) {
-  return <span className="flex items-center justify-between gap-1 rounded-full border border-sky-100/15 bg-slate-950/35 px-2 py-1 text-[8px] text-sky-50/90 shadow-inner backdrop-blur-md"><span className="text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></span>;
+  return <span className="flex items-center justify-between gap-1 rounded-full border border-sky-100/15 bg-slate-950/35 px-2 py-1 text-xs text-sky-50/90 shadow-inner backdrop-blur-md"><span className="text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></span>;
 }
 
 function Stat({ label, value, small }: { label: string; value: string; small?: string }) {
-  return <div className="min-w-0 text-center"><p className="text-[8px] text-slate-400">{label}</p><p className="mt-1 truncate font-hero text-[16px] font-semibold leading-none text-sky-50 tabular-nums">{value}</p>{small && <p className="mt-1 truncate text-[7px] text-slate-500">{small}</p>}</div>;
+  return <div className="min-w-0 text-center"><p className="text-xs text-slate-400">{label}</p><p className="mt-1 truncate font-hero text-[16px] font-semibold leading-none text-sky-50 tabular-nums">{value}</p>{small && <p className="mt-1 truncate text-xs text-slate-500">{small}</p>}</div>;
 }
 
 function EmptyCard({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
-  return <div className="flex items-center gap-3 rounded-2xl border border-dashed border-sky-100/15 bg-slate-900/20 p-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-sky-100/15 bg-sky-100/[0.05] text-sky-200/80">{icon}</span><div><p className="text-[10px] font-semibold text-slate-300">{title}</p><p className="mt-0.5 text-[8px] leading-relaxed text-slate-500">{text}</p></div></div>;
+  return <div className="flex items-center gap-3 rounded-2xl border border-dashed border-sky-100/15 bg-slate-900/20 p-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-sky-100/15 bg-sky-100/[0.05] text-sky-200/80">{icon}</span><div><p className="text-[13px] font-semibold text-slate-300">{title}</p><p className="mt-0.5 text-xs leading-relaxed text-slate-500">{text}</p></div></div>;
 }
 
 function ReportCard({ report, onReact }: { report: TournamentReportRecord; onReact: (id: string, kind: 'stitches' | 'beauty') => void }) {
   return <article className="overflow-hidden rounded-2xl border border-sky-200/15 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 shadow-[0_8px_20px_rgba(0,0,0,0.18)]">
-    <div className="flex items-center gap-2.5 p-3 pb-2"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sky-100/20 bg-sky-100/[0.07] text-sky-100"><Snowflake className="h-4 w-4" /></div><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-bold text-sky-50">{report.author}</p><p className="truncate text-[8px] text-slate-400">{report.schemeName} · {formatDateTime(report.submittedAt)}</p></div><span className={`shrink-0 rounded-full border px-2 py-1 text-[7px] font-semibold ${report.onTime ? 'border-cyan-100/20 bg-cyan-100/[0.07] text-cyan-100' : 'border-amber-100/20 bg-amber-100/[0.06] text-amber-100'}`}>{report.onTime ? 'В срок' : 'Опоздание'}</span></div>
+    <div className="flex items-center gap-2.5 p-3 pb-2"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sky-100/20 bg-sky-100/[0.07] text-sky-100"><Snowflake className="h-4 w-4" /></div><div className="min-w-0 flex-1"><p className="truncate text-[13px] font-bold text-sky-50">{report.author}</p><p className="truncate text-xs text-slate-400">{report.schemeName} · {formatDateTime(report.submittedAt)}</p></div><span className={`shrink-0 rounded-full border px-2 py-1 text-xs font-semibold ${report.onTime ? 'border-cyan-100/20 bg-cyan-100/[0.07] text-cyan-100' : 'border-amber-100/20 bg-amber-100/[0.06] text-amber-100'}`}>{report.onTime ? 'В срок' : 'Опоздание'}</span></div>
     <img src={report.imageDataUrl} alt={`Фотоотчёт ${report.code}`} className="max-h-72 w-full bg-slate-950/40 object-contain" />
-    <div className="flex flex-wrap items-center justify-between gap-2 p-3 pb-2"><span className="flex items-center gap-1 text-[8px] text-slate-300"><Check className="h-3 w-3 text-sky-200/70" /> Код {report.code} · {report.pointsAwarded.toLocaleString('ru-RU')} очк.</span><div className="flex gap-1.5"><ReactionButton active={report.reacted.stitches} count={report.reactions.stitches} label="Лёгких крестиков" onClick={() => onReact(report.id, 'stitches')} /><ReactionButton active={report.reacted.beauty} count={report.reactions.beauty} label="Красота" onClick={() => onReact(report.id, 'beauty')} /></div></div>
-    {!report.onTime && <p className="px-3 pb-2 text-[8px] text-amber-100/80">Мягкий коэффициент {Math.round(report.scoreMultiplier * 100)}% · серия в срок сброшена</p>}
-    <div className="mx-3 mb-3 rounded-xl border border-sky-100/10 bg-slate-950/25 px-2.5 py-2"><p className="text-[7px] font-bold uppercase tracking-wide text-sky-100/60">Комментарий к отчёту</p>{report.comments.map((comment) => <p key={comment.id} className="mt-1 text-[8px] leading-relaxed text-slate-300">{comment.text}</p>)}</div>
+    <div className="flex flex-wrap items-center justify-between gap-2 p-3 pb-2"><span className="flex items-center gap-1 text-xs text-slate-300"><Check className="h-3 w-3 text-sky-200/70" /> Код {report.code} · {report.pointsAwarded.toLocaleString('ru-RU')} очк.</span><div className="flex gap-1.5"><ReactionButton active={report.reacted.stitches} count={report.reactions.stitches} label="Лёгких крестиков" onClick={() => onReact(report.id, 'stitches')} /><ReactionButton active={report.reacted.beauty} count={report.reactions.beauty} label="Красота" onClick={() => onReact(report.id, 'beauty')} /></div></div>
+    {!report.onTime && <p className="px-3 pb-2 text-xs text-amber-100/80">Мягкий коэффициент {Math.round(report.scoreMultiplier * 100)}% · серия в срок сброшена</p>}
+    <div className="mx-3 mb-3 rounded-xl border border-sky-100/10 bg-slate-950/25 px-2.5 py-2"><p className="text-xs font-bold uppercase tracking-wide text-sky-100/60">Комментарий к отчёту</p>{report.comments.map((comment) => <p key={comment.id} className="mt-1 text-xs leading-relaxed text-slate-300">{comment.text}</p>)}</div>
   </article>;
 }
 
 function ReactionButton({ active, count, label, onClick }: { active: boolean; count: number; label: string; onClick: () => void }) {
-  return <button type="button" onClick={onClick} className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[7px] transition ${active ? 'border-cyan-100/35 bg-cyan-100/10 text-cyan-50' : 'border-sky-100/10 bg-slate-950/20 text-slate-400'}`}><Heart className={`h-3 w-3 ${active ? 'fill-cyan-100' : ''}`} />{label}{count > 0 && <span className="tabular-nums">{count}</span>}</button>;
+  return <button type="button" onClick={onClick} className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs transition ${active ? 'border-cyan-100/35 bg-cyan-100/10 text-cyan-50' : 'border-sky-100/10 bg-slate-950/20 text-slate-400'}`}><Heart className={`h-3 w-3 ${active ? 'fill-cyan-100' : ''}`} />{label}{count > 0 && <span className="tabular-nums">{count}</span>}</button>;
 }
