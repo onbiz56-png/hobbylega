@@ -212,7 +212,7 @@ export function ProfileScreen({
               onClick={onOpenDetails}
               className="flex shrink-0 items-center rounded-lg border border-sky-200/20 bg-[#18283b]/80 px-3 py-1.5 text-xs font-medium text-sky-100/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] backdrop-blur-md transition active:scale-95"
             >
-              В профиль →
+              В профиль
             </button>
           </div>
           <p className="mt-1 truncate text-[9px] text-slate-300/75">{user.email} · {cloudMode ? 'облачный аккаунт' : 'локальное сохранение'}</p>
