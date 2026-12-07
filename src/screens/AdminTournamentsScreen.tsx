@@ -129,7 +129,7 @@ export function AdminTournamentsScreen({ schemes, events, setEvents, tournament,
         </header>
 
         <section className="mb-5 rounded-[25px] border border-sky-200/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 p-4 shadow-[0_12px_28px_rgba(0,0,0,0.25),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-md">
-          <div className="mb-4 flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-100/20 bg-sky-100/[0.07] text-cyan-100"><CirclePlus className="h-5 w-5" /></span><div><p className="text-xs font-medium uppercase leading-normal tracking-[0.12em] text-sky-200/70">НОВОЕ СОБЫТИЕ</p><h2 className="font-hero text-[23px] font-semibold leading-none text-sky-50">Создать турнир</h2></div></div>
+          <div className="mb-4 flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-100/20 bg-sky-100/[0.07] text-cyan-100"><CirclePlus className="h-5 w-5" /></span><div><p className="text-[13px] font-medium uppercase leading-normal tracking-[0.12em] text-sky-200/70">НОВОЕ СОБЫТИЕ</p><h2 className="font-hero text-[23px] font-semibold leading-none text-sky-50">Создать турнир</h2></div></div>
 
           <form onSubmit={createEvent} className="space-y-3">
             <Field label="Название турнира"><input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={80} placeholder="Например, Ледяной марафон" className={inputClass} /></Field>
@@ -138,7 +138,7 @@ export function AdminTournamentsScreen({ schemes, events, setEvents, tournament,
               <div className="flex flex-wrap gap-1.5">
                 {FORMATS.map((option) => {
                   const selected = format === option.id;
-                  return <button key={option.id} type="button" aria-pressed={selected} onClick={() => { setFormat(option.id); if (option.id === '48hours') { setDuration(48); setDurationUnit('hours'); } }} className={`rounded-full border px-3 py-2 text-xs leading-normal transition ${selected ? 'border-sky-100/55 bg-sky-100/15 text-sky-50 shadow-[0_0_12px_rgba(125,211,252,0.15)]' : 'border-sky-100/15 bg-slate-950/20 text-slate-300'}`}>{option.label}</button>;
+                  return <button key={option.id} type="button" aria-pressed={selected} onClick={() => { setFormat(option.id); if (option.id === '48hours') { setDuration(48); setDurationUnit('hours'); } }} className={`rounded-full border px-3 py-2 text-[13px] leading-normal transition ${selected ? 'border-sky-100/55 bg-sky-100/15 text-sky-50 shadow-[0_0_12px_rgba(125,211,252,0.15)]' : 'border-sky-100/15 bg-slate-950/20 text-slate-300'}`}>{option.label}</button>;
                 })}
               </div>
             </Field>
@@ -152,7 +152,7 @@ export function AdminTournamentsScreen({ schemes, events, setEvents, tournament,
             <Field label="Призы и награды">
               <div className="space-y-1.5">
                 {prizes.map((prize, index) => <div key={index} className="flex items-center gap-1.5"><Gift className="h-3.5 w-3.5 shrink-0 text-sky-200/70" /><input value={prize} onChange={(event) => setPrizes((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} placeholder="Например, 100 очков Лиги" className={`${inputClass} h-9`} /><button type="button" aria-label="Удалить награду" onClick={() => setPrizes((current) => current.filter((_, itemIndex) => itemIndex !== index))} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sky-100/10 text-slate-500 hover:text-sky-100"><Trash2 className="h-3.5 w-3.5" /></button></div>)}
-                <button type="button" onClick={() => setPrizes((current) => [...current, ''])} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sky-100/20 px-3 py-2 text-xs font-medium leading-normal text-sky-100"><Plus className="h-3 w-3" />Добавить награду</button>
+                <button type="button" onClick={() => setPrizes((current) => [...current, ''])} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sky-100/20 px-3 py-2 text-[13px] font-medium leading-normal text-sky-100"><Plus className="h-3 w-3" />Добавить награду</button>
               </div>
             </Field>
 
@@ -168,20 +168,20 @@ export function AdminTournamentsScreen({ schemes, events, setEvents, tournament,
         </section>
 
         <section>
-          <div className="mb-3 flex items-end justify-between"><div><p className="text-xs font-bold uppercase tracking-[0.14em] text-sky-200/55">УПРАВЛЕНИЕ</p><h2 className="font-hero text-[22px] font-semibold text-sky-50">Созданные турниры</h2></div><span className="text-xs text-slate-500">{customEvents.length}</span></div>
+          <div className="mb-3 flex items-end justify-between"><div><p className="text-[13px] font-bold uppercase tracking-[0.14em] text-sky-200/55">УПРАВЛЕНИЕ</p><h2 className="font-hero text-[22px] font-semibold text-sky-50">Созданные турниры</h2></div><span className="text-[13px] text-slate-500">{customEvents.length}</span></div>
           {customEvents.length ? <div className="space-y-2.5">{customEvents.map((event) => {
             const isParticipant = tournament.joinedTournamentIds?.includes(event.id) || tournament.joinedTournamentId === event.id;
             return <article key={event.id} className="rounded-2xl border border-sky-200/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 p-3 shadow-[0_8px_20px_rgba(0,0,0,0.2)] backdrop-blur-md">
-              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="truncate font-hero text-[19px] font-semibold text-sky-50">{event.title}</h3><p className="mt-0.5 text-xs text-slate-400">{event.formatLabel} · <UsersRound className="inline h-3 w-3" /> {event.participantCount + (isParticipant ? 1 : 0)} участниц · {event.participantLimit == null ? 'без лимита' : `лимит ${event.participantLimit}`}</p></div><span className={`shrink-0 rounded-full border px-2 py-1 text-xs font-semibold ${event.status === 'draft' ? 'border-slate-100/15 bg-slate-100/5 text-slate-400' : 'border-cyan-100/20 bg-cyan-100/[0.07] text-cyan-100'}`}>{event.status === 'draft' ? 'Черновик' : 'Активен'}</span></div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300"><Gift className="mr-1 inline h-3 w-3 text-sky-200" />{event.prizes.join(' · ') || 'Награды не заданы'}</p>
+              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="truncate font-hero text-[19px] font-semibold text-sky-50">{event.title}</h3><p className="mt-0.5 text-[13px] text-slate-400">{event.formatLabel} · <UsersRound className="inline h-3 w-3" /> {event.participantCount + (isParticipant ? 1 : 0)} участниц · {event.participantLimit == null ? 'без лимита' : `лимит ${event.participantLimit}`}</p></div><span className={`shrink-0 rounded-full border px-2 py-1 text-[13px] font-semibold ${event.status === 'draft' ? 'border-slate-100/15 bg-slate-100/5 text-slate-400' : 'border-cyan-100/20 bg-cyan-100/[0.07] text-cyan-100'}`}>{event.status === 'draft' ? 'Черновик' : 'Активен'}</span></div>
+              <p className="mt-2 text-[13px] leading-relaxed text-slate-300"><Gift className="mr-1 inline h-3 w-3 text-sky-200" />{event.prizes.join(' · ') || 'Награды не заданы'}</p>
               <div className="mt-3 flex flex-wrap gap-1.5 border-t border-white/10 pt-2.5">
-                <button type="button" onClick={() => onOpenTournament(event.id)} className="inline-flex h-8 items-center gap-1 rounded-full border border-sky-100/25 bg-sky-100/[0.06] px-3 text-xs font-semibold text-sky-100"><Trophy className="h-3 w-3" />Открыть</button>
-                <button type="button" onClick={() => toggleStatus(event.id)} className="inline-flex h-8 items-center gap-1 rounded-full border border-sky-100/15 bg-slate-950/20 px-3 text-xs text-slate-300"><CalendarClock className="h-3 w-3" />{event.status === 'draft' ? 'Активировать' : 'В черновик'}</button>
-                <button type="button" onClick={() => removeEvent(event.id)} className="ml-auto inline-flex h-8 items-center gap-1 rounded-full border border-sky-100/10 px-3 text-xs text-slate-500 hover:text-rose-200"><Trash2 className="h-3 w-3" />Удалить</button>
+                <button type="button" onClick={() => onOpenTournament(event.id)} className="inline-flex h-8 items-center gap-1 rounded-full border border-sky-100/25 bg-sky-100/[0.06] px-3 text-[13px] font-semibold text-sky-100"><Trophy className="h-3 w-3" />Открыть</button>
+                <button type="button" onClick={() => toggleStatus(event.id)} className="inline-flex h-8 items-center gap-1 rounded-full border border-sky-100/15 bg-slate-950/20 px-3 text-[13px] text-slate-300"><CalendarClock className="h-3 w-3" />{event.status === 'draft' ? 'Активировать' : 'В черновик'}</button>
+                <button type="button" onClick={() => removeEvent(event.id)} className="ml-auto inline-flex h-8 items-center gap-1 rounded-full border border-sky-100/10 px-3 text-[13px] text-slate-500 hover:text-rose-200"><Trash2 className="h-3 w-3" />Удалить</button>
               </div>
             </article>;
-          })}</div> : <div className="rounded-2xl border border-dashed border-sky-100/15 bg-slate-900/20 p-4 text-center text-xs text-slate-500">Созданные турниры появятся здесь.</div>}
-          <p className="mt-3 text-center text-xs text-slate-600">Встроенные турниры каталога: {ACTIVE_TOURNAMENTS.length}. Черновики видны только в этой админке.</p>
+          })}</div> : <div className="rounded-2xl border border-dashed border-sky-100/15 bg-slate-900/20 p-4 text-center text-[13px] text-slate-500">Созданные турниры появятся здесь.</div>}
+          <p className="mt-3 text-center text-[13px] text-slate-600">Встроенные турниры каталога: {ACTIVE_TOURNAMENTS.length}. Черновики видны только в этой админке.</p>
         </section>
       </main>
     </div>
@@ -191,9 +191,9 @@ export function AdminTournamentsScreen({ schemes, events, setEvents, tournament,
 const inputClass = 'h-11 w-full rounded-xl border border-sky-100/15 bg-slate-950/35 px-3 text-sm leading-normal text-slate-100 outline-none placeholder:text-slate-400 focus:border-sky-200/45 disabled:cursor-not-allowed';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="block min-w-0"><span className="mb-1 block text-xs font-medium leading-normal text-slate-300">{label}</span>{children}</label>;
+  return <label className="block min-w-0"><span className="mb-1 block text-[13px] font-medium leading-normal text-slate-300">{label}</span>{children}</label>;
 }
 
 function ResourcePill({ icon, value }: { icon: React.ReactNode; value: string }) {
-  return <span className="flex items-center justify-between gap-1 rounded-full border border-sky-100/15 bg-slate-950/35 px-2 py-1 text-xs text-sky-50/90 shadow-inner backdrop-blur-md"><span className="text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></span>;
+  return <span className="flex items-center justify-between gap-1 rounded-full border border-sky-100/15 bg-slate-950/35 px-2 py-1 text-[13px] text-sky-50/90 shadow-inner backdrop-blur-md"><span className="text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></span>;
 }

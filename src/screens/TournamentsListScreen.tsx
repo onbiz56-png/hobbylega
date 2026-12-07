@@ -84,11 +84,11 @@ export function TournamentsListScreen({ schemes, tournament, tournaments, onOpen
           </div>
           <div className="mt-3 flex justify-end">
             {CHAT_URL ? (
-              <a href={CHAT_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sky-100/25 bg-sky-100/[0.07] px-3 text-xs font-medium text-sky-100 transition hover:bg-sky-100/15">
+              <a href={CHAT_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sky-100/25 bg-sky-100/[0.07] px-3 text-[13px] font-medium text-sky-100 transition hover:bg-sky-100/15">
                 <MessageCircle className="h-4 w-4" />Чат в ТГ<ArrowUpRight className="h-3.5 w-3.5" />
               </a>
             ) : (
-              <span title="Добавьте VITE_TOURNAMENT_CHAT_URL, чтобы подключить чат" className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sky-100/15 bg-sky-100/[0.035] px-3 text-xs font-medium text-slate-400">
+              <span title="Добавьте VITE_TOURNAMENT_CHAT_URL, чтобы подключить чат" className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sky-100/15 bg-sky-100/[0.035] px-3 text-[13px] font-medium text-slate-400">
                 <MessageCircle className="h-4 w-4" />Чат в ТГ<ArrowUpRight className="h-3.5 w-3.5 opacity-60" />
               </span>
             )}
@@ -99,7 +99,7 @@ export function TournamentsListScreen({ schemes, tournament, tournaments, onOpen
           {FILTERS.map((option) => {
             const active = filter === option.id;
             return (
-              <button key={option.id} type="button" role="tab" aria-selected={active} onClick={() => setFilter(option.id)} className={`min-h-10 shrink-0 rounded-full border px-3.5 text-xs font-medium leading-normal transition ${active ? 'border-sky-100/55 bg-sky-100/15 text-sky-50 shadow-[0_0_15px_rgba(125,211,252,0.2),inset_0_1px_0_rgba(255,255,255,0.12)]' : 'border-sky-200/15 bg-[#152234]/80 text-slate-300 hover:border-sky-100/30 hover:text-sky-100'}`}>
+              <button key={option.id} type="button" role="tab" aria-selected={active} onClick={() => setFilter(option.id)} className={`min-h-10 shrink-0 rounded-full border px-3.5 text-[13px] font-medium leading-normal transition ${active ? 'border-sky-100/55 bg-sky-100/15 text-sky-50 shadow-[0_0_15px_rgba(125,211,252,0.2),inset_0_1px_0_rgba(255,255,255,0.12)]' : 'border-sky-200/15 bg-[#152234]/80 text-slate-300 hover:border-sky-100/30 hover:text-sky-100'}`}>
                 {option.label}
               </button>
             );
@@ -108,12 +108,12 @@ export function TournamentsListScreen({ schemes, tournament, tournaments, onOpen
 
         <section className="mb-4 flex flex-wrap items-end justify-between gap-2.5">
           <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase leading-normal tracking-[0.12em] text-sky-200/70">ЛИГА · ОТКРЫТЫЙ НАБОР</p>
+            <p className="text-[13px] font-medium uppercase leading-normal tracking-[0.12em] text-sky-200/70">ЛИГА · ОТКРЫТЫЙ НАБОР</p>
             <h2 className="font-hero text-[23px] font-semibold leading-snug text-sky-50">Активные турниры</h2>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <span className="rounded-full border border-sky-100/15 bg-sky-100/[0.04] px-2.5 py-1.5 text-xs font-medium leading-normal text-slate-300">{events.length}</span>
-            <button type="button" onClick={onOpenAdmin} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sky-200/25 bg-sky-100/[0.06] px-3 text-xs font-medium leading-normal text-sky-100 transition hover:border-sky-100/45 hover:bg-sky-100/10"><Plus className="h-4 w-4" />Создать турнир</button>
+            <span className="rounded-full border border-sky-100/15 bg-sky-100/[0.04] px-2.5 py-1.5 text-[13px] font-medium leading-normal text-slate-300">{events.length}</span>
+            <button type="button" onClick={onOpenAdmin} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sky-200/25 bg-sky-100/[0.06] px-3 text-[13px] font-medium leading-normal text-sky-100 transition hover:border-sky-100/45 hover:bg-sky-100/10"><Plus className="h-4 w-4" />Создать турнир</button>
           </div>
         </section>
 
@@ -130,37 +130,37 @@ export function TournamentsListScreen({ schemes, tournament, tournaments, onOpen
                     <span className="min-w-0 flex-1">
                       <span className="block whitespace-normal break-words font-hero text-[20px] font-semibold leading-snug text-sky-50 [hyphens:none]">{event.title}</span>
                       <span className="mt-1.5 flex flex-wrap items-center gap-2">
-                        <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-cyan-100/20 bg-cyan-100/[0.06] px-2.5 text-xs font-medium leading-normal text-cyan-100"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-200 shadow-[0_0_6px_rgba(165,243,252,0.9)]" />{event.status === 'soon' ? 'Скоро' : 'Идёт'} · {countdown(event.endsAt, now)}</span>
-                        <span className="text-xs font-normal leading-normal text-slate-400">{event.subtitle}</span>
+                        <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-cyan-100/20 bg-cyan-100/[0.06] px-2.5 text-[13px] font-medium leading-normal text-cyan-100"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-200 shadow-[0_0_6px_rgba(165,243,252,0.9)]" />{event.status === 'soon' ? 'Скоро' : 'Идёт'} · {countdown(event.endsAt, now)}</span>
+                        <span className="text-[13px] font-normal leading-normal text-slate-400">{event.subtitle}</span>
                       </span>
                     </span>
                     <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-sky-100/65" />
                   </div>
 
-                  <span className="mt-4 grid grid-cols-[104px_minmax(0,1fr)] gap-x-3 gap-y-3 border-t border-white/10 pt-4 text-[18px] leading-snug">
+                  <span className="mt-4 grid grid-cols-[104px_minmax(0,1fr)] gap-x-3 gap-y-3 border-t border-white/10 pt-4 text-[14px] leading-snug">
                     <span className="font-normal text-slate-400">Формат</span>
                     <span className="min-w-0 whitespace-normal font-medium text-slate-100 [hyphens:none]">{event.formatLabel} · отчёты раз в {event.reportIntervalHours} ч</span>
                     <span className="font-normal text-slate-400">Участников</span>
                     <span className="flex min-w-0 items-start gap-2 font-medium text-slate-100"><UsersRound className="mt-1 h-5 w-5 shrink-0 text-sky-200/85" /><span>{participantCount} участниц{event.participantLimit != null ? ` · лимит ${event.participantLimit}` : ''}</span></span>
                   </span>
 
-                  <span className="mt-4 grid grid-cols-[104px_minmax(0,1fr)] gap-x-3 rounded-2xl border border-sky-100/10 bg-slate-950/20 p-4 text-[18px] leading-snug">
+                  <span className="mt-4 grid grid-cols-[104px_minmax(0,1fr)] gap-x-3 rounded-2xl border border-sky-100/10 bg-slate-950/20 p-4 text-[14px] leading-snug">
                     <span className="flex items-start gap-2 font-normal text-slate-400"><Gift className="mt-1 h-5 w-5 shrink-0 text-cyan-100" />Призы</span>
                     <span className="min-w-0 whitespace-normal font-medium text-slate-100 [hyphens:none]">
                       <span className="block">{event.prizes.length ? event.prizes.join(' · ') : 'Награды скоро объявят'}</span>
-                      {event.rewardNote && <span className="mt-2 block text-base font-normal leading-snug text-slate-400">{event.rewardNote}</span>}
+                      {event.rewardNote && <span className="mt-2 block text-[14px] font-normal leading-snug text-slate-400">{event.rewardNote}</span>}
                     </span>
                   </span>
                 </button>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sky-100/10 px-4 py-3">
-                  <span className="flex items-center gap-1.5 text-xs font-normal leading-normal text-slate-400"><Clock3 className="h-4 w-4 shrink-0 text-sky-200/75" />До финиша {countdown(event.endsAt, now)}</span>
+                  <span className="flex items-center gap-1.5 text-[13px] font-normal leading-normal text-slate-400"><Clock3 className="h-4 w-4 shrink-0 text-sky-200/75" />До финиша {countdown(event.endsAt, now)}</span>
                   {participating ? (
-                    <span className="inline-flex min-h-9 items-center rounded-full border border-cyan-100/25 bg-cyan-100/[0.08] px-3 text-xs font-medium leading-normal text-cyan-100">Вы участвуете</span>
+                    <span className="inline-flex min-h-9 items-center rounded-full border border-cyan-100/25 bg-cyan-100/[0.08] px-3 text-[13px] font-medium leading-normal text-cyan-100">Вы участвуете</span>
                   ) : full ? (
-                    <span className="inline-flex min-h-9 items-center rounded-full border border-slate-100/15 bg-slate-100/[0.04] px-3 text-xs font-medium leading-normal text-slate-400">Мест нет</span>
+                    <span className="inline-flex min-h-9 items-center rounded-full border border-slate-100/15 bg-slate-100/[0.04] px-3 text-[13px] font-medium leading-normal text-slate-400">Мест нет</span>
                   ) : (
-                    <button type="button" onClick={() => open(event)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sky-100/35 bg-gradient-to-b from-sky-100/20 to-sky-400/10 px-3 text-xs font-medium leading-normal text-sky-50 shadow-[0_0_12px_rgba(125,211,252,0.12)]">Участвовать<ArrowRight className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => open(event)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sky-100/35 bg-gradient-to-b from-sky-100/20 to-sky-400/10 px-3 text-[13px] font-medium leading-normal text-sky-50 shadow-[0_0_12px_rgba(125,211,252,0.12)]">Участвовать<ArrowRight className="h-4 w-4" /></button>
                   )}
                 </div>
               </article>
@@ -169,12 +169,12 @@ export function TournamentsListScreen({ schemes, tournament, tournaments, onOpen
           {!events.length && <div className="rounded-2xl border border-dashed border-sky-100/20 bg-[#152234]/55 px-4 py-6 text-center text-sm font-normal leading-normal text-slate-400">В этом формате пока нет активных турниров.</div>}
         </div>
 
-        <p className="mt-5 text-center text-xs font-normal leading-normal text-slate-500">Каталог турниров — демо-данные. Счётчики ресурсов рассчитаны по вашим схемам.</p>
+        <p className="mt-5 text-center text-[13px] font-normal leading-normal text-slate-500">Каталог турниров — демо-данные. Счётчики ресурсов рассчитаны по вашим схемам.</p>
       </main>
     </div>
   );
 }
 
 function ResourcePill({ icon, value }: { icon: React.ReactNode; value: string }) {
-  return <span className="flex min-h-7 items-center justify-between gap-1.5 rounded-full border border-sky-100/15 bg-slate-950/35 px-2.5 py-1 text-[11px] font-medium leading-normal text-sky-50/90 shadow-inner backdrop-blur-md"><span className="shrink-0 text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></span>;
+  return <span className="flex min-h-7 items-center justify-between gap-1.5 rounded-full border border-sky-100/15 bg-slate-950/35 px-2.5 py-1 text-[13px] font-medium leading-normal text-sky-50/90 shadow-inner backdrop-blur-md"><span className="shrink-0 text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></span>;
 }
