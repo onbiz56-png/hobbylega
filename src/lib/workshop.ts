@@ -26,12 +26,12 @@ export const WORKSHOP_ITEMS: readonly WorkshopItem[] = [
   },
   {
     id: 'thread', icon: '/workshop/level-1/thread-spool.webp', title: 'Нить', subtitle: 'мулине', shortLabel: 'Нить',
-    unlockCondition: '100 крестиков в трекере или первый сданный отчёт',
+    unlockCondition: 'Вышейте 100 крестиков в трекере',
     bonusDescription: 'Дополнительные попытки в активностях Лиг',
     bonusAtLevel: (level) => `+${level} попытк${level === 1 ? 'а' : 'и'}`,
   },
   {
-    id: 'needle-case', icon: '/workshop/needle-case.svg', title: 'Ёмкость', subtitle: 'для игл', shortLabel: 'Ёмкость',
+    id: 'needle-case', icon: '/workshop/needle-case.svg', title: 'Игольница', subtitle: 'для игл', shortLabel: 'Игольница',
     unlockCondition: 'Завершите хотя бы один турнир',
     bonusDescription: 'Стежки в общий командный зачёт Лиги',
     bonusAtLevel: (level) => `+${level * 100} командных стежков`,

@@ -104,7 +104,7 @@ export default function App() {
       }
     } else {
       setCloudReady(false);
-      setAccountStatus('Локальный аккаунт: прогресс доступен на этом устройстве. Для входа с других устройств подключите Supabase.');
+      setAccountStatus('Локальный аккаунт · сохранение только на этом устройстве.');
     }
     setSession(nextSession);
   }, []);

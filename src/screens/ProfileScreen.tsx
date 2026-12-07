@@ -85,7 +85,7 @@ export function ProfileScreen({
       : selectedWorkshopItem.id === 'needle'
         ? `${schemes.length}/1 схем загружено`
         : selectedWorkshopItem.id === 'thread'
-          ? workshopProgress.hasSubmittedReport ? 'Первый отчёт сдан' : `${Math.min(100, crossCount)}/100 крестиков или первый отчёт`
+          ? `${Math.min(100, crossCount)}/100 крестиков`
           : selectedWorkshopItem.id === 'needle-case'
             ? `${completedTournaments}/1 турниров завершено`
             : 'Доступны на старте';
@@ -216,8 +216,8 @@ export function ProfileScreen({
               В профиль
             </button>
           </div>
-          <p className="mt-1 truncate text-[9px] text-slate-300/75">{user.email} · {cloudMode ? 'облачный аккаунт' : 'локальное сохранение'}</p>
-          <p className="mt-1 text-[9px] leading-relaxed text-cyan-100/70">{accountStatus}</p>
+          <p className="mt-1 truncate text-[9px] text-slate-300/75">{cloudMode ? 'Облачный аккаунт · синхронизация включена' : 'Локальное сохранение на этом устройстве'}</p>
+          {cloudMode && accountStatus && !accountStatus.includes('обновлена') && <p className="mt-1 text-[9px] leading-relaxed text-cyan-100/70">{accountStatus}</p>}
           <div className="mt-2 flex flex-col items-start gap-1.5">
             <span className="min-w-0 truncate text-[10px] font-semibold text-cyan-100/85">{activeHeroName} · {activeHeroRank}</span>
             <div className="flex w-full items-center gap-1.5">
@@ -238,39 +238,22 @@ export function ProfileScreen({
           <div className="grid grid-cols-4 gap-2.5">
             {workshopItems.map((item) => {
               const unlocked = Boolean(workshopProgress.unlocked?.[item.id]);
-              const active = unlocked && Boolean(workshopProgress.active?.[item.id]);
-              const threadProgress = Math.min(100, crossCount);
               const itemLevel = workshopProgress.levels?.[item.id] ?? 1;
-              const status = unlocked
-                ? `Получено · бонус ${active ? 'включён' : 'выключен'}`
-                : item.id === 'needle'
-                  ? `${schemes.length}/1 схем загружено`
-                  : item.id === 'thread' && !workshopProgress.hasSubmittedReport
-                    ? `${threadProgress}/100 крестиков · или первый отчёт`
-                    : item.id === 'thread'
-                      ? 'Первый отчёт сдан'
-                      : item.id === 'needle-case'
-                        ? `${completedTournaments}/1 турниров завершено`
-                        : 'Доступны на старте';
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setSelectedWorkshopId(item.id)}
                   aria-label={`Подробности: ${item.title}`}
-                  className={`flex min-h-[164px] flex-col items-center justify-between rounded-xl border px-1.5 py-2 text-center shadow-[inset_0_2px_10px_rgba(186,230,253,0.12),0_4px_10px_rgba(0,0,0,0.3)] transition ${unlocked ? 'border-cyan-100/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 hover:border-cyan-100/65' : 'border-slate-500/25 bg-slate-950/35 opacity-70'}`}
+                  title={`Открыть подробности: ${item.title}`}
+                  className={`flex min-h-[164px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border px-1.5 py-2 text-center shadow-[inset_0_2px_10px_rgba(186,230,253,0.12),0_4px_10px_rgba(0,0,0,0.3)] transition active:scale-[0.97] ${unlocked ? 'border-cyan-100/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 hover:border-cyan-100/65' : 'border-slate-500/25 bg-slate-950/35 opacity-70 hover:border-sky-100/40'}`}
                 >
                   <span className="relative mb-1 flex h-[48px] w-full items-center justify-center">
                     <img src={item.icon} alt="" className="h-[48px] w-[58px] object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.55)]" />
                     {!unlocked && <span className="absolute right-0 top-0 rounded-full bg-slate-950/75 px-1.5 py-0.5 text-[8px] text-slate-300">Закрыто</span>}
                   </span>
                   <span className="text-[10px] font-semibold leading-tight text-[#d5e4f5]">{item.title}<br />{item.subtitle}</span>
-                  <span className="mt-1 text-[8px] font-bold text-cyan-100">{item.bonusAtLevel(itemLevel)} · Ур. {itemLevel}</span>
-                  <span className="mt-1 min-h-[20px] text-[7px] leading-tight text-slate-400">{item.unlockCondition}</span>
-                  <span className="min-h-[18px] text-[8px] leading-tight text-slate-300">{status}</span>
-                  <span className={`mt-1 rounded-full border px-1.5 py-1 text-[8px] font-bold ${active ? 'border-emerald-200/35 bg-emerald-200/10 text-emerald-100' : 'border-white/10 bg-slate-950/30 text-slate-300'}`}>
-                    ПОДРОБНЕЕ
-                  </span>
+                  <span className="text-[8px] font-bold text-cyan-100">{item.bonusAtLevel(itemLevel)} · Ур. {itemLevel}</span>
                 </button>
               );
             })}
@@ -353,6 +336,7 @@ export function ProfileScreen({
               <p><span className="text-slate-400">Условие:</span> <span className="text-slate-200">{selectedWorkshopItem.unlockCondition}</span></p>
               <p><span className="text-slate-400">Статус:</span> <span className={selectedWorkshopUnlocked ? 'text-emerald-200' : 'text-amber-100'}>{selectedWorkshopStatus}</span></p>
               <p><span className="text-slate-400">Бонус в Лигах:</span> <span className="font-bold text-cyan-100">{selectedWorkshopItem.bonusAtLevel(selectedWorkshopLevel as 1 | 2)}</span></p>
+              <p className="text-[11px] leading-relaxed text-slate-400">Уровень предмета Мастерской не зависит от ступени героини; сейчас у предмета уровень {selectedWorkshopLevel}.</p>
               <p className="text-[11px] leading-relaxed text-slate-400">Сейчас применяется: +{selectedWorkshopBonus.personalStitches ?? 0} личных стежков, +{selectedWorkshopBonus.teamStitches ?? 0} командных стежков, +{selectedWorkshopBonus.startAdvantageSeconds ?? 0} сек. форы, +{selectedWorkshopBonus.extraAttempts ?? 0} попыток.</p>
             </div>
             {selectedWorkshopUnlocked && (
