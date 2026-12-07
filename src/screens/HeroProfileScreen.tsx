@@ -18,6 +18,7 @@ import {
   countBackDone,
   countKnotsDoneOfKind,
   countStitched,
+  heroPortraitForSelection,
   levelInfo,
   schemeStitchScore,
   schemeWorkDone,
@@ -108,9 +109,7 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
   const stageName = stageNames[selection.stage - 1];
   const stageNumeral = stageNumerals[selection.stage - 1];
   const heroineRank = `${stageName} ${stageNumeral}`;
-  const portrait = selection.heroId === 'vyuna'
-    ? selection.stage === 1 ? '/embroiderer-portrait.jpeg' : '/heroes/vyuna-full.jpg'
-    : '/hero-fullbody.jpeg';
+  const portrait = heroPortraitForSelection(selection);
   const profileLevel = levelInfo(stats.totalScore);
   const starCount = Math.max(1, Math.min(5, Math.ceil(Math.max(profileLevel.progress, 0.08) * 5)));
   const threads = new Set(schemes.flatMap((scheme) => scheme.colors.filter((color) => color.count > 0).map((color) => color.blend?.length

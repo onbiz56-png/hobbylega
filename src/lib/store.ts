@@ -369,6 +369,13 @@ export interface HeroSelection {
   stage: HeroStage;
 }
 
+export function heroPortraitForSelection(selection: HeroSelection): string {
+  if (selection.heroId === 'vyuna') {
+    return selection.stage === 1 ? '/embroiderer-portrait.jpeg' : '/heroes/vyuna-full.jpg';
+  }
+  return '/hero-fullbody.jpeg';
+}
+
 export const defaultHeroSelection: HeroSelection = { heroId: 'vyuna', stage: 2 };
 
 export interface CelebrationReward {

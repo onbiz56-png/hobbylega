@@ -11,10 +11,10 @@ import {
   UsersRound,
   X,
 } from 'lucide-react';
-import { applyWorkshopBonusesToLeague, countStitched, getLeagueWorkshopBonus, levelInfo, schemeStitchScore } from '@/lib/store';
+import { applyWorkshopBonusesToLeague, countStitched, getLeagueWorkshopBonus, heroPortraitForSelection, levelInfo, schemeStitchScore } from '@/lib/store';
 import type { HeroSelection, Scheme, UserProfile, WorkshopItemId, WorkshopItemProgress } from '@/lib/store';
-import { useSeasonTheme } from '@/lib/season';
 import { CelebrationModal } from '@/screens/CelebrationModal';
+import { useSeasonTheme } from '@/lib/season';
 import { getWorkshopItems } from '@/lib/workshop';
 
 
@@ -57,6 +57,7 @@ export function ProfileScreen({
   onOpenHeroes,
 }: Props) {
   const season = useSeasonTheme();
+  const heroPortrait = heroPortraitForSelection(heroSelection);
   const totalStitches = schemes.reduce((sum, scheme) => sum + schemeStitchScore(scheme), 0);
   const level = levelInfo(totalStitches);
   const xp = Math.round(totalStitches);
@@ -111,7 +112,7 @@ export function ProfileScreen({
     subtitle: stageChanged ? 'Новая ступень выбрана' : 'Героиня выбрана в профиль',
     heroName: activeHeroName,
     heroTitle: activeHeroRank,
-    heroImage: heroSelection.heroId === 'vyuna' ? heroSelection.stage === 1 ? '/embroiderer-portrait.jpeg' : '/heroes/vyuna-full.jpg' : '/hero-fullbody.jpeg',
+    heroImage: heroPortrait,
     transitionLabel: stageChanged ? `${['I', 'II', 'III'][heroSelectionChange.previous.stage - 1]} → ${['I', 'II', 'III'][heroSelectionChange.current.stage - 1]}` : stageLabel(heroSelection.stage),
     stars: starCount,
     rewards: [
@@ -126,15 +127,15 @@ export function ProfileScreen({
       <div
         className="mx-auto max-w-[430px] rounded-b-[22px] border-b border-sky-100/15 bg-[#0b1927] bg-no-repeat pb-[calc(92px+env(safe-area-inset-bottom))] shadow-[0_18px_70px_rgba(0,0,0,0.45)]"
         style={{
-          backgroundImage: `linear-gradient(180deg, rgba(7, 24, 39, 0.10) 0%, rgba(7, 24, 39, 0.24) 32%, rgba(7, 24, 39, 0.42) 64%, rgba(7, 24, 39, 0.58) 100%), url("${season.heroImage}")`,
+          backgroundImage: `linear-gradient(180deg, rgba(7, 24, 39, 0.10) 0%, rgba(7, 24, 39, 0.24) 32%, rgba(7, 24, 39, 0.42) 64%, rgba(7, 24, 39, 0.58) 100%), url("${heroPortrait}")`,
           backgroundSize: '100% 100%, 100% auto',
           backgroundPosition: 'center, center top',
         }}
       >
-        {/* Hero photo fades into the same full-page photograph below, without a hard seam. */}
+        {/* Selected heroine portrait fades into the background below, without a hard seam. */}
         <section className="relative h-[min(52dvh,430px)] min-h-[340px] overflow-hidden">
           <img
-            src={season.heroImage}
+            src={heroPortrait}
             alt="Вышивальщица за работой, с пяльцами и иглой в руках"
             className="absolute inset-0 h-full w-full object-cover object-top"
             style={{
