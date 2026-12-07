@@ -134,9 +134,9 @@ export function ProfileScreen({
   } : null;
 
   return (
-    <div className="min-h-dvh w-full min-w-0 overflow-x-clip bg-[#0b1927] text-slate-100">
+    <div className="min-h-dvh overflow-x-hidden bg-[#0b1927] text-slate-100">
       <div
-        className="mx-auto w-full min-w-0 max-w-[430px] rounded-b-[22px] border-b border-sky-100/15 bg-[#0b1927] bg-no-repeat pb-[calc(92px+env(safe-area-inset-bottom))] shadow-[0_18px_70px_rgba(0,0,0,0.45)]"
+        className="mx-auto max-w-[430px] rounded-b-[22px] border-b border-sky-100/15 bg-[#0b1927] bg-no-repeat pb-[calc(92px+env(safe-area-inset-bottom))] shadow-[0_18px_70px_rgba(0,0,0,0.45)]"
         style={{
           backgroundImage: `linear-gradient(180deg, rgba(7, 24, 39, 0.10) 0%, rgba(7, 24, 39, 0.24) 32%, rgba(7, 24, 39, 0.42) 64%, rgba(7, 24, 39, 0.58) 100%), url("${heroPortrait}")`,
           backgroundSize: '100% 100%, 100% auto',
@@ -157,7 +157,7 @@ export function ProfileScreen({
           />
           <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#071321]/35 to-transparent" />
 
-          <div className="relative z-10 flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 pt-3">
+          <div className="relative z-10 flex items-center justify-between gap-2 px-3 pt-3">
             <button
               onClick={onOpenTournament}
               className="flex min-w-0 items-center gap-2 rounded-2xl border border-white/35 bg-sky-100/20 px-2.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-lg"
@@ -216,7 +216,7 @@ export function ProfileScreen({
 
         {/* Name and detail action sit at the bottom edge of the hero, like the reference. */}
         <div className="mx-3 mb-2.5 px-1">
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             {editingName ? (
               <form onSubmit={saveName} className="min-w-0 flex-1">
                 <label htmlFor="profile-display-name" className="sr-only">Имя в профиле</label>
@@ -284,9 +284,9 @@ export function ProfileScreen({
                   type="button"
                   onClick={() => setSelectedWorkshopId(item.id)}
                   aria-label={`Подробности: ${item.title}`}
-                  className={`flex min-h-[92px] min-w-0 cursor-pointer items-center justify-center rounded-xl border px-1.5 py-2 text-center shadow-[inset_0_2px_10px_rgba(186,230,253,0.12),0_4px_10px_rgba(0,0,0,0.3)] transition active:scale-[0.97] ${unlocked ? 'border-cyan-100/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 hover:border-cyan-100/65' : 'border-slate-500/25 bg-slate-950/35 opacity-70 hover:border-sky-100/40'}`}
+                  className={`flex min-h-[92px] cursor-pointer items-center justify-center rounded-xl border px-1.5 py-2 text-center shadow-[inset_0_2px_10px_rgba(186,230,253,0.12),0_4px_10px_rgba(0,0,0,0.3)] transition active:scale-[0.97] ${unlocked ? 'border-cyan-100/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 hover:border-cyan-100/65' : 'border-slate-500/25 bg-slate-950/35 opacity-70 hover:border-sky-100/40'}`}
                 >
-                  <img src={item.icon} alt="" className="h-[56px] w-full max-w-[58px] object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.55)]" />
+                  <img src={item.icon} alt="" className="h-[56px] w-[58px] object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.55)]" />
                 </button>
               );
             })}
