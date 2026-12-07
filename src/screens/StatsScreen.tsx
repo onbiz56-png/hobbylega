@@ -64,7 +64,7 @@ export function StatsScreen({ schemes, onBack }: Props) {
 
   return (
     <div className="min-h-dvh bg-[#0b1927] text-slate-100">
-      <div className="mx-auto min-h-dvh max-w-md bg-gradient-to-b from-[#10263b]/90 via-[#0d1d2d]/95 to-[#091522] px-4 pb-10 pt-4">
+      <div className="mx-auto min-h-dvh max-w-[430px] bg-gradient-to-b from-[#10263b]/90 via-[#0d1d2d]/95 to-[#091522] px-4 pb-10 pt-4">
         <header className="mb-5 flex items-center gap-3">
           <button
             type="button"

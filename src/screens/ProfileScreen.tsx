@@ -67,7 +67,7 @@ export function ProfileScreen({
   return (
     <div className="min-h-dvh overflow-hidden bg-[#0b1927] text-slate-100">
       <div
-        className="mx-auto max-w-md overflow-hidden rounded-b-[22px] border-x border-b border-sky-100/15 bg-[#0b1927] bg-no-repeat pb-4 shadow-[0_18px_70px_rgba(0,0,0,0.45)]"
+        className="mx-auto max-w-[430px] overflow-hidden rounded-b-[22px] border-x border-b border-sky-100/15 bg-[#0b1927] bg-no-repeat pb-4 shadow-[0_18px_70px_rgba(0,0,0,0.45)]"
         style={{
           backgroundImage: `linear-gradient(180deg, rgba(7, 24, 39, 0.10) 0%, rgba(7, 24, 39, 0.24) 32%, rgba(7, 24, 39, 0.42) 64%, rgba(7, 24, 39, 0.58) 100%), url("${season.heroImage}")`,
           backgroundSize: '100% 100%, 100% auto',

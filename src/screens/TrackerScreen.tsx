@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import {
   backDoneArray,
   cellsArray,
@@ -349,6 +350,51 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
       }
     }
 
+    // Подсказка длины незашитого одноцветного отрезка в строке.
+    // Рисуем только для выбранного цвета и длинных отрезков (5+ крестиков).
+    if (filter !== null && (stitchView === 'all' || stitchView === 'cross')) {
+      for (let y = y0; y < y1; y++) {
+        let x = 0;
+        while (x < W) {
+          const i = y * W + x;
+          const ci = cells[i];
+          const isDone = (stitched[i >> 3] >> (i & 7)) & 1;
+          if (ci !== filter || isDone) {
+            x++;
+            continue;
+          }
+
+          const start = x;
+          while (x < W) {
+            const index = y * W + x;
+            const sameColor = cells[index] === filter;
+            const done = (stitched[index >> 3] >> (index & 7)) & 1;
+            if (!sameColor || done) break;
+            x++;
+          }
+          const hintStart = Math.max(start, x0);
+          const runLength = x - hintStart;
+          if (runLength <= 4 || hintStart >= x1) continue;
+
+          const fontSize = Math.max(8, Math.min(12, s * 0.72));
+          const px = ox + hintStart * s;
+          const py = oy + y * s + s / 2;
+          ctx.save();
+          ctx.globalAlpha = 1;
+          ctx.font = `700 ${fontSize}px Manrope, system-ui, sans-serif`;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = Math.max(2, fontSize * 0.24);
+          ctx.strokeStyle = 'rgba(255,255,255,0.96)';
+          ctx.strokeText(String(runLength), Math.max(fontSize, px - 2), py);
+          ctx.fillStyle = '#174967';
+          ctx.fillText(String(runLength), Math.max(fontSize, px - 2), py);
+          ctx.restore();
+        }
+      }
+    }
+
     for (let bi = 0; bi < backstitches.length; bi++) {
       if (stitchView !== 'all' && stitchView !== 'back') continue;
       const b = backstitches[bi];
@@ -606,9 +652,9 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
   const filterColor = filter === null ? null : scheme.colors[filter] ?? null;
 
   return (
-    <div className="fixed inset-0 z-40 bg-background flex flex-col">
+    <div className="fixed inset-0 z-40 flex flex-col bg-[#0c1624] text-slate-100" style={{ '--background': '220 50% 9%', '--foreground': '210 30% 96%', '--card': '215 40% 15%', '--card-foreground': '210 30% 96%', '--muted': '215 35% 21%', '--muted-foreground': '215 18% 72%', '--border': '210 30% 28%', '--input': '210 30% 28%', '--primary': '196 90% 72%', '--primary-foreground': '220 50% 10%' } as CSSProperties}>
       {/* Шапка */}
-      <div className="px-4 pt-4 pb-3 max-w-md w-full mx-auto">
+      <div className="mx-auto w-full max-w-[430px] px-4 pb-3 pt-4">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
@@ -772,7 +818,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
       </div>
 
       {/* Панель инструментов */}
-      <div className="max-w-md w-full mx-auto px-4 pb-4 pt-2 space-y-2">
+      <div className="mx-auto w-full max-w-[430px] space-y-2 px-4 pb-4 pt-2">
         <div className="flex gap-2 overflow-x-auto no-scrollbar">
           <button
             onClick={() => setPencil((p) => !p)}

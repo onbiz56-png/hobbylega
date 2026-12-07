@@ -33,7 +33,7 @@ export function LoginScreen({ onLogin, inTelegram }: Props) {
       <div className="pointer-events-none absolute -left-20 top-20 h-72 w-72 rounded-full bg-sky-400/15 blur-[100px]" />
       <div className="pointer-events-none absolute -right-24 bottom-20 h-80 w-80 rounded-full bg-cyan-300/10 blur-[110px]" />
 
-      <main className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 py-8">
+      <main className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col justify-center px-5 py-8">
         <header className="mb-7 flex flex-col items-center text-center">
           <div className="mb-5 rounded-[28px] border border-white/50 bg-sky-50/85 p-2 shadow-[0_12px_34px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl">
             <img src="/icon.svg" alt="" className="h-[68px] w-[68px] object-contain" />

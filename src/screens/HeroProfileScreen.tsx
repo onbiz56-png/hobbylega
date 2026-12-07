@@ -14,11 +14,11 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
-import { celebrationPreviews } from '@/lib/store';
 import {
   countBackDone,
   countKnotsDoneOfKind,
   countStitched,
+  levelInfo,
   schemeStitchScore,
   schemeWorkDone,
   schemeWorkTotal,
@@ -100,8 +100,18 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
   }, [schemes]);
 
   const crossCount = stats.done.crosses;
-  const portrait = selection.stage === 1 ? '/embroiderer-portrait.jpeg' : '/heroes/vyuna-full.jpg';
-  const heroineRank = selection.stage === 1 ? 'Рукодельница I' : 'Мастерица II';
+  const heroNames: Record<HeroSelection['heroId'], string> = { vyuna: 'Вьюна', zlata: 'Злата', yaroslava: 'Ярослава' };
+  const stageNames = ['Рукодельница', 'Мастерица', 'Легенда'] as const;
+  const stageNumerals = ['I', 'II', 'III'] as const;
+  const heroName = heroNames[selection.heroId];
+  const stageName = stageNames[selection.stage - 1];
+  const stageNumeral = stageNumerals[selection.stage - 1];
+  const heroineRank = `${stageName} ${stageNumeral}`;
+  const portrait = selection.heroId === 'vyuna'
+    ? selection.stage === 1 ? '/embroiderer-portrait.jpeg' : '/heroes/vyuna-full.jpg'
+    : '/hero-fullbody.jpeg';
+  const profileLevel = levelInfo(stats.totalScore);
+  const starCount = Math.max(1, Math.min(5, Math.ceil(Math.max(profileLevel.progress, 0.08) * 5)));
   const threads = new Set(schemes.flatMap((scheme) => scheme.colors.filter((color) => color.count > 0).map((color) => color.blend?.length
     ? color.blend.map((part) => `${part.brand}-${part.number}-${part.strands}`).join('+')
     : `${color.brand ?? 'DMC'}-${color.number ?? color.hex}`))).size;
@@ -116,6 +126,20 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
   const maxChart = Math.max(1, ...chart.map((item) => item.value));
   const allStitches = stats.done.crosses + stats.done.backstitches + stats.done.frenchKnots + stats.done.beads;
   const percent = (n: number) => allStitches ? Math.round(n / allStitches * 100) : 0;
+  const createCelebration = (kind: 'stage' | 'workshop'): HeroCelebrationPreview => ({
+    title: 'ПОЗДРАВЛЯЕМ!',
+    subtitle: kind === 'stage' ? `Текущая ступень героини · ${stageNumeral}` : 'Актуальный прогресс мастерской',
+    heroName,
+    heroTitle: heroineRank,
+    heroImage: portrait,
+    transitionLabel: stageNumeral,
+    stars: starCount,
+    rewards: [
+      { id: 'profile-level', text: `Уровень участницы: ${profileLevel.name}` },
+      { id: 'stitch-progress', text: `Вышито крестиков: ${fmt(stats.done.crosses)}` },
+      { id: 'workshop-schemes', text: `Схем в мастерской: ${schemes.length}` },
+    ],
+  });
 
   const openSheet = (next: Sheet) => {
     window.clearTimeout(timer.current);
@@ -144,7 +168,7 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
         <img
           src={portrait}
           onError={(event) => { event.currentTarget.src = '/hero-fullbody.jpeg'; }}
-          alt={`Вьюна · ${heroineRank}, в вышитом сарафане и сапожках`}
+          alt={`${heroName} · ${heroineRank}`}
           className="absolute inset-0 h-full w-full object-cover object-top"
         />
         {/* Keep the art open; darken only the bottom controls area. */}
@@ -163,23 +187,23 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
           <SideAction icon={<Shirt className="h-[17px] w-[17px]" />} title="Гардероб" onClick={onOpenHeroes} />
         </aside>
         <aside className="absolute right-2 top-[40%] z-10">
-          <SideAction icon={<Trophy className="h-[17px] w-[17px]" />} title="Посох" subtitle="1/3" onClick={() => openSheet('details')} />
+          <SideAction icon={<Trophy className="h-[17px] w-[17px]" />} title="Награды" onClick={() => openSheet('details')} />
         </aside>
 
         <section className="absolute inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20">
           <div className={`${panel} rounded-2xl px-3.5 py-3`}>
             <div className="flex items-end justify-between gap-3">
               <div className="min-w-0">
-                <h1 className="truncate font-hero text-[22px] font-semibold leading-[1.05] tracking-wide text-[#f4f8ff] drop-shadow">Вьюна · {heroineRank}</h1>
-                <p className="mt-1 text-[9px] font-semibold tracking-wide text-sky-100/80">Крест I <span className="mx-1 text-white/25">·</span> +0.05% к ОЛ</p>
+                <h1 className="truncate font-hero text-[22px] font-semibold leading-[1.05] tracking-wide text-[#f4f8ff] drop-shadow">{heroName} · {heroineRank}</h1>
+                <p className="mt-1 text-[9px] font-semibold tracking-wide text-sky-100/80">Ступень {stageNumeral} <span className="mx-1 text-white/25">·</span> {profileLevel.name}</p>
               </div>
-              <button onClick={() => setCelebration(celebrationPreviews.stage)} aria-label="Прокачать героиню" title="Улучшить" className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-100/40 bg-cyan-100/15 text-cyan-50 shadow-[0_0_15px_rgba(103,232,249,0.3)] transition active:scale-95"><ArrowUpRight className="h-4 w-4" /></button>
+              <button onClick={() => setCelebration(createCelebration('stage'))} aria-label="Прокачать героиню" title="Улучшить" className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-100/40 bg-cyan-100/15 text-cyan-50 shadow-[0_0_15px_rgba(103,232,249,0.3)] transition active:scale-95"><ArrowUpRight className="h-4 w-4" /></button>
             </div>
             <div className="mt-2 flex items-center gap-2">
               <div className="relative h-[5px] flex-1 overflow-hidden rounded-full bg-slate-950/75 ring-1 ring-sky-100/20">
-                <div className="h-full w-[68%] rounded-full bg-gradient-to-r from-sky-500 via-cyan-200 to-white shadow-[0_0_12px_rgba(125,211,252,0.85)]" />
+                <div className="h-full rounded-full bg-gradient-to-r from-sky-500 via-cyan-200 to-white shadow-[0_0_12px_rgba(125,211,252,0.85)]" style={{ width: `${Math.min(100, Math.max(0, profileLevel.progress * 100))}%` }} />
               </div>
-              <span className="whitespace-nowrap text-[9px] font-semibold tabular-nums text-sky-50/90">Ур. 12 · 340/500</span>
+              <span className="whitespace-nowrap text-[9px] font-semibold text-sky-50/90">{profileLevel.name} · {fmt(stats.totalScore)} стежков</span>
             </div>
           </div>
           <nav className="mt-2.5 flex items-end justify-center gap-8" aria-label="Профиль героини">
@@ -195,13 +219,13 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
               <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-sky-100/30" />
               <div className="mb-3 flex items-center justify-between">
                 <div>
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.19em] text-cyan-100/60">ХоббиЛига · Вьюна</p>
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.19em] text-cyan-100/60">ХоббиЛига · {heroName}</p>
                   <h2 className="font-hero text-[21px] font-semibold leading-tight text-slate-50">{sheetTitle(sheet)}</h2>
                 </div>
                 <button onClick={closeSheet} aria-label="Закрыть" className="flex h-8 w-8 items-center justify-center rounded-full border border-sky-100/20 bg-white/5 text-slate-200"><X className="h-4 w-4" /></button>
               </div>
-              {sheet === 'details' && <DetailsSheet onNotify={setNotice} notice={notice} />}
-              {sheet === 'workshop' && <WorkshopSheet onCelebrate={() => { closeSheet(); setCelebration(celebrationPreviews.workshop); }} />}
+              {sheet === 'details' && <DetailsSheet selection={selection} heroName={heroName} onNotify={setNotice} notice={notice} />}
+              {sheet === 'workshop' && <WorkshopSheet onCelebrate={() => { closeSheet(); setCelebration(createCelebration('workshop')); }} />}
               {sheet === 'stats' && <StatsSheet stats={stats} chart={chart} maxChart={maxChart} period={period} setPeriod={setPeriod} percent={percent} activeScheme={activeScheme?.name} />}
               {sheet === 'wardrobe' && <WardrobeSheet />}
             </section>
@@ -233,16 +257,15 @@ function SheetCard({ children, className = '' }: { children: ReactNode; classNam
   return <div className={`${panel} rounded-2xl p-3.5 ${className}`}>{children}</div>;
 }
 
-function DetailsSheet({ onNotify, notice }: { onNotify: (text: string) => void; notice: string }) {
+function DetailsSheet({ selection, heroName, onNotify, notice }: { selection: HeroSelection; heroName: string; onNotify: (text: string) => void; notice: string }) {
   return <div className="space-y-3">
     <SheetCard>
-      <div className="mb-2 flex items-center justify-between"><h3 className="text-[11px] font-bold tracking-wide text-sky-50">ЭВОЛЮЦИЯ ГЕРОИНИ</h3><span className="text-[9px] text-cyan-100/70">текущий этап — I</span></div>
-      <div className="flex items-center gap-2">{['I', 'II', 'III'].map((stage, index) => <div key={stage} className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-2 py-2 ${index === 0 ? 'border-cyan-100/35 bg-cyan-100/10 text-cyan-50' : 'border-white/10 bg-slate-950/20 text-slate-500'}`}><span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 text-[10px] font-bold">{stage}</span><span className="text-[9px] font-semibold">{['Мастерица', 'Вьюна', 'Хранительница'][index]}</span></div>)}</div>
+      <div className="mb-2 flex items-center justify-between"><h3 className="text-[11px] font-bold tracking-wide text-sky-50">ЭВОЛЮЦИЯ · {heroName.toLocaleUpperCase('ru-RU')}</h3><span className="text-[9px] text-cyan-100/70">текущий этап — {['I', 'II', 'III'][selection.stage - 1]}</span></div>
+      <div className="flex items-center gap-2">{['I', 'II', 'III'].map((stage, index) => { const current = index + 1 === selection.stage; return <div key={stage} className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-2 py-2 ${current ? 'border-cyan-100/35 bg-cyan-100/10 text-cyan-50' : 'border-white/10 bg-slate-950/20 text-slate-500'}`}><span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 text-[10px] font-bold">{stage}</span><span className="text-[9px] font-semibold">{['Рукодельница', 'Мастерица', 'Легенда'][index]}</span></div>; })}</div>
       <p className="mt-3 text-[10px] text-slate-300">Бонус героини <b className="ml-1 text-cyan-100">+0.05% к Очкам Лиги</b></p>
     </SheetCard>
     <SheetCard>
-      <div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${iconGlass}`}><img src="/icons/details.png" alt="" className="h-10 w-10 object-contain" /></span><div><p className="text-[9px] uppercase tracking-wide text-slate-400">Осколки чемпионатов</p><p className="text-xs font-bold text-slate-100">Посох «Ледяное веретено»</p></div></div><span className="rounded-full border border-cyan-100/25 bg-cyan-100/10 px-2.5 py-1 text-[11px] font-bold text-cyan-50">1 / 3</span></div>
-      <div className="mt-3 flex gap-1.5">{[0, 1, 2].map((item) => <span key={item} className={`h-1.5 flex-1 rounded-full ${item === 0 ? 'bg-gradient-to-r from-sky-400 to-cyan-100 shadow-[0_0_10px_rgba(103,232,249,0.7)]' : 'bg-slate-700'}`} />)}</div>
+      <div className="flex items-center gap-2"><span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${iconGlass}`}><img src="/icons/details.png" alt="" className="h-10 w-10 object-contain" /></span><div><p className="text-[9px] uppercase tracking-wide text-slate-400">Артефакты чемпионатов</p><p className="text-xs font-bold text-slate-100">Награды турниров появятся здесь</p></div></div>
     </SheetCard>
     <SheetCard>
       <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-semibold text-slate-100">Подарить предмет</p><p className="mt-0.5 text-[9px] text-slate-400">Предметы чемпионатов можно обменять на опыт</p></div><button onClick={() => onNotify('Подарки из турниров появятся здесь после получения первой награды.')} className="flex shrink-0 items-center gap-1.5 rounded-xl border border-cyan-100/25 bg-cyan-100/10 px-3 py-2 text-[10px] font-bold text-cyan-50"><Gift className="h-3.5 w-3.5" /> Подарить</button></div>

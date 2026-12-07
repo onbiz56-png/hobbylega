@@ -12,7 +12,7 @@ import {
   Star,
   X,
 } from 'lucide-react';
-import { countStitched } from '@/lib/store';
+import { countStitched, levelInfo } from '@/lib/store';
 import type { HeroId, HeroSelection, HeroStage, Scheme } from '@/lib/store';
 
 interface Props {
@@ -42,6 +42,8 @@ export function HeroesScreen({ schemes, selection, onBack, onChoose }: Props) {
   const toastTimer = useRef<number | undefined>(undefined);
 
   const crossTotal = schemes.reduce((sum, scheme) => sum + countStitched(scheme), 0);
+  const profileLevel = levelInfo(crossTotal);
+  const starCount = Math.max(1, Math.min(5, Math.ceil(Math.max(profileLevel.progress, 0.08) * 5)));
   const threadTotal = new Set(schemes.flatMap((scheme) => scheme.colors
     .filter((color) => color.count > 0)
     .map((color) => color.blend?.length
@@ -125,7 +127,7 @@ export function HeroesScreen({ schemes, selection, onBack, onChoose }: Props) {
               <img src={cardImage} onError={(event) => { event.currentTarget.src = '/heroes/vyuna-full.jpg'; }} alt="" className={`absolute inset-0 h-full w-full object-cover object-[center_15%] transition-all duration-500 ${isUnlocked ? 'brightness-[0.92]' : 'brightness-[0.16] grayscale'}`} />
               <div className={`absolute inset-0 transition-colors duration-500 ${isUnlocked ? selectedStage === 1 && center ? 'bg-gradient-to-b from-amber-900/10 via-amber-950/0 to-[#251812]/80' : selectedStage === 3 && center ? 'bg-gradient-to-b from-violet-950/20 via-slate-900/15 to-[#0b1020]/85' : 'bg-gradient-to-b from-sky-950/10 via-transparent to-[#091521]/85' : item.tint === 'emerald' ? 'bg-emerald-950/40' : 'bg-rose-950/45'}`} />
               {center && isUnlocked && <>
-                <div className="absolute left-3 top-3 z-10 flex flex-col gap-1.5"><span className="flex items-center gap-1 rounded-lg border border-white/25 bg-slate-950/45 px-2 py-1 text-[10px] font-semibold backdrop-blur-md"><Star className="h-3.5 w-3.5 fill-sky-100 text-sky-100" /> 4/5</span><span className="rounded-lg border border-white/25 bg-slate-950/45 px-2 py-1 text-left text-[10px] backdrop-blur-md">Ур. 12</span></div>
+                <div className="absolute left-3 top-3 z-10 flex flex-col gap-1.5"><span className="flex items-center gap-1 rounded-lg border border-white/25 bg-slate-950/45 px-2 py-1 text-[10px] font-semibold backdrop-blur-md"><Star className="h-3.5 w-3.5 fill-sky-100 text-sky-100" /> {starCount}/5</span><span className="rounded-lg border border-white/25 bg-slate-950/45 px-2 py-1 text-left text-[10px] backdrop-blur-md">{profileLevel.name}</span></div>
                 <span className="absolute right-2.5 top-2.5 z-10 h-3 w-3 rounded-full bg-red-500 shadow-[0_0_12px_rgba(239,68,68,0.85)]" />
               </>}
               {!isUnlocked && <span className="absolute inset-0 z-10 flex items-center justify-center"><span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-slate-900/40 text-sky-100/80 backdrop-blur-md"><LockKeyhole className="h-5 w-5" /></span></span>}

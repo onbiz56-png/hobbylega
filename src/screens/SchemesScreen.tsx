@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +9,7 @@ import {
   cellsArray,
   countStitched,
   makeId,
+  usePersistent,
   schemeWorkDone,
   schemeWorkTotal,
 } from '@/lib/store';
@@ -33,7 +34,10 @@ interface Props {
 
 export function SchemesScreen({ schemes, setSchemes, onOpenTracker, onDeleteScheme, onBack }: Props) {
   const [wizard, setWizard] = useState(false);
-  const [selectedSchemeId, setSelectedSchemeId] = useState<string | null>(() => schemes[0]?.id ?? null);
+  const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
+  const [initialFile, setInitialFile] = useState<File | null>(null);
+  const sourceFileRef = useRef<HTMLInputElement>(null);
+  const [selectedSchemeId, setSelectedSchemeId] = usePersistent<string | null>('hobbyleague:active-scheme', schemes[0]?.id ?? null);
 
   useEffect(() => {
     if (!schemes.some((scheme) => scheme.id === selectedSchemeId)) {
@@ -62,7 +66,7 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker, onDeleteSche
         </header>
 
         <section className="mb-6 rounded-3xl border border-sky-200/25 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.13),0_12px_28px_rgba(0,0,0,0.34)] backdrop-blur-md">
-          <button onClick={() => setWizard(true)} className="group flex w-full flex-col items-center justify-center rounded-[20px] border border-dashed border-sky-200/35 bg-sky-100/[0.035] px-4 py-5 text-center transition hover:border-cyan-100/60 hover:bg-sky-100/[0.07]">
+          <button onClick={() => setSourcePickerOpen(true)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const file = event.dataTransfer.files?.[0]; if (file) { setInitialFile(file); setWizard(true); setSourcePickerOpen(false); } }} className="group flex w-full flex-col items-center justify-center rounded-[20px] border border-dashed border-sky-200/35 bg-sky-100/[0.035] px-4 py-5 text-center transition hover:border-cyan-100/60 hover:bg-sky-100/[0.07]">
             <span className="relative mb-2.5 flex h-14 w-14 items-center justify-center rounded-full border border-sky-100/25 bg-gradient-to-b from-sky-100/15 to-cyan-300/5 text-cyan-100 shadow-[0_0_24px_rgba(125,211,252,0.18),inset_0_1px_0_rgba(255,255,255,0.18)]">
               <CircleDashed className="absolute h-10 w-10 stroke-[1.2]" />
               <FileImage className="h-5 w-5 drop-shadow-[0_0_8px_rgba(125,211,252,0.75)]" />
@@ -78,7 +82,7 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker, onDeleteSche
 
         <section>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-[14px] font-bold tracking-[0.12em] text-sky-50">МОИ СХЕМЫ</h2>
+            <h2 className="font-hero text-[19px] font-semibold leading-snug text-sky-50">Мои схемы</h2>
             {schemes.length > 0 && <span className="text-[10px] tabular-nums text-sky-100/60">{schemes.length}</span>}
           </div>
           <div className="space-y-3">
@@ -122,12 +126,39 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker, onDeleteSche
           </button>
         </footer>
 
+        {sourcePickerOpen && (
+          <div className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/65 px-4 pb-[max(18px,env(safe-area-inset-bottom))] backdrop-blur-sm" role="presentation" onClick={() => setSourcePickerOpen(false)}>
+            <section role="dialog" aria-modal="true" aria-labelledby="upload-source-title" className="w-full max-w-[430px] rounded-[26px] border border-sky-100/25 bg-gradient-to-b from-[#1a2b40] to-[#101b29] p-4 shadow-[0_18px_50px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.12)]" onClick={(event) => event.stopPropagation()}>
+              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-sky-100/25" />
+              <h2 id="upload-source-title" className="text-center font-hero text-[23px] font-semibold text-sky-50">Откуда загрузить схему?</h2>
+              <p className="mt-1 text-center text-[11px] text-slate-300">Выберите файл на устройстве</p>
+              <button type="button" onClick={() => sourceFileRef.current?.click()} className="mt-5 flex min-h-14 w-full items-center gap-3 rounded-2xl border border-sky-100/30 bg-sky-100/[0.08] px-4 text-left text-sm font-semibold text-sky-50 transition hover:bg-sky-100/[0.13]">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-100/20 bg-sky-100/10 text-cyan-100"><Upload className="h-4 w-4" /></span>
+                <span className="flex-1">Файлы с телефона<span className="mt-0.5 block text-[9px] font-normal text-slate-400">XSD или изображение схемы</span></span>
+                <ArrowLeft className="h-4 w-4 rotate-180 text-sky-100/60" />
+              </button>
+              <button type="button" onClick={() => setSourcePickerOpen(false)} className="mt-2 h-10 w-full rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5">Отмена</button>
+              <input ref={sourceFileRef} type="file" className="hidden" onChange={(event) => {
+                const pickedFile = event.target.files?.[0];
+                if (pickedFile) {
+                  setInitialFile(pickedFile);
+                  setWizard(true);
+                  setSourcePickerOpen(false);
+                }
+                event.target.value = '';
+              }} />
+            </section>
+          </div>
+        )}
+
         {wizard && (
           <UploadWizard
-            onClose={() => setWizard(false)}
+            initialFile={initialFile}
+            onClose={() => { setWizard(false); setInitialFile(null); }}
             onSave={(scheme) => {
               setSchemes((prev) => [...prev, scheme]);
               setWizard(false);
+              setInitialFile(null);
               onOpenTracker(scheme.id);
             }}
           />
@@ -174,9 +205,11 @@ function SchemeThumbnail({ scheme }: { scheme: Scheme }) {
 // ---------- Мастер загрузки: картинка → схема ----------
 
 function UploadWizard({
+  initialFile,
   onClose,
   onSave,
 }: {
+  initialFile: File | null;
   onClose: () => void;
   onSave: (s: Scheme) => void;
 }) {
@@ -190,7 +223,7 @@ function UploadWizard({
   const [xsdInfo, setXsdInfo] = useState<XsdScheme | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const pick = async (f: File) => {
+  const pick = useCallback(async (f: File) => {
     setFile(f);
     setResult(null);
     // Схема Pattern Maker (XSD): сетка и палитра уже внутри — только читаем
@@ -201,7 +234,7 @@ function UploadWizard({
         const parsed = parseXsd(await f.arrayBuffer());
         setXsdInfo(parsed);
         setResult(xsdToSchemeData(parsed));
-        if (!name) setName(parsed.title);
+        setName((current) => current || parsed.title);
       } catch (e) {
         alert(e instanceof Error ? `Не получилось прочитать XSD: ${e.message}` : 'Не получилось прочитать XSD');
         setFile(null);
@@ -211,14 +244,19 @@ function UploadWizard({
       return;
     }
     setXsdInfo(null);
-    if (!f.type.startsWith('image/')) {
-      alert('Это не схема XSD и не картинка. Попробуй другой файл.');
+    const imageFile = f.type.startsWith('image/') || /\.(png|jpe?g|webp|heic|heif)$/i.test(f.name);
+    if (!imageFile) {
+      alert('Формат не распознан. Выбери файл XSD или изображение PNG, JPG, WEBP либо HEIC.');
       setFile(null);
       return;
     }
     setPreview(URL.createObjectURL(f));
-    if (!name) setName(f.name.replace(/\.[^.]+$/, ''));
-  };
+    setName((current) => current || f.name.replace(/\.[^.]+$/, ''));
+  }, []);
+
+  useEffect(() => {
+    if (initialFile) void pick(initialFile);
+  }, [initialFile, pick]);
 
   const convert = async () => {
     if (!file) return;
@@ -226,6 +264,10 @@ function UploadWizard({
     try {
       const data = await imageToScheme(file, gridWidth, maxColors);
       setResult(data);
+    } catch (error) {
+      alert(error instanceof Error
+        ? `Не удалось обработать изображение: ${error.message}. Попробуй сохранить его как JPG или PNG.`
+        : 'Не удалось обработать изображение. Попробуй сохранить его как JPG или PNG.');
     } finally {
       setBusy(false);
     }
@@ -235,9 +277,9 @@ function UploadWizard({
 
   return (
     <div className="fixed inset-0 z-50 bg-background overflow-y-auto">
-      <div className="max-w-md mx-auto px-4 py-6 pb-10">
+      <div className="max-w-[430px] mx-auto px-4 py-6 pb-10">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="font-display text-xl">Новая схема</h3>
+          <h3 className="font-hero text-[24px] font-semibold leading-snug text-sky-50">Новая схема</h3>
           <button
             onClick={onClose}
             className="w-10 h-10 rounded-full bg-muted flex items-center justify-center text-lg"

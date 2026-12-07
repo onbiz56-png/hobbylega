@@ -66,7 +66,7 @@ export function CelebrationModal({
             <div className="relative h-full max-h-[min(42dvh,390px)] w-full max-w-[330px] overflow-hidden">
               <img
                 src={imageSrc}
-                onError={() => setImageSrc('/heroes/vyuna-full.jpg')}
+                onError={() => setImageSrc('/hero-fullbody.jpeg')}
                 alt={`${heroName} · ${heroTitle}`}
                 className="h-full w-full object-cover object-top drop-shadow-[0_0_24px_rgba(125,211,252,0.28)]"
               />
