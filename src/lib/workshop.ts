@@ -15,7 +15,7 @@ export interface WorkshopItem {
 // Fixed user-approved workshop art. Keep these two image assignments and files unchanged unless the user explicitly asks.
 export const WORKSHOP_ITEMS: readonly WorkshopItem[] = [
   {
-    id: 'hoop', icon: '/workshop/level-1/embroidery-hoop.webp', title: 'Пяльцы', subtitle: 'для вышивки', shortLabel: 'Пяльцы', cardBenefit: 'Фора в турнирах',
+    id: 'hoop', icon: '/workshop/level-1/embroidery-hoop.webp', title: 'Пяльцы', subtitle: 'для вышивки', shortLabel: 'Пяльцы', cardBenefit: 'Фора в Лигах',
     unlockCondition: 'Доступны на старте · открывают участие в турнирах',
     bonusDescription: 'Фора на старте состязаний Лиг',
     bonusAtLevel: (level) => `+${level === 1 ? 5 : 10} сек.`,

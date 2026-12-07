@@ -134,33 +134,27 @@ export function ProfileScreen({
   } : null;
 
   return (
-    <div className="min-h-dvh overflow-x-hidden bg-[#0b1927] text-slate-100">
+    <div className="relative flex h-[100dvh] w-full flex-col justify-between overflow-hidden bg-[#0c1624] text-slate-100">
+      <img
+        src={heroPortrait}
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top"
+        style={{ filter: 'brightness(0.86) saturate(0.9)' }}
+      />
       <div
-        className="mx-auto max-w-[430px] rounded-b-[22px] border-b border-sky-100/15 bg-[#0b1927] bg-no-repeat pb-[calc(92px+env(safe-area-inset-bottom))] shadow-[0_18px_70px_rgba(0,0,0,0.45)]"
-        style={{
-          backgroundImage: `linear-gradient(180deg, rgba(7, 24, 39, 0.10) 0%, rgba(7, 24, 39, 0.24) 32%, rgba(7, 24, 39, 0.42) 64%, rgba(7, 24, 39, 0.58) 100%), url("${heroPortrait}")`,
-          backgroundSize: '100% 100%, cover',
-          backgroundPosition: 'center, center top',
-        }}
-      >
-        {/* Selected heroine portrait fades into the background below, without a hard seam. */}
-        <section className="relative h-[min(52dvh,430px)] min-h-[340px] overflow-hidden">
-          <img
-            src={heroPortrait}
-            alt="Вышивальщица за работой, с пяльцами и иглой в руках"
-            className="absolute inset-0 h-full w-full object-cover object-top"
-            style={{
-              filter: 'brightness(0.86) saturate(0.9)',
-              maskImage: 'linear-gradient(to bottom, black 0%, black 68%, transparent 100%)',
-              WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 68%, transparent 100%)',
-            }}
-          />
-          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#071321]/35 to-transparent" />
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[1]"
+        style={{ background: 'linear-gradient(180deg, rgba(12, 22, 36, 0.12) 0%, rgba(12, 22, 36, 0.06) 34%, rgba(12, 22, 36, 0.38) 56%, #0c1624 88%)' }}
+      />
 
-          <div className="relative z-10 flex items-center justify-between gap-2 px-3 pt-[calc(env(safe-area-inset-top)+12px)]">
+      <div className="relative z-10 mx-auto flex h-full min-h-[100dvh] w-full max-w-[430px] flex-col justify-between overflow-y-auto overscroll-contain">
+        {/* Upper zone: navigation, counters and level badges stay clear of the status bar. */}
+        <header className="shrink-0 px-3 pt-[calc(env(safe-area-inset-top)+8px)]">
+          <div className="flex items-center justify-between gap-1.5">
             <button
               onClick={onOpenTournament}
-              className="flex min-w-0 items-center gap-2 rounded-2xl border border-white/35 bg-sky-100/20 px-2.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-lg"
+              className="flex min-w-0 items-center gap-1.5 rounded-2xl border border-white/35 bg-sky-100/20 px-2 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-lg"
             >
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/45 bg-white/15 text-cyan-50">
                 <Award className="h-5 w-5" />
@@ -171,9 +165,9 @@ export function ProfileScreen({
               </span>
             </button>
 
-            <div className="flex shrink-0 items-center gap-1.5">
-              <div className="flex items-center gap-2 rounded-2xl border border-white/35 bg-sky-100/20 px-2.5 py-2 text-slate-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-lg">
-                <span className="flex items-center gap-1.5" title="Вышито крестиков">
+            <div className="flex shrink-0 items-center gap-1">
+              <div className="flex items-center gap-1.5 rounded-2xl border border-white/35 bg-sky-100/20 px-2 py-1.5 text-slate-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-lg">
+                <span className="flex items-center gap-1" title="Вышито крестиков">
                   <Grid3X3 className="h-4 w-4 text-sky-100" />
                   <span className="flex flex-col text-left leading-[1.05]">
                     <span className="text-[9px] text-white/70">крестики</span>
@@ -181,7 +175,7 @@ export function ProfileScreen({
                   </span>
                 </span>
                 <span className="h-6 w-px bg-white/30" />
-                <span className="flex items-center gap-1.5" title="Использовано цветов нитей">
+                <span className="flex items-center gap-1" title="Использовано цветов нитей">
                   <Spool className="h-4 w-4 text-sky-100" />
                   <span className="flex flex-col text-left leading-[1.05]">
                     <span className="text-[9px] text-white/70">нити</span>
@@ -193,116 +187,109 @@ export function ProfileScreen({
                 aria-label="Настройки"
                 title="Настройки и статистика"
                 onClick={onOpenStats}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/35 bg-sky-100/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-lg transition hover:bg-sky-100/30"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/35 bg-sky-100/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-lg transition hover:bg-sky-100/30"
               >
                 <Settings className="h-[18px] w-[18px]" />
               </button>
-              <button type="button" onClick={onLogout} aria-label="Выйти из аккаунта" title="Выйти" className="flex h-10 items-center justify-center gap-1 rounded-full border border-sky-100/25 bg-slate-950/30 px-2 text-[9px] font-bold text-slate-100 shadow-sm backdrop-blur-lg transition hover:border-rose-100/40 hover:text-rose-100">
-                <LogOut className="h-3.5 w-3.5" />Выйти
+              <button type="button" onClick={onLogout} aria-label="Выйти из аккаунта" title="Выйти" className="flex h-9 shrink-0 items-center justify-center gap-1 rounded-full border border-sky-100/25 bg-slate-950/30 px-2 text-[9px] font-bold text-slate-100 shadow-sm backdrop-blur-lg transition hover:border-rose-100/40 hover:text-rose-100">
+                <LogOut className="h-3.5 w-3.5" /><span>Выйти</span>
               </button>
             </div>
           </div>
-
-          <div className="absolute left-3 top-[calc(env(safe-area-inset-top)+82px)] z-10 flex flex-col gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-xl border border-white/40 bg-sky-100/20 px-2.5 py-1.5 text-xs font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-lg">
-              <Star className="h-3.5 w-3.5 fill-sky-100 text-sky-100" /> {starCount}/5
+          <div className="mt-2 flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-xl border border-white/40 bg-sky-100/20 px-2.5 py-1 text-[11px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-lg">
+              <Star className="h-3 w-3 fill-sky-100 text-sky-100" /> {starCount}/5
             </span>
-            <span className="rounded-xl border border-white/40 bg-sky-100/20 px-2.5 py-1.5 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-lg">
+            <span className="rounded-xl border border-white/40 bg-sky-100/20 px-2.5 py-1 text-[11px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-lg">
               Ур. {rankLevel}
             </span>
           </div>
+        </header>
 
-        </section>
+        {/* The only elastic zone: it reveals more portrait on taller screens. */}
+        <div aria-hidden="true" className="min-h-0 flex-1" />
 
-        {/* Name and detail action sit at the bottom edge of the hero, like the reference. */}
-        <div className="mx-3 mb-2.5 px-1">
-          <p className="mb-1 truncate text-[10px] font-semibold text-cyan-100/85">{activeHeroName} · {activeHeroRank}</p>
-          <div className="flex items-center justify-between gap-2">
-            {editingName ? (
-              <form onSubmit={saveName} className="min-w-0 flex-1">
-                <label htmlFor="profile-display-name" className="sr-only">Имя в профиле</label>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    id="profile-display-name"
-                    autoFocus
-                    value={draftName}
-                    onChange={(event) => setDraftName(event.target.value)}
-                    maxLength={24}
-                    className="h-9 min-w-0 flex-1 rounded-lg border border-sky-200/30 bg-[#0c1624]/90 px-2 text-base font-semibold text-sky-50 outline-none focus:border-sky-200/60"
-                    aria-invalid={!!nameError}
-                  />
-                  <button type="submit" disabled={savingName} className="flex h-9 shrink-0 items-center rounded-lg border border-sky-200/30 bg-sky-100/10 px-2.5 text-xs font-semibold text-sky-50 disabled:opacity-50">
-                    {savingName ? 'Сохранение…' : 'Сохранить'}
-                  </button>
-                  <button type="button" disabled={savingName} onClick={() => { setEditingName(false); setDraftName(user.name); setNameError(''); }} aria-label="Отменить изменение имени" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-300 disabled:opacity-50">
-                    <X className="h-4 w-4" />
+        {/* Compact lower stack: identity, workshop and action remain adjacent. */}
+        <section className="relative z-10 flex shrink-0 flex-col gap-3 px-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">
+          <div className="px-1">
+            <p className="mb-1 truncate text-[10px] font-semibold text-cyan-100/85">{activeHeroName} · {activeHeroRank}</p>
+            <div className="flex items-center justify-between gap-2">
+              {editingName ? (
+                <form onSubmit={saveName} className="min-w-0 flex-1">
+                  <label htmlFor="profile-display-name" className="sr-only">Имя в профиле</label>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      id="profile-display-name"
+                      autoFocus
+                      value={draftName}
+                      onChange={(event) => setDraftName(event.target.value)}
+                      maxLength={24}
+                      className="h-9 min-w-0 flex-1 rounded-lg border border-sky-200/30 bg-[#0c1624]/90 px-2 text-base font-semibold text-sky-50 outline-none focus:border-sky-200/60"
+                      aria-invalid={!!nameError}
+                    />
+                    <button type="submit" disabled={savingName} className="flex h-9 shrink-0 items-center rounded-lg border border-sky-200/30 bg-sky-100/10 px-2.5 text-xs font-semibold text-sky-50 disabled:opacity-50">
+                      {savingName ? 'Сохранение…' : 'Сохранить'}
+                    </button>
+                    <button type="button" disabled={savingName} onClick={() => { setEditingName(false); setDraftName(user.name); setNameError(''); }} aria-label="Отменить изменение имени" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-300 disabled:opacity-50">
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                  {nameError && <p role="alert" className="mt-1 text-[10px] text-rose-200">{nameError}</p>}
+                </form>
+              ) : (
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <h1 className="font-hero min-w-0 truncate text-[26px] font-semibold leading-none tracking-wide text-[#eef6ff] drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+                    {user.name} · {level.name}
+                  </h1>
+                  <button type="button" onClick={() => { setDraftName(user.name); setNameError(''); setEditingName(true); }} aria-label="Изменить имя" title="Изменить имя" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sky-200/25 bg-[#18283b]/80 text-sky-100/90 backdrop-blur-md">
+                    <Pencil className="h-3.5 w-3.5" />
                   </button>
                 </div>
-                {nameError && <p role="alert" className="mt-1 text-[10px] text-rose-200">{nameError}</p>}
-              </form>
-            ) : (
-              <div className="flex min-w-0 items-center gap-1.5">
-                <h1 className="font-hero min-w-0 truncate text-[26px] font-semibold leading-none tracking-wide text-[#eef6ff] drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
-                  {user.name} · {level.name}
-                </h1>
-                <button type="button" onClick={() => { setDraftName(user.name); setNameError(''); setEditingName(true); }} aria-label="Изменить имя" title="Изменить имя" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sky-200/25 bg-[#18283b]/80 text-sky-100/90 backdrop-blur-md">
-                  <Pencil className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            )}
-            <button
-              onClick={onOpenDetails}
-              className="flex shrink-0 items-center rounded-lg border border-sky-200/20 bg-[#18283b]/80 px-3 py-1.5 text-xs font-medium text-sky-100/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] backdrop-blur-md transition active:scale-95"
-            >
-              В профиль
-            </button>
-          </div>
-          {cloudMode && accountStatus && !accountStatus.includes('обновлена') && <p className="mt-1 text-[9px] leading-relaxed text-cyan-100/70">{accountStatus}</p>}
-          <div className="mt-2 flex flex-col items-start gap-1.5">
-            <div className="flex w-full items-center gap-1.5">
+              )}
+              <button onClick={onOpenDetails} className="flex shrink-0 items-center rounded-lg border border-sky-200/20 bg-[#18283b]/80 px-3 py-1.5 text-xs font-medium text-sky-100/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] backdrop-blur-md transition active:scale-95">
+                В профиль
+              </button>
+            </div>
+            {cloudMode && accountStatus && !accountStatus.includes('обновлена') && <p className="mt-1 text-[9px] leading-relaxed text-cyan-100/70">{accountStatus}</p>}
+            <div className="mt-2 flex items-center gap-1.5">
               <button onClick={onOpenHeroes} className="flex items-center gap-1 rounded-full border border-white/30 bg-sky-100/15 px-2.5 py-1.5 text-[9px] font-semibold text-sky-50 shadow-sm backdrop-blur-md"><UsersRound className="h-3 w-3" /> Сменить героиню</button>
               <button onClick={onOpenHeroes} className="flex items-center gap-1 rounded-full border border-white/30 bg-sky-100/15 px-2.5 py-1.5 text-[9px] font-semibold text-sky-50 shadow-sm backdrop-blur-md"><Shirt className="h-3 w-3" /> Гардероб</button>
             </div>
           </div>
-        </div>
 
-        {/* Workshop equipment */}
-        <section className="mx-3 mb-3 rounded-2xl border border-sky-200/25 bg-gradient-to-b from-[#172536]/78 to-[#101b29]/82 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_8px_24px_rgba(0,0,0,0.3)] backdrop-blur-xl">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="font-display text-[14px] font-bold tracking-wider text-[#dce8f5]">МОЯ МАСТЕРСКАЯ</h2>
-            <span className="rounded-full border border-sky-200/25 bg-[#1e3147]/80 px-2.5 py-0.5 text-[11px] font-medium text-sky-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]">
-              Крафт {Math.min(4, schemes.length)}/4
-            </span>
-          </div>
-          <div className="grid grid-cols-4 gap-2.5">
-            {workshopItems.map((item) => {
-              const unlocked = Boolean(workshopProgress.unlocked?.[item.id]);
-              const itemLevel = (workshopProgress.levels?.[item.id] ?? 1) as 1 | 2;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setSelectedWorkshopId(item.id)}
-                  aria-label={`Подробности: ${item.title}`}
-                  className={`flex min-h-[128px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-center shadow-[inset_0_2px_10px_rgba(186,230,253,0.12),0_4px_10px_rgba(0,0,0,0.3)] transition active:scale-[0.97] ${unlocked ? 'border-cyan-100/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 hover:border-cyan-100/65' : 'border-slate-500/25 bg-slate-950/35 opacity-70 hover:border-sky-100/40'}`}
-                >
-                  <img src={item.icon} alt="" className="h-[52px] w-[58px] object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.55)]" />
-                  <span className="block max-w-full truncate text-[9px] font-semibold leading-tight text-sky-50">{item.shortLabel}</span>
-                  <span className="line-clamp-2 block text-[8px] leading-tight text-sky-100/70">{item.cardBenefit}</span>
-                  <span className="block truncate text-[7px] font-semibold leading-tight text-cyan-100/85">{item.bonusAtLevel(itemLevel)}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+          <section className="rounded-2xl border border-sky-200/25 bg-gradient-to-b from-[#172536]/78 to-[#101b29]/88 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_8px_24px_rgba(0,0,0,0.3)] backdrop-blur-xl">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h2 className="font-display text-[14px] font-bold tracking-wider text-[#dce8f5]">МОЯ МАСТЕРСКАЯ</h2>
+              <span className="rounded-full border border-sky-200/25 bg-[#1e3147]/80 px-2.5 py-0.5 text-[11px] font-medium text-sky-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]">
+                Крафт {Math.min(4, schemes.length)}/4
+              </span>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {workshopItems.map((item) => {
+                const unlocked = Boolean(workshopProgress.unlocked?.[item.id]);
+                const itemLevel = (workshopProgress.levels?.[item.id] ?? 1) as 1 | 2;
+                const cardBonus = item.id === 'needle-case' ? `+${itemLevel * 100} команде` : item.bonusAtLevel(itemLevel);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSelectedWorkshopId(item.id)}
+                    aria-label={`Подробности: ${item.title}`}
+                    className={`flex min-h-[112px] min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1.5 text-center shadow-[inset_0_2px_10px_rgba(186,230,253,0.12),0_4px_10px_rgba(0,0,0,0.3)] transition active:scale-[0.97] ${unlocked ? 'border-cyan-100/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 hover:border-cyan-100/65' : 'border-slate-500/25 bg-slate-950/35 opacity-70 hover:border-sky-100/40'}`}
+                  >
+                    <img src={item.icon} alt="" className="h-[38px] w-[50px] shrink-0 object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.55)]" />
+                    <span className="block max-w-full truncate text-[9px] font-semibold leading-tight text-sky-50">{item.shortLabel}</span>
+                    <span className="line-clamp-2 w-full break-words text-[9px] leading-tight text-sky-100/70">{item.cardBenefit}</span>
+                    <span className="block max-w-full whitespace-normal break-words text-[9px] font-semibold leading-tight text-cyan-100/85">{cardBonus}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
-
-      </div>
-      <footer className="fixed inset-x-0 z-30 visual-bottom-action px-3">
-        <div className="mx-auto max-w-[430px]">
           <button
             onClick={onOpenSchemes}
-            className="relative flex h-[50px] w-full items-center justify-center overflow-hidden rounded-xl border border-[#dcf8ff]/90 bg-gradient-to-b from-[#c4f4ff] via-[#85dcf7] to-[#5cbce3] text-[17px] font-extrabold tracking-[0.12em] text-[#0c2740] shadow-[0_0_26px_rgba(125,211,252,0.55),inset_0_2px_4px_rgba(255,255,255,0.9),inset_0_-2px_6px_rgba(14,116,144,0.35)] transition active:scale-[0.98]"
+            className="relative flex h-[50px] w-full shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#dcf8ff]/90 bg-gradient-to-b from-[#c4f4ff] via-[#85dcf7] to-[#5cbce3] text-[17px] font-extrabold tracking-[0.12em] text-[#0c2740] shadow-[0_0_26px_rgba(125,211,252,0.55),inset_0_2px_4px_rgba(255,255,255,0.9),inset_0_-2px_6px_rgba(14,116,144,0.35)] transition active:scale-[0.98]"
           >
             <span aria-hidden="true" className="pointer-events-none absolute left-2.5 flex items-center gap-1 text-white/55">
               <Snowflake className="h-5 w-5" />
@@ -314,8 +301,8 @@ export function ProfileScreen({
               <Snowflake className="h-5 w-5" />
             </span>
           </button>
-        </div>
-      </footer>
+        </section>
+      </div>
       {selectedWorkshopItem && (
         <div
           role="presentation"
