@@ -1,30 +1,44 @@
-import type { HeroSelection } from '@/lib/store';
+import type { HeroSelection, WorkshopItemId } from '@/lib/store';
 
 export interface WorkshopItem {
-  id: string;
+  id: WorkshopItemId;
   icon: string;
   title: string;
   subtitle: string;
   shortLabel: string;
+  unlockCondition: string;
+  bonusDescription: string;
+  bonusAtLevel: (level: 1 | 2) => string;
 }
 
-const vyunaLevelOneWorkshop: WorkshopItem[] = [
-  { id: 'hoop', icon: '/workshop/level-1/embroidery-hoop.webp', title: 'Пяльцы', subtitle: 'для вышивки', shortLabel: 'Пяльцы' },
-  { id: 'scissors', icon: '/workshop/level-1/scissors.webp', title: 'Ножницы', subtitle: 'для шитья', shortLabel: 'Ножницы' },
-  { id: 'thread', icon: '/workshop/level-1/thread-spool.webp', title: 'Нитки', subtitle: 'мулине', shortLabel: 'Мулине' },
-  { id: 'needle-case', icon: '/workshop/level-1/wooden-spool.webp', title: 'Футляр', subtitle: 'для игл', shortLabel: 'Футляр' },
+export const WORKSHOP_ITEMS: readonly WorkshopItem[] = [
+  {
+    id: 'hoop', icon: '/workshop/level-1/embroidery-hoop.webp', title: 'Пяльцы', subtitle: 'для вышивки', shortLabel: 'Пяльцы',
+    unlockCondition: 'Доступны на старте · открывают участие в турнирах',
+    bonusDescription: 'Фора на старте состязаний Лиг',
+    bonusAtLevel: (level) => `+${level === 1 ? 5 : 10} сек.`,
+  },
+  {
+    id: 'needle', icon: '/workshop/needle.svg', title: 'Игла', subtitle: 'для точных стежков', shortLabel: 'Игла',
+    unlockCondition: 'Загрузите хотя бы одну схему',
+    bonusDescription: 'Дополнительные стежки в личный зачёт Лиги',
+    bonusAtLevel: (level) => `+${level * 100} стежков`,
+  },
+  {
+    id: 'thread', icon: '/workshop/level-1/thread-spool.webp', title: 'Нить', subtitle: 'мулине', shortLabel: 'Нить',
+    unlockCondition: '100 крестиков в трекере или первый сданный отчёт',
+    bonusDescription: 'Дополнительные попытки в активностях Лиг',
+    bonusAtLevel: (level) => `+${level} попытк${level === 1 ? 'а' : 'и'}`,
+  },
+  {
+    id: 'needle-case', icon: '/workshop/needle-case.svg', title: 'Ёмкость', subtitle: 'для игл', shortLabel: 'Ёмкость',
+    unlockCondition: 'Завершите хотя бы один турнир',
+    bonusDescription: 'Стежки в общий командный зачёт Лиги',
+    bonusAtLevel: (level) => `+${level * 100} командных стежков`,
+  },
 ];
 
-// Keep the current second-stage art in place; it becomes visible again at Вьюна II and above.
-const vyunaLevelTwoWorkshop: WorkshopItem[] = [
-  { id: 'stand', icon: '/workshop/embroidery-stand.png', title: 'Настольный', subtitle: 'станок', shortLabel: 'Станок' },
-  { id: 'scissors', icon: '/workshop/scissors.png', title: 'Ножницы', subtitle: 'цапли', shortLabel: 'Ножницы' },
-  { id: 'magnet', icon: '/workshop/snowflake.png', title: 'Магнит-', subtitle: 'игольник', shortLabel: 'Магнит' },
-  { id: 'lamp', icon: '/workshop/lamp.png', title: 'Лампа для', subtitle: 'рукоделия', shortLabel: 'Лампа' },
-];
 
-export function getWorkshopItems(selection: HeroSelection): readonly WorkshopItem[] {
-  return selection.heroId === 'vyuna' && selection.stage === 1
-    ? vyunaLevelOneWorkshop
-    : vyunaLevelTwoWorkshop;
+export function getWorkshopItems(_selection: HeroSelection): readonly WorkshopItem[] {
+  return WORKSHOP_ITEMS;
 }

@@ -5,10 +5,11 @@ import type { Backstitch, Knot, PaletteColor } from './stitch';
 // ---------- Типы ----------
 
 export interface UserProfile {
+  id?: string;
+  email?: string;
   name: string;
   joinedAt: number;
   photo?: string;
-  telegram?: boolean;
 }
 
 export interface DailyProgress {
@@ -85,6 +86,95 @@ export interface TournamentState {
   joinedTournamentIds?: string[];
   tournamentMemberships?: Record<string, TournamentMembership>;
   activeTournamentId?: string | null;
+}
+
+export type WorkshopItemId = 'hoop' | 'needle' | 'thread' | 'needle-case';
+export type WorkshopLevel = 1 | 2;
+
+export interface WorkshopItemProgress {
+  unlocked: Record<WorkshopItemId, boolean>;
+  active: Record<WorkshopItemId, boolean>;
+  levels: Record<WorkshopItemId, WorkshopLevel>;
+  hasSubmittedReport: boolean;
+  completedTournamentIds: string[];
+}
+
+export const DEFAULT_WORKSHOP_PROGRESS: WorkshopItemProgress = {
+  unlocked: { hoop: true, needle: false, thread: false, 'needle-case': false },
+  active: { hoop: true, needle: false, thread: false, 'needle-case': false },
+  levels: { hoop: 1, needle: 1, thread: 1, 'needle-case': 1 },
+  hasSubmittedReport: false,
+  completedTournamentIds: [],
+};
+
+export interface LeagueScoreState {
+  personalStitches: number;
+  teamStitches: number;
+  startAdvantageSeconds: number;
+  extraAttempts: number;
+}
+
+const LEAGUE_BONUS_BY_LEVEL: Record<WorkshopItemId, (level: WorkshopLevel) => Partial<LeagueScoreState>> = {
+  hoop: (level) => ({ startAdvantageSeconds: level === 1 ? 5 : 10 }),
+  needle: (level) => ({ personalStitches: level * 100 }),
+  thread: (level) => ({ extraAttempts: level }),
+  'needle-case': (level) => ({ teamStitches: level * 100 }),
+};
+
+export function getLeagueWorkshopBonus(progress: WorkshopItemProgress, itemId: WorkshopItemId): Partial<LeagueScoreState> {
+  const safe = { ...DEFAULT_WORKSHOP_PROGRESS, ...progress };
+  if (!safe.unlocked?.[itemId] || !safe.active?.[itemId]) return {};
+  const level = safe.levels?.[itemId] === 2 ? 2 : 1;
+  return LEAGUE_BONUS_BY_LEVEL[itemId](level);
+}
+
+export function applyWorkshopBonusesToLeague(
+  base: LeagueScoreState,
+  progress: WorkshopItemProgress,
+): LeagueScoreState {
+  const result = { ...base };
+  (Object.keys(LEAGUE_BONUS_BY_LEVEL) as WorkshopItemId[]).forEach((itemId) => {
+    const bonus = getLeagueWorkshopBonus(progress, itemId);
+    result.personalStitches += bonus.personalStitches ?? 0;
+    result.teamStitches += bonus.teamStitches ?? 0;
+    result.startAdvantageSeconds += bonus.startAdvantageSeconds ?? 0;
+    result.extraAttempts += bonus.extraAttempts ?? 0;
+  });
+  return result;
+}
+
+export function reconcileWorkshopProgress(
+  progress: WorkshopItemProgress,
+  input: { schemeCount: number; stitchedCrosses: number; completedTournamentIds: string[] },
+): WorkshopItemProgress {
+  const completedTournamentIds = [...new Set([...(progress.completedTournamentIds ?? []), ...input.completedTournamentIds])];
+  return {
+    ...DEFAULT_WORKSHOP_PROGRESS,
+    ...progress,
+    unlocked: {
+      ...DEFAULT_WORKSHOP_PROGRESS.unlocked,
+      ...(progress.unlocked ?? {}),
+      hoop: true,
+      needle: Boolean(progress.unlocked?.needle || input.schemeCount > 0),
+      thread: Boolean(progress.unlocked?.thread || input.stitchedCrosses >= 100 || progress.hasSubmittedReport),
+      'needle-case': Boolean(progress.unlocked?.['needle-case'] || completedTournamentIds.length > 0),
+    },
+    active: { ...DEFAULT_WORKSHOP_PROGRESS.active, ...(progress.active ?? {}) },
+    levels: { ...DEFAULT_WORKSHOP_PROGRESS.levels, ...(progress.levels ?? {}) },
+    completedTournamentIds,
+  };
+}
+
+export function toggleWorkshopItem(progress: WorkshopItemProgress, itemId: WorkshopItemId): WorkshopItemProgress {
+  const safe = reconcileWorkshopProgress(progress, { schemeCount: 0, stitchedCrosses: 0, completedTournamentIds: [] });
+  if (!safe.unlocked[itemId]) return safe;
+  return { ...safe, active: { ...safe.active, [itemId]: !safe.active[itemId] } };
+}
+
+export function upgradeWorkshopItem(progress: WorkshopItemProgress, itemId: WorkshopItemId): WorkshopItemProgress {
+  const safe = reconcileWorkshopProgress(progress, { schemeCount: 0, stitchedCrosses: 0, completedTournamentIds: [] });
+  if (!safe.unlocked[itemId] || safe.levels[itemId] >= 2) return safe;
+  return { ...safe, levels: { ...safe.levels, [itemId]: 2 } };
 }
 
 export function isJoinedTournament(state: TournamentState, tournamentId: string): boolean {
@@ -268,12 +358,88 @@ export const celebrationPreviews: Record<'stage' | 'workshop', HeroCelebrationPr
   },
 };
 
-// ---------- Хук локального хранилища (демо-режим) ----------
+// ---------- Account-scoped local cache with optional cloud sync ----------
+
+const ACCOUNT_STORAGE_PREFIX = 'hobbyleague:account:';
+const LEGACY_MIGRATION_KEY = 'hobbyleague:legacy-progress-migrated';
+export const ACCOUNT_PROGRESS_EVENT = 'hobbyleague:account-progress-change';
+let activeStorageAccountId: string | null = null;
+
+function scopedStorageKey(key: string, userId = activeStorageAccountId): string {
+  return userId ? `${ACCOUNT_STORAGE_PREFIX}${encodeURIComponent(userId)}:${key}` : key;
+}
+
+export function setActiveStorageAccount(userId: string | null): void {
+  activeStorageAccountId = userId;
+}
+
+export type AccountProgressSnapshot = Record<string, unknown>;
+
+export function readLegacyProgressSnapshot(): AccountProgressSnapshot {
+  const snapshot: AccountProgressSnapshot = {};
+  try {
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index);
+      if (!key?.startsWith('hobbyleague:') || key === 'hobbyleague:user' || key.startsWith('hobbyleague:account:') || key.startsWith('hobbyleague:local-auth:')) continue;
+      const raw = localStorage.getItem(key);
+      if (raw === null) continue;
+      try { snapshot[key] = JSON.parse(raw) as unknown; } catch { /* skip malformed legacy cache */ }
+    }
+  } catch { /* localStorage may be unavailable */ }
+  return snapshot;
+}
+
+export function migrateLegacyProgressToAccount(userId: string): void {
+  try {
+    if (localStorage.getItem(LEGACY_MIGRATION_KEY) === '1') return;
+    const snapshot = readLegacyProgressSnapshot();
+    restoreAccountProgressSnapshot(userId, snapshot, false);
+    localStorage.setItem(LEGACY_MIGRATION_KEY, '1');
+  } catch { /* local-only fallback remains usable */ }
+}
+
+export function readAccountProgressSnapshot(userId: string): AccountProgressSnapshot {
+  const snapshot: AccountProgressSnapshot = {};
+  const prefix = `${ACCOUNT_STORAGE_PREFIX}${encodeURIComponent(userId)}:`;
+  try {
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index);
+      if (!key?.startsWith(prefix)) continue;
+      const raw = localStorage.getItem(key);
+      if (raw === null) continue;
+      try { snapshot[key.slice(prefix.length)] = JSON.parse(raw) as unknown; } catch { /* skip malformed cache */ }
+    }
+  } catch { /* localStorage may be unavailable */ }
+  return snapshot;
+}
+
+export function restoreAccountProgressSnapshot(userId: string, snapshot: AccountProgressSnapshot, replace = true): void {
+  const prefix = `${ACCOUNT_STORAGE_PREFIX}${encodeURIComponent(userId)}:`;
+  try {
+    if (replace) {
+      for (let index = localStorage.length - 1; index >= 0; index--) {
+        const key = localStorage.key(index);
+        if (key?.startsWith(prefix)) localStorage.removeItem(key);
+      }
+    }
+    Object.entries(snapshot).forEach(([key, value]) => {
+      if (!key.startsWith('hobbyleague:') || key === 'hobbyleague:user' || key.startsWith('hobbyleague:account:')) return;
+      localStorage.setItem(`${prefix}${key}`, JSON.stringify(value));
+    });
+  } catch { /* cache restore is best-effort */ }
+}
+
+function notifyAccountProgressChange(): void {
+  if (activeStorageAccountId && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(ACCOUNT_PROGRESS_EVENT, { detail: { userId: activeStorageAccountId } }));
+  }
+}
 
 export function usePersistent<T>(key: string, initial: T) {
+  const storageKey = scopedStorageKey(key);
   const [value, setValue] = useState<T>(() => {
     try {
-      const raw = localStorage.getItem(key);
+      const raw = localStorage.getItem(storageKey);
       return raw ? (JSON.parse(raw) as T) : initial;
     } catch {
       return initial;
@@ -284,14 +450,15 @@ export function usePersistent<T>(key: string, initial: T) {
       setValue((prev) => {
         const next = typeof v === 'function' ? (v as (p: T) => T)(prev) : v;
         try {
-          localStorage.setItem(key, JSON.stringify(next));
+          localStorage.setItem(storageKey, JSON.stringify(next));
+          notifyAccountProgressChange();
         } catch {
-          // хранилище переполнено — молча пропускаем в демо
+          // UI remains available if browser storage is blocked or full.
         }
         return next;
       });
     },
-    [key]
+    [storageKey]
   );
   return [value, set] as const;
 }

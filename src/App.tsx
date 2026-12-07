@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { LoginScreen } from '@/screens/LoginScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
 import { StatsScreen } from '@/screens/StatsScreen';
@@ -10,10 +10,12 @@ const TournamentScreen = lazy(() => import('@/screens/TournamentScreen').then((m
 const TournamentsListScreen = lazy(() => import('@/screens/TournamentsListScreen').then((module) => ({ default: module.TournamentsListScreen })));
 const AdminTournamentsScreen = lazy(() => import('@/screens/AdminTournamentsScreen').then((module) => ({ default: module.AdminTournamentsScreen })));
 import { ACTIVE_TOURNAMENTS } from '@/lib/tournaments';
-import { CUSTOM_TOURNAMENTS_STORAGE_KEY, defaultHeroSelection, removeSchemeFromTournamentMemberships, usePersistent } from '@/lib/store';
-import type { DailyProgress, HeroSelection, Scheme, SchemeProgress, TournamentEvent, TournamentState, UserProfile } from '@/lib/store';
+import { ACCOUNT_PROGRESS_EVENT, CUSTOM_TOURNAMENTS_STORAGE_KEY, DEFAULT_WORKSHOP_PROGRESS, countStitched, defaultHeroSelection, isJoinedTournament, migrateLegacyProgressToAccount, readAccountProgressSnapshot, reconcileWorkshopProgress, removeSchemeFromTournamentMemberships, restoreAccountProgressSnapshot, setActiveStorageAccount, toggleWorkshopItem, upgradeWorkshopItem, usePersistent } from '@/lib/store';
+import type { DailyProgress, HeroSelection, Scheme, SchemeProgress, TournamentEvent, TournamentState, UserProfile, WorkshopItemProgress } from '@/lib/store';
 import { base64ToBytes } from '@/lib/stitch';
-import { getTelegramProfile, isInTelegram } from '@/lib/telegram';
+import { clearStoredSession, hasCloudAuth, loadCloudProgress, readStoredSession, registerWithEmail, saveCloudProgress, signInWithEmail, signOut } from '@/lib/auth';
+import type { AuthResult, AuthSession } from '@/lib/auth';
+import type { AuthFormMode } from '@/screens/LoginScreen';
 
 type Tab = 'profile' | 'schemes' | 'tournament';
 type HeroReturnScreen = 'profile' | 'hero';
@@ -77,7 +79,94 @@ function localDateKey(date = new Date()): string {
 }
 
 export default function App() {
-  const [user, setUser] = usePersistent<UserProfile | null>('hobbyleague:user', null);
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [cloudReady, setCloudReady] = useState(hasCloudAuth());
+  const [accountStatus, setAccountStatus] = useState('');
+
+  const activateSession = useCallback(async (nextSession: AuthSession) => {
+    migrateLegacyProgressToAccount(nextSession.user.id);
+    setActiveStorageAccount(nextSession.user.id);
+    if (nextSession.mode === 'cloud') {
+      try {
+        const cloudSnapshot = await loadCloudProgress(nextSession);
+        if (cloudSnapshot) restoreAccountProgressSnapshot(nextSession.user.id, cloudSnapshot, true);
+        else await saveCloudProgress(nextSession, readAccountProgressSnapshot(nextSession.user.id));
+        setCloudReady(true);
+        setAccountStatus('Облачная копия прогресса синхронизируется.');
+      } catch {
+        setCloudReady(false);
+        setAccountStatus('Облако временно недоступно: прогресс сохранён в локальном кэше и будет синхронизирован при восстановлении связи.');
+      }
+    } else {
+      setCloudReady(false);
+      setAccountStatus('Локальный аккаунт: прогресс доступен на этом устройстве. Для входа с других устройств подключите Supabase.');
+    }
+    setSession(nextSession);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void readStoredSession().then(async (stored) => {
+      if (!stored || cancelled) return;
+      await activateSession(stored);
+    }).finally(() => {
+      if (!cancelled) setAuthLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [activateSession]);
+
+  useEffect(() => {
+    if (!session || session.mode !== 'cloud') return;
+    let timer: number | undefined;
+    const queueSync = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        void saveCloudProgress(session, readAccountProgressSnapshot(session.user.id)).then(() => {
+          setCloudReady(true);
+          setAccountStatus('Облачная копия прогресса обновлена.');
+        }).catch(() => {
+          setCloudReady(false);
+          setAccountStatus('Нет связи с облаком: данные остаются в локальном кэше и будут отправлены позже.');
+        });
+      }, 900);
+    };
+    const onStorageChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ userId: string }>).detail;
+      if (detail?.userId === session.user.id) queueSync();
+    };
+    window.addEventListener(ACCOUNT_PROGRESS_EVENT, onStorageChange);
+    window.addEventListener('online', queueSync);
+    queueSync();
+    return () => {
+      window.removeEventListener(ACCOUNT_PROGRESS_EVENT, onStorageChange);
+      window.removeEventListener('online', queueSync);
+      window.clearTimeout(timer);
+    };
+  }, [session]);
+
+  const handleAuth = async (mode: AuthFormMode, email: string, password: string): Promise<AuthResult> => {
+    const result = mode === 'register'
+      ? await registerWithEmail(email, password, '')
+      : { session: await signInWithEmail(email, password) };
+    if (result.session) await activateSession(result.session);
+    return result;
+  };
+
+  const handleLogout = () => {
+    const previousSession = session;
+    setActiveStorageAccount(null);
+    setSession(null);
+    setAccountStatus('');
+    if (previousSession) void signOut(previousSession).catch(() => clearStoredSession());
+  };
+
+  if (authLoading) return <div className="min-h-dvh bg-[#0c1624]" aria-label="Проверка сессии" />;
+  if (!session) return <LoginScreen onSubmit={handleAuth} cloudReady={cloudReady} notice={accountStatus || undefined} />;
+  return <AuthenticatedApp key={session.user.id} user={session.user} onLogout={() => void handleLogout()} accountStatus={accountStatus} cloudMode={session.mode === 'cloud'} />;
+}
+
+function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: UserProfile & { id: string; email: string }; onLogout: () => void; accountStatus: string; cloudMode: boolean }) {
   const [schemes, setSchemes] = usePersistent<Scheme[]>('hobbyleague:schemes', []);
   const [tournament, setTournament] = usePersistent<TournamentState>(
     'hobbyleague:tournament',
@@ -86,6 +175,14 @@ export default function App() {
   const [customTournaments, setCustomTournaments] = usePersistent<TournamentEvent[]>(
     CUSTOM_TOURNAMENTS_STORAGE_KEY,
     []
+  );
+  const [workshopProgress, setWorkshopProgress] = usePersistent<WorkshopItemProgress>(
+    'hobbyleague:workshop-progress',
+    DEFAULT_WORKSHOP_PROGRESS,
+  );
+  const [tournamentDeadlines, setTournamentDeadlines] = usePersistent<Record<string, number>>(
+    'hobbyleague:tournament-deadlines',
+    {},
   );
   const [tab, setTab] = useState<Tab>('profile');
   const [heroSelection, setHeroSelection] = usePersistent<HeroSelection>('hobbyleague:hero-selection', defaultHeroSelection);
@@ -96,16 +193,6 @@ export default function App() {
   const [heroesOpen, setHeroesOpen] = useState(false);
   const [heroesReturnScreen, setHeroesReturnScreen] = useState<HeroReturnScreen>('profile');
   const [trackerId, setTrackerId] = useState<string | null>(null);
-
-  const tg = getTelegramProfile();
-
-  // если приложение открыто внутри Telegram — подставляем настоящий профиль
-  useEffect(() => {
-    if (!user && tg) {
-      setUser({ name: tg.name, photo: tg.photo, telegram: true, joinedAt: Date.now() });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -126,23 +213,44 @@ export default function App() {
     };
   }, []);
 
-  if (!user) {
-    return (
-      <LoginScreen
-        inTelegram={isInTelegram()}
-        onLogin={() =>
-          setUser(
-            tg
-              ? { name: tg.name, photo: tg.photo, telegram: true, joinedAt: Date.now() }
-              : { name: 'Гостья Лиги', joinedAt: Date.now() }
-          )
-        }
-      />
-    );
-  }
+  const allTournamentEvents = [
+    ...customTournaments,
+    ...ACTIVE_TOURNAMENTS.map((event) => ({ ...event, endsAt: tournamentDeadlines[event.id] ?? event.endsAt })),
+  ];
+  const stitchedCrosses = schemes.reduce((total, scheme) => total + countStitched(scheme), 0);
+
+  useEffect(() => {
+    const missingDeadlines = ACTIVE_TOURNAMENTS.filter((event) => tournamentDeadlines[event.id] === undefined);
+    if (missingDeadlines.length) {
+      setTournamentDeadlines((previous) => Object.fromEntries([
+        ...Object.entries(previous),
+        ...missingDeadlines.map((event) => [event.id, event.endsAt]),
+      ]));
+    }
+  }, [tournamentDeadlines, setTournamentDeadlines]);
+
+  useEffect(() => {
+    const syncWorkshopUnlocks = () => {
+      const completionEvents = [...customTournaments, ...ACTIVE_TOURNAMENTS.map((event) => ({
+        ...event,
+        endsAt: tournamentDeadlines[event.id] ?? event.endsAt,
+      }))];
+      const completedIds = completionEvents
+        .filter((event) => isJoinedTournament(tournament, event.id) && event.endsAt <= Date.now())
+        .map((event) => event.id);
+      const nextProgress = reconcileWorkshopProgress(workshopProgress, {
+        schemeCount: schemes.length,
+        stitchedCrosses,
+        completedTournamentIds: completedIds,
+      });
+      if (JSON.stringify(nextProgress) !== JSON.stringify(workshopProgress)) setWorkshopProgress(nextProgress);
+    };
+    syncWorkshopUnlocks();
+    const completionTimer = window.setInterval(syncWorkshopUnlocks, 60_000);
+    return () => window.clearInterval(completionTimer);
+  }, [schemes.length, stitchedCrosses, tournament, customTournaments, tournamentDeadlines, workshopProgress, setWorkshopProgress]);
 
   const trackerScheme = trackerId ? schemes.find((s) => s.id === trackerId) : null;
-  const allTournamentEvents = [...customTournaments, ...ACTIVE_TOURNAMENTS];
   const activeTournament = tournament.activeTournamentId
     ? allTournamentEvents.find((event) => event.id === tournament.activeTournamentId) ?? null
     : null;
@@ -269,6 +377,12 @@ export default function App() {
           <ProfileScreen
             user={user}
             schemes={schemes}
+            workshopProgress={workshopProgress}
+            accountStatus={accountStatus}
+            cloudMode={cloudMode}
+            onLogout={onLogout}
+            onToggleWorkshopItem={(id) => setWorkshopProgress((previous) => toggleWorkshopItem(previous, id))}
+            onUpgradeWorkshopItem={(id) => setWorkshopProgress((previous) => upgradeWorkshopItem(previous, id))}
             onOpenTournament={() => setTab('tournament')}
             onOpenSchemes={() => setTab('schemes')}
             onOpenStats={() => setStatsOpen(true)}
@@ -300,6 +414,10 @@ export default function App() {
                 onOpenTracker={(id) => setTrackerId(id)}
                 onBack={() => setTournament((prev) => ({ ...prev, activeTournamentId: undefined }))}
                 userName={user.name}
+                onReportSubmitted={() => setWorkshopProgress((previous) => reconcileWorkshopProgress(
+                  { ...previous, hasSubmittedReport: true },
+                  { schemeCount: schemes.length, stitchedCrosses, completedTournamentIds: previous.completedTournamentIds ?? [] },
+                ))}
               />
             ) : (
               <TournamentsListScreen

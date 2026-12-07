@@ -1,23 +1,33 @@
+import { useState } from 'react';
 import {
   Award,
   Grid3X3,
+  LogOut,
   Settings,
   Snowflake,
   Spool,
   Star,
   Shirt,
   UsersRound,
+  X,
 } from 'lucide-react';
-import { countStitched, levelInfo, schemeStitchScore } from '@/lib/store';
-import type { HeroSelection, Scheme, UserProfile } from '@/lib/store';
+import { applyWorkshopBonusesToLeague, countStitched, getLeagueWorkshopBonus, levelInfo, schemeStitchScore } from '@/lib/store';
+import type { HeroSelection, Scheme, UserProfile, WorkshopItemId, WorkshopItemProgress } from '@/lib/store';
 import { useSeasonTheme } from '@/lib/season';
 import { CelebrationModal } from '@/screens/CelebrationModal';
 import { getWorkshopItems } from '@/lib/workshop';
 
 
+
 interface Props {
   user: UserProfile;
   schemes: Scheme[];
+  workshopProgress: WorkshopItemProgress;
+  accountStatus: string;
+  cloudMode: boolean;
+  onLogout: () => void;
+  onToggleWorkshopItem: (id: WorkshopItemId) => void;
+  onUpgradeWorkshopItem: (id: WorkshopItemId) => void;
   onOpenTournament: () => void;
   onOpenSchemes: () => void;
   onOpenStats: () => void;
@@ -31,6 +41,12 @@ interface Props {
 export function ProfileScreen({
   user,
   schemes,
+  workshopProgress,
+  accountStatus,
+  cloudMode,
+  onLogout,
+  onToggleWorkshopItem,
+  onUpgradeWorkshopItem,
   onOpenTournament,
   onOpenSchemes,
   onOpenStats,
@@ -45,12 +61,37 @@ export function ProfileScreen({
   const level = levelInfo(totalStitches);
   const xp = Math.round(totalStitches);
   const crossCount = schemes.reduce((sum, scheme) => sum + countStitched(scheme), 0);
-  const leaguePct = Math.min(100, (xp / 1200) * 100);
+  const workshopItems = getWorkshopItems(heroSelection);
+  const leagueBonuses = applyWorkshopBonusesToLeague({
+    personalStitches: xp,
+    teamStitches: 0,
+    startAdvantageSeconds: 0,
+    extraAttempts: 0,
+  }, workshopProgress);
+  const leagueXp = Math.round(leagueBonuses.personalStitches);
+  const leaguePct = Math.min(100, (leagueXp / 1200) * 100);
+  const [selectedWorkshopId, setSelectedWorkshopId] = useState<WorkshopItemId | null>(null);
+  const selectedWorkshopItem = workshopItems.find((item) => item.id === selectedWorkshopId) ?? null;
+  const selectedWorkshopLevel = selectedWorkshopItem ? (workshopProgress.levels?.[selectedWorkshopItem.id] ?? 1) : 1;
+  const completedTournaments = workshopProgress.completedTournamentIds?.length ?? 0;
+  const selectedWorkshopBonus = selectedWorkshopItem ? getLeagueWorkshopBonus(workshopProgress, selectedWorkshopItem.id) : {};
+  const selectedWorkshopUnlocked = selectedWorkshopItem ? Boolean(workshopProgress.unlocked?.[selectedWorkshopItem.id]) : false;
+  const selectedWorkshopActive = selectedWorkshopItem ? Boolean(workshopProgress.active?.[selectedWorkshopItem.id]) : false;
+  const selectedWorkshopStatus = !selectedWorkshopItem
+    ? ''
+    : selectedWorkshopUnlocked
+      ? `Получено · бонус ${selectedWorkshopActive ? 'активен' : 'не активен'}`
+      : selectedWorkshopItem.id === 'needle'
+        ? `${schemes.length}/1 схем загружено`
+        : selectedWorkshopItem.id === 'thread'
+          ? workshopProgress.hasSubmittedReport ? 'Первый отчёт сдан' : `${Math.min(100, crossCount)}/100 крестиков или первый отчёт`
+          : selectedWorkshopItem.id === 'needle-case'
+            ? `${completedTournaments}/1 турниров завершено`
+            : 'Доступны на старте';
   const rankLevel = Math.max(1, Math.floor(totalStitches / 1000) + 1);
   const starCount = Math.max(1, Math.min(5, Math.ceil(Math.max(level.progress, 0.08) * 5)));
   const activeHeroName = heroSelection.heroId === 'vyuna' ? 'Вьюна' : heroSelection.heroId === 'zlata' ? 'Злата' : 'Ярослава';
   const activeHeroRank = heroSelection.stage === 1 ? 'Рукодельница I' : heroSelection.stage === 2 ? 'Мастерица II' : 'Легенда III';
-  const workshopItems = getWorkshopItems(heroSelection);
 
   const threadCount = new Set(
     schemes.flatMap((scheme) =>
@@ -144,6 +185,9 @@ export function ProfileScreen({
               >
                 <Settings className="h-[18px] w-[18px]" />
               </button>
+              <button type="button" onClick={onLogout} aria-label="Выйти из аккаунта" title="Выйти" className="flex h-10 w-10 items-center justify-center rounded-full border border-sky-100/25 bg-slate-950/30 text-slate-100 shadow-sm backdrop-blur-lg transition hover:border-rose-100/40 hover:text-rose-100">
+                <LogOut className="h-4 w-4" />
+              </button>
             </div>
           </div>
 
@@ -171,6 +215,8 @@ export function ProfileScreen({
               В профиль →
             </button>
           </div>
+          <p className="mt-1 truncate text-[9px] text-slate-300/75">{user.email} · {cloudMode ? 'облачный аккаунт' : 'локальное сохранение'}</p>
+          <p className="mt-1 text-[9px] leading-relaxed text-cyan-100/70">{accountStatus}</p>
           <div className="mt-2 flex flex-col items-start gap-1.5">
             <span className="min-w-0 truncate text-[10px] font-semibold text-cyan-100/85">{activeHeroName} · {activeHeroRank}</span>
             <div className="flex w-full items-center gap-1.5">
@@ -189,30 +235,44 @@ export function ProfileScreen({
             </span>
           </div>
           <div className="grid grid-cols-4 gap-2.5">
-            {workshopItems.map((item) => (
-              <div
-                key={item.id}
-                className="flex min-h-[128px] flex-col items-center justify-between rounded-xl border border-sky-200/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 px-1.5 py-3 text-center shadow-[inset_0_2px_10px_rgba(186,230,253,0.22),0_4px_10px_rgba(0,0,0,0.3)]"
-              >
-                <div className="relative mb-1.5 flex h-[76px] w-full items-center justify-center">
-                  {item.id === 'lamp' && (
-                    <span className="pointer-events-none absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-300/35 blur-2xl" />
-                  )}
-                  <img
-                    src={item.icon}
-                    alt={item.title}
-                    className={`relative h-[76px] w-[76px] object-contain ${
-                      item.id === 'lamp'
-                        ? 'drop-shadow-[0_0_14px_rgba(255,190,95,0.9)]'
-                        : 'drop-shadow-[0_3px_6px_rgba(0,0,0,0.55)]'
-                    }`}
-                  />
-                </div>
-                <span className="text-[11px] font-medium leading-[1.15] text-[#d5e4f5]">
-                  {item.title}<br />{item.subtitle}
-                </span>
-              </div>
-            ))}
+            {workshopItems.map((item) => {
+              const unlocked = Boolean(workshopProgress.unlocked?.[item.id]);
+              const active = unlocked && Boolean(workshopProgress.active?.[item.id]);
+              const threadProgress = Math.min(100, crossCount);
+              const itemLevel = workshopProgress.levels?.[item.id] ?? 1;
+              const status = unlocked
+                ? `Получено · бонус ${active ? 'включён' : 'выключен'}`
+                : item.id === 'needle'
+                  ? `${schemes.length}/1 схем загружено`
+                  : item.id === 'thread' && !workshopProgress.hasSubmittedReport
+                    ? `${threadProgress}/100 крестиков · или первый отчёт`
+                    : item.id === 'thread'
+                      ? 'Первый отчёт сдан'
+                      : item.id === 'needle-case'
+                        ? `${completedTournaments}/1 турниров завершено`
+                        : 'Доступны на старте';
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSelectedWorkshopId(item.id)}
+                  aria-label={`Подробности: ${item.title}`}
+                  className={`flex min-h-[164px] flex-col items-center justify-between rounded-xl border px-1.5 py-2 text-center shadow-[inset_0_2px_10px_rgba(186,230,253,0.12),0_4px_10px_rgba(0,0,0,0.3)] transition ${unlocked ? 'border-cyan-100/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 hover:border-cyan-100/65' : 'border-slate-500/25 bg-slate-950/35 opacity-70'}`}
+                >
+                  <span className="relative mb-1 flex h-[48px] w-full items-center justify-center">
+                    <img src={item.icon} alt="" className="h-[48px] w-[58px] object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.55)]" />
+                    {!unlocked && <span className="absolute right-0 top-0 rounded-full bg-slate-950/75 px-1.5 py-0.5 text-[8px] text-slate-300">Закрыто</span>}
+                  </span>
+                  <span className="text-[10px] font-semibold leading-tight text-[#d5e4f5]">{item.title}<br />{item.subtitle}</span>
+                  <span className="mt-1 text-[8px] font-bold text-cyan-100">{item.bonusAtLevel(itemLevel)} · Ур. {itemLevel}</span>
+                  <span className="mt-1 min-h-[20px] text-[7px] leading-tight text-slate-400">{item.unlockCondition}</span>
+                  <span className="min-h-[18px] text-[8px] leading-tight text-slate-300">{status}</span>
+                  <span className={`mt-1 rounded-full border px-1.5 py-1 text-[8px] font-bold ${active ? 'border-emerald-200/35 bg-emerald-200/10 text-emerald-100' : 'border-white/10 bg-slate-950/30 text-slate-300'}`}>
+                    ПОДРОБНЕЕ
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </section>
 
@@ -233,12 +293,17 @@ export function ProfileScreen({
               className="h-full rounded-full border-r border-white/80 bg-gradient-to-b from-[#b4f3ff] via-[#53ccf2] to-[#2e9bc9] shadow-[0_0_18px_rgba(103,232,249,0.9),inset_0_1px_2px_rgba(255,255,255,0.95)] transition-all duration-500"
             />
             <div className="absolute inset-0 flex items-center justify-center text-[12px] font-semibold tracking-wide text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
-              Серебряная · {xp.toLocaleString('ru-RU')} / 1 200 ОЛ
+              Серебряная · {leagueXp.toLocaleString('ru-RU')} / 1 200 ОЛ
             </div>
           </div>
           <div className="mt-2 text-center text-[11px] font-medium text-slate-300/85">
             {season.championship} · {Math.min(3, schemes.length)}/3
           </div>
+          <p className="mt-2 text-center text-[10px] text-cyan-100/90">
+            Личные бонусы Лиг: +{leagueBonuses.personalStitches - xp} стежков · +{leagueBonuses.startAdvantageSeconds} сек. форы · +{leagueBonuses.extraAttempts} попыток
+          </p>
+          <p className="mt-1 text-center text-[10px] text-sky-100/80">Командный бонус Лиг: +{leagueBonuses.teamStitches} стежков в общий зачёт</p>
+          <p className="mt-1 text-center text-[9px] text-slate-400">Действуют только в Лигах. В турнирах бонусы не меняют честный подсчёт крестиков.</p>
         </button>
 
       </div>
@@ -260,6 +325,49 @@ export function ProfileScreen({
           </button>
         </div>
       </footer>
+      {selectedWorkshopItem && (
+        <div
+          role="presentation"
+          onClick={() => setSelectedWorkshopId(null)}
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/75 p-3 backdrop-blur-sm sm:items-center"
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="workshop-item-title"
+            onClick={(event) => event.stopPropagation()}
+            className="w-full max-w-[430px] rounded-3xl border border-sky-200/25 bg-gradient-to-b from-[#172536]/95 to-[#101b29]/98 p-5 text-slate-100 shadow-2xl backdrop-blur-md"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-100/70">Мастерская · личный слот</p>
+                <h2 id="workshop-item-title" className="mt-1 font-hero text-2xl font-semibold text-sky-50">
+                  {selectedWorkshopItem.title} {selectedWorkshopItem.subtitle}
+                </h2>
+              </div>
+              <button type="button" onClick={() => setSelectedWorkshopId(null)} aria-label="Закрыть" className="rounded-full border border-white/15 bg-white/5 p-2 text-slate-300"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="mt-4 space-y-3 rounded-2xl border border-sky-200/15 bg-slate-950/25 p-3 text-sm">
+              <p><span className="text-slate-400">Что даёт:</span> <span className="text-sky-100">{selectedWorkshopItem.bonusDescription}</span></p>
+              <p><span className="text-slate-400">Условие:</span> <span className="text-slate-200">{selectedWorkshopItem.unlockCondition}</span></p>
+              <p><span className="text-slate-400">Статус:</span> <span className={selectedWorkshopUnlocked ? 'text-emerald-200' : 'text-amber-100'}>{selectedWorkshopStatus}</span></p>
+              <p><span className="text-slate-400">Бонус в Лигах:</span> <span className="font-bold text-cyan-100">{selectedWorkshopItem.bonusAtLevel(selectedWorkshopLevel as 1 | 2)}</span></p>
+              <p className="text-[11px] leading-relaxed text-slate-400">Сейчас применяется: +{selectedWorkshopBonus.personalStitches ?? 0} личных стежков, +{selectedWorkshopBonus.teamStitches ?? 0} командных стежков, +{selectedWorkshopBonus.startAdvantageSeconds ?? 0} сек. форы, +{selectedWorkshopBonus.extraAttempts ?? 0} попыток.</p>
+            </div>
+            {selectedWorkshopUnlocked && (
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => onToggleWorkshopItem(selectedWorkshopItem.id)} className="rounded-xl border border-cyan-100/30 bg-cyan-100/10 px-3 py-3 text-xs font-bold text-cyan-50">
+                  {selectedWorkshopActive ? 'ОТКЛЮЧИТЬ БОНУС' : 'АКТИВИРОВАТЬ'}
+                </button>
+                <button type="button" disabled={selectedWorkshopLevel >= 2} onClick={() => onUpgradeWorkshopItem(selectedWorkshopItem.id)} className="rounded-xl border border-sky-100/25 bg-sky-100/5 px-3 py-3 text-xs font-bold text-sky-50 disabled:opacity-40">
+                  {selectedWorkshopLevel >= 2 ? 'МАКС. УРОВЕНЬ' : 'ПРОКАЧАТЬ ДО II'}
+                </button>
+              </div>
+            )}
+            <p className="mt-3 text-center text-[10px] text-slate-400">Бонусы действуют в Лигах; в турнирах крестики считаются без изменений.</p>
+          </section>
+        </div>
+      )}
       {celebration && <CelebrationModal isOpen onClose={onDismissHeroCelebration} {...celebration} />}
     </div>
   );

@@ -43,6 +43,7 @@ interface Props {
   onOpenTracker: (id: string) => void;
   onBack?: () => void;
   userName?: string;
+  onReportSubmitted?: () => void;
 }
 
 const DEFAULT_CHAT_URL = import.meta.env.VITE_TOURNAMENT_CHAT_URL?.trim() || '';
@@ -72,7 +73,7 @@ function uniqueThreadCount(schemes: Scheme[]): number {
       : `${color.brand ?? 'DMC'}-${color.number ?? color.hex}`))).size;
 }
 
-export function TournamentScreen({ schemes, tournament, tournamentEvent, setTournament, onOpenTracker, onBack, userName = 'Ты' }: Props) {
+export function TournamentScreen({ schemes, tournament, tournamentEvent, setTournament, onOpenTracker, onBack, userName = 'Ты', onReportSubmitted }: Props) {
   const savedMembership = tournament.tournamentMemberships?.[tournamentEvent.id]
     ?? (tournament.joinedTournamentId === tournamentEvent.id && tournament.joinedSchemeId
       ? { schemeId: tournament.joinedSchemeId, joinedAt: tournament.joinedAt ?? Date.now() }
@@ -344,6 +345,7 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
         accumulatedPoints: previous.accumulatedPoints + pointsAwarded,
         scoreSnapshot: Math.max(previous.scoreSnapshot, scoreNow),
       }));
+      onReportSubmitted?.();
       setCapturedPhoto(null);
       setReportOpen(false);
       setAttemptNotice('Отчёт зафиксирован. Следующее 12-часовое окно началось с момента отправки.');
