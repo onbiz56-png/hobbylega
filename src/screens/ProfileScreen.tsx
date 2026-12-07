@@ -60,6 +60,9 @@ export function ProfileScreen({
   onOpenHeroes,
 }: Props) {
   const heroPortrait = heroPortraitForSelection(heroSelection);
+  const profilePortrait = heroSelection.heroId === 'vyuna' && heroSelection.stage === 2
+    ? '/heroes/vyuna-profile-expanded.jpg'
+    : heroPortrait;
   const totalStitches = schemes.reduce((sum, scheme) => sum + schemeStitchScore(scheme), 0);
   const level = levelInfo(totalStitches);
   const crossCount = schemes.reduce((sum, scheme) => sum + countStitched(scheme), 0);
@@ -136,11 +139,11 @@ export function ProfileScreen({
   return (
     <div className="relative flex h-[100dvh] w-full flex-col justify-between overflow-hidden bg-[#0c1624] text-slate-100">
       <img
-        src={heroPortrait}
+        src={profilePortrait}
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 left-1/2 h-full w-full max-w-[430px] object-cover object-top"
-        style={{ filter: 'brightness(0.86) saturate(0.9)', transform: 'translateX(-50%) scale(0.92)', transformOrigin: 'top center' }}
+        style={{ filter: 'brightness(0.86) saturate(0.9)', transform: 'translateX(-50%)' }}
       />
       <div
         aria-hidden="true"
