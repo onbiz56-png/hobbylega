@@ -57,7 +57,7 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker, onDeleteSche
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(103,191,235,0.17),transparent_42%),linear-gradient(180deg,#0c1624_0%,#101e30_52%,#091522_100%)]" />
       <main className="relative mx-auto min-h-dvh w-full max-w-[430px] px-4 pb-40 pt-[max(12px,env(safe-area-inset-top))]">
         <header className="relative z-30 -mx-4 mb-5 flex min-h-[70px] items-center gap-2 rounded-b-2xl border-x border-b border-sky-100/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/85 px-3 py-2 shadow-[0_8px_25px_rgba(0,0,0,0.24)]">
-          <button onClick={onBack} aria-label="Назад" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-[#0c1624]/55 text-sky-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-md"><ArrowLeft className="h-5 w-5" /></button>
+          <button onClick={onBack} aria-label="Назад" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-sky-100/15 text-sky-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-md"><ArrowLeft className="h-5 w-5" /></button>
           <h1 className="min-w-0 flex-1 truncate font-hero text-[25px] font-semibold leading-none text-sky-50">Выбор схемы</h1>
           <div className="flex min-w-[106px] flex-col gap-1">
             <ResourcePill icon={<Grid3X3 className="h-3.5 w-3.5" />} value={`${crossTotal.toLocaleString('ru-RU')} кр.`} />
@@ -169,7 +169,7 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker, onDeleteSche
 }
 
 function ResourcePill({ icon, value }: { icon: ReactNode; value: string }) {
-  return <span className="flex items-center justify-between gap-1.5 rounded-full border border-sky-100/15 bg-[#0c1624]/55 px-2 py-1 text-[9px] text-sky-50/90 shadow-inner backdrop-blur-md"><span className="text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></span>;
+  return <span className="flex items-center justify-between gap-1.5 rounded-full border border-sky-100/15 bg-slate-950/35 px-2 py-1 text-[9px] text-sky-50/90 shadow-inner backdrop-blur-md"><span className="text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></span>;
 }
 
 function SchemeThumbnail({ scheme }: { scheme: Scheme }) {

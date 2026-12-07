@@ -176,7 +176,7 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
         <div className="pointer-events-none fixed bottom-0 left-1/2 z-0 h-40 w-full max-w-[430px] -translate-x-1/2 bg-gradient-to-t from-[#071523]/95 via-[#071523]/55 to-transparent" />
 
         <header className="relative z-30 flex items-center justify-between gap-2 px-3 pb-2 pt-[max(12px,env(safe-area-inset-top))]">
-          <button onClick={onBack} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/45 bg-[#0c1624]/55 px-3 text-[11px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_6px_16px_rgba(22,92,126,0.16)] backdrop-blur-md"><ArrowLeft className="h-4 w-4" /> Назад</button>
+          <button onClick={onBack} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/45 bg-sky-100/25 px-3 text-[11px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_6px_16px_rgba(22,92,126,0.16)] backdrop-blur-md"><ArrowLeft className="h-4 w-4" /> Назад</button>
           <div className="flex min-w-0 items-center gap-1.5">
             <Resource icon={<Grid3X3 className="h-3.5 w-3.5" />} label="крестики" value={fmt(crossCount)} />
             <Resource icon={<Spool className="h-3.5 w-3.5" />} label="нити" value={String(threads)} />
@@ -245,7 +245,7 @@ function sheetTitle(sheet: Sheet) {
 }
 
 function Resource({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  return <div className="flex items-center gap-1.5 rounded-full border border-white/40 bg-[#0c1624]/55 px-2 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_5px_14px_rgba(22,92,126,0.14)] backdrop-blur-md"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/45 bg-[#c4f4ff]/40 text-sky-900">{icon}</span><span className="min-w-0 leading-tight"><span className="block text-[8px] text-white/80">{label}</span><span className="block max-w-[58px] truncate text-[10px] font-bold tabular-nums">{value}</span></span></div>;
+  return <div className="flex items-center gap-1.5 rounded-full border border-white/40 bg-sky-100/20 px-2 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_5px_14px_rgba(22,92,126,0.14)] backdrop-blur-md"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/45 bg-[#c4f4ff]/40 text-sky-900">{icon}</span><span className="min-w-0 leading-tight"><span className="block text-[8px] text-white/80">{label}</span><span className="block max-w-[58px] truncate text-[10px] font-bold tabular-nums">{value}</span></span></div>;
 }
 
 function SideAction({ icon, title, subtitle, onClick }: { icon: ReactNode; title: string; subtitle?: string; onClick: () => void }) {

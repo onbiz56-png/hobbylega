@@ -60,7 +60,7 @@ export function ProfileScreen({
   onOpenHeroes,
 }: Props) {
   const heroPortrait = heroPortraitForSelection(heroSelection);
-  const profilePortrait = heroSelection.heroId === 'vyuna' && heroSelection.stage === 2
+  const profilePortrait = heroSelection.heroId === 'vyuna'
     ? '/heroes/vyuna-profile-expanded.jpg'
     : heroPortrait;
   const totalStitches = schemes.reduce((sum, scheme) => sum + schemeStitchScore(scheme), 0);
@@ -157,7 +157,7 @@ export function ProfileScreen({
           <div className="flex items-center justify-between gap-1.5">
             <button
               onClick={onOpenTournament}
-              className="flex min-w-0 items-center gap-1.5 rounded-2xl border border-white/35 bg-[#0c1624]/55 px-2 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-md"
+              className="flex min-w-0 items-center gap-1.5 rounded-2xl border border-white/35 bg-sky-100/20 px-2 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-md"
             >
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/45 bg-white/15 text-cyan-50">
                 <Award className="h-5 w-5" />
@@ -169,7 +169,7 @@ export function ProfileScreen({
             </button>
 
             <div className="flex shrink-0 items-center gap-1">
-              <div className="flex items-center gap-1.5 rounded-2xl border border-white/35 bg-[#0c1624]/55 px-2 py-1.5 text-slate-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-md">
+              <div className="flex items-center gap-1.5 rounded-2xl border border-white/35 bg-sky-100/20 px-2 py-1.5 text-slate-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-md">
                 <span className="flex items-center gap-1" title="Вышито крестиков">
                   <Grid3X3 className="h-4 w-4 text-sky-100" />
                   <span className="flex flex-col text-left leading-[1.05]">
@@ -190,7 +190,7 @@ export function ProfileScreen({
                 aria-label="Настройки"
                 title="Настройки и статистика"
                 onClick={onOpenStats}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/35 bg-[#0c1624]/55 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-md transition hover:bg-sky-100/30"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/35 bg-sky-100/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-md transition hover:bg-sky-100/30"
               >
                 <Settings className="h-[18px] w-[18px]" />
               </button>
@@ -200,10 +200,10 @@ export function ProfileScreen({
             </div>
           </div>
           <div className="mt-2 flex items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-xl border border-white/40 bg-[#0c1624]/55 px-2.5 py-1 text-[11px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md">
+            <span className="inline-flex items-center gap-1 rounded-xl border border-white/40 bg-sky-100/20 px-2.5 py-1 text-[11px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md">
               <Star className="h-3 w-3 fill-sky-100 text-sky-100" /> {starCount}/5
             </span>
-            <span className="rounded-xl border border-white/40 bg-[#0c1624]/55 px-2.5 py-1 text-[11px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md">
+            <span className="rounded-xl border border-white/40 bg-sky-100/20 px-2.5 py-1 text-[11px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md">
               Ур. {rankLevel}
             </span>
           </div>

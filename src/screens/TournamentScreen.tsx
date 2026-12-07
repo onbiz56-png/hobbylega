@@ -592,7 +592,7 @@ function fileToDataUrl(file: Blob): Promise<string> {
 }
 
 function ResourcePill({ icon, value }: { icon: React.ReactNode; value: string }) {
-  return <span className="flex items-center justify-between gap-1 rounded-full border border-sky-100/15 bg-[#0c1624]/55 px-2 py-1 text-[14px] text-sky-50/90 shadow-inner backdrop-blur-md"><span className="text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></span>;
+  return <span className="flex items-center justify-between gap-1 rounded-full border border-sky-100/15 bg-slate-950/35 px-2 py-1 text-[14px] text-sky-50/90 shadow-inner backdrop-blur-md"><span className="text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></span>;
 }
 
 function Stat({ label, value, small }: { label: string; value: string; small?: string }) {

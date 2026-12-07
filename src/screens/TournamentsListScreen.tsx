@@ -186,5 +186,5 @@ export function TournamentsListScreen({ schemes, tournament, tournaments, canMan
 }
 
 function ResourcePill({ icon, value }: { icon: React.ReactNode; value: string }) {
-  return <span className="flex min-h-7 items-center justify-between gap-1.5 rounded-full border border-sky-100/15 bg-[#0c1624]/55 px-2.5 py-1 text-[13px] font-medium leading-normal text-sky-50/90 shadow-inner backdrop-blur-md"><span className="shrink-0 text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></span>;
+  return <span className="flex min-h-7 items-center justify-between gap-1.5 rounded-full border border-sky-100/15 bg-slate-950/35 px-2.5 py-1 text-[13px] font-medium leading-normal text-sky-50/90 shadow-inner backdrop-blur-md"><span className="shrink-0 text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></span>;
 }

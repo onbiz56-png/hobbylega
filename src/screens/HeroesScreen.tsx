@@ -98,13 +98,13 @@ export function HeroesScreen({ schemes, selection, onBack, onChoose }: Props) {
 
       <main className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col px-3 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))]">
         <header className="relative z-30 -mx-3 mb-5 flex min-h-[70px] items-center gap-2 rounded-b-2xl border-x border-b border-sky-100/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/85 px-3 py-2 shadow-[0_8px_25px_rgba(0,0,0,0.24)]">
-          <button onClick={onBack} aria-label="Назад" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-[#0c1624]/55 text-sky-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-md"><ArrowLeft className="h-5 w-5" /></button>
+          <button onClick={onBack} aria-label="Назад" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-sky-100/15 text-sky-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-md"><ArrowLeft className="h-5 w-5" /></button>
           <h1 className="min-w-0 flex-1 truncate font-hero text-[27px] font-semibold leading-none text-sky-50">Мои героини</h1>
           <div className="flex min-w-[112px] flex-col gap-1">
             <Resource icon={<Grid3X3 className="h-3.5 w-3.5" />} value={`${format(crossTotal)} кр.`} />
             <Resource icon={<Spool className="h-3.5 w-3.5" />} value={`${threadTotal} нитей`} />
           </div>
-          <button onClick={() => setSettingsOpen((open) => !open)} aria-label="Настройки героинь" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-[#0c1624]/55 text-sky-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-md"><Settings className="h-5 w-5" /></button>
+          <button onClick={() => setSettingsOpen((open) => !open)} aria-label="Настройки героинь" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-sky-100/15 text-sky-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-md"><Settings className="h-5 w-5" /></button>
         </header>
 
         {settingsOpen && <div className="absolute right-3 top-[84px] z-40 flex items-center gap-2 rounded-xl border border-sky-100/25 bg-[#13283d]/90 px-3 py-2 text-[10px] text-sky-50 shadow-xl backdrop-blur-xl"><span>Коллекция героинь · Россия</span><button onClick={() => setSettingsOpen(false)} aria-label="Закрыть настройки"><X className="h-3.5 w-3.5" /></button></div>}
@@ -174,5 +174,5 @@ export function HeroesScreen({ schemes, selection, onBack, onChoose }: Props) {
 }
 
 function Resource({ icon, value }: { icon: ReactNode; value: string }) {
-  return <div className="flex items-center justify-between gap-1.5 rounded-full border border-sky-100/15 bg-[#0c1624]/55 px-2.5 py-1 text-[10px] text-sky-50/90 shadow-inner backdrop-blur-md"><span className="text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></div>;
+  return <div className="flex items-center justify-between gap-1.5 rounded-full border border-sky-100/15 bg-slate-950/35 px-2.5 py-1 text-[10px] text-sky-50/90 shadow-inner backdrop-blur-md"><span className="text-sky-100">{icon}</span><span className="whitespace-nowrap tabular-nums">{value}</span></div>;
 }
