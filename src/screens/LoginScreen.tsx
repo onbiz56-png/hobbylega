@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Eye, EyeOff, LockKeyhole, Mail, Snowflake } from 'lucide-react';
-import { hasCloudAuth } from '@/lib/auth';
+import { Eye, EyeOff, LockKeyhole, Mail, Snowflake, UserRound } from 'lucide-react';
+import { hasCloudAuth, validateNickname } from '@/lib/auth';
 import type { AuthResult } from '@/lib/auth';
 
 export type AuthFormMode = 'login' | 'register';
 
 interface Props {
-  onSubmit: (mode: AuthFormMode, email: string, password: string) => Promise<AuthResult>;
+  onSubmit: (mode: AuthFormMode, email: string, password: string, nickname: string) => Promise<AuthResult>;
   cloudReady: boolean;
   notice?: string;
 }
@@ -15,6 +15,7 @@ interface Props {
 export function LoginScreen({ onSubmit, cloudReady, notice }: Props) {
   const [mode, setMode] = useState<AuthFormMode>('login');
   const [email, setEmail] = useState('');
+  const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -30,6 +31,13 @@ export function LoginScreen({ onSubmit, cloudReady, notice }: Props) {
       setError('Введите корректный адрес электронной почты.');
       return;
     }
+    if (mode === 'register') {
+      const nicknameError = validateNickname(nickname);
+      if (nicknameError) {
+        setError(nicknameError);
+        return;
+      }
+    }
     if (mode === 'register' && password.length < 6) {
       setError('Пароль должен содержать не менее 6 символов.');
       return;
@@ -44,7 +52,7 @@ export function LoginScreen({ onSubmit, cloudReady, notice }: Props) {
     }
     setBusy(true);
     try {
-      const result = await onSubmit(mode, email, password);
+      const result = await onSubmit(mode, email, password, nickname);
       if (result.confirmationRequired) setSuccess(result.message || 'Проверьте почту, чтобы подтвердить аккаунт.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Не удалось выполнить вход. Попробуйте ещё раз.');
@@ -82,6 +90,16 @@ export function LoginScreen({ onSubmit, cloudReady, notice }: Props) {
           </div>
 
           <form onSubmit={(event) => void submit(event)} className="space-y-3.5" noValidate>
+            {mode === 'register' && (
+              <label className="block text-xs font-semibold text-slate-300">
+                Никнейм — он будет виден в профиле и турнирах
+                <span className="mt-1.5 flex h-12 items-center gap-2.5 rounded-xl border border-sky-100/15 bg-slate-950/35 px-3 focus-within:border-cyan-100/50">
+                  <UserRound className="h-4 w-4 shrink-0 text-sky-200/75" />
+                  <input autoComplete="nickname" type="text" value={nickname} onChange={(event) => setNickname(event.target.value)} maxLength={24} placeholder="Например, Лунная нить" className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500" />
+                </span>
+                <span className="mt-1 block text-[10px] font-normal text-slate-500">От 2 до 24 символов</span>
+              </label>
+            )}
             <label className="block text-xs font-semibold text-slate-300">
               Электронная почта
               <span className="mt-1.5 flex h-12 items-center gap-2.5 rounded-xl border border-sky-100/15 bg-slate-950/35 px-3 focus-within:border-cyan-100/50">

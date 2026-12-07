@@ -172,9 +172,9 @@ export default function App() {
     };
   }, [session]);
 
-  const handleAuth = async (mode: AuthFormMode, email: string, password: string): Promise<AuthResult> => {
+  const handleAuth = async (mode: AuthFormMode, email: string, password: string, nickname: string): Promise<AuthResult> => {
     const result = mode === 'register'
-      ? await registerWithEmail(email, password, '')
+      ? await registerWithEmail(email, password, nickname)
       : { session: await signInWithEmail(email, password) };
     if (result.session) await activateSession(result.session);
     return result;

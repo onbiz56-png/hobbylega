@@ -44,6 +44,13 @@ export function validatePassword(password: string): string | null {
   return null;
 }
 
+export function validateNickname(nickname: string): string | null {
+  const normalized = nickname.trim();
+  if (normalized.length < 2) return 'Придумайте ник длиной от 2 символов.';
+  if (normalized.length > 24) return 'Ник должен быть не длиннее 24 символов.';
+  return null;
+}
+
 function readLocalAccounts(): LocalAccount[] {
   try {
     const raw = localStorage.getItem(LOCAL_ACCOUNTS_KEY);
@@ -122,10 +129,12 @@ function translatedAuthError(message: string): string {
 
 export async function registerWithEmail(emailInput: string, password: string, nameInput: string): Promise<AuthResult> {
   const email = normalizeEmail(emailInput);
-  const name = nameInput.trim() || email.split('@')[0];
+  const name = nameInput.trim();
   const passwordError = validatePassword(password);
+  const nicknameError = validateNickname(name);
   if (!isValidEmail(email)) throw new Error('Введите корректный адрес электронной почты.');
   if (passwordError) throw new Error(passwordError);
+  if (nicknameError) throw new Error(nicknameError);
 
   if (hasCloudAuth()) {
     const client = await getSupabaseClient();
