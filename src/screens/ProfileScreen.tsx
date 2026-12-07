@@ -139,8 +139,8 @@ export function ProfileScreen({
         src={heroPortrait}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top"
-        style={{ filter: 'brightness(0.86) saturate(0.9)' }}
+        className="pointer-events-none absolute inset-y-0 left-1/2 h-full w-full max-w-[430px] object-cover object-top"
+        style={{ filter: 'brightness(0.86) saturate(0.9)', transform: 'translateX(-50%) scale(0.92)', transformOrigin: 'top center' }}
       />
       <div
         aria-hidden="true"
