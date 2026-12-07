@@ -1,4 +1,20 @@
-@import url('https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import '@fontsource/cormorant-garamond/cyrillic-600.css';
+@import '@fontsource/cormorant-garamond/latin-600.css';
+@import '@fontsource/cormorant-garamond/cyrillic-700.css';
+@import '@fontsource/cormorant-garamond/latin-700.css';
+@import '@fontsource/manrope/cyrillic-400.css';
+@import '@fontsource/manrope/cyrillic-500.css';
+@import '@fontsource/manrope/cyrillic-600.css';
+@import '@fontsource/manrope/cyrillic-700.css';
+@import '@fontsource/manrope/cyrillic-800.css';
+@import '@fontsource/montserrat/cyrillic-400.css';
+@import '@fontsource/montserrat/latin-400.css';
+@import '@fontsource/montserrat/cyrillic-500.css';
+@import '@fontsource/montserrat/latin-500.css';
+@import '@fontsource/montserrat/cyrillic-600.css';
+@import '@fontsource/montserrat/latin-600.css';
+@import '@fontsource/montserrat/cyrillic-700.css';
+@import '@fontsource/montserrat/latin-700.css';
 
 @tailwind base;
 @tailwind components;
@@ -34,15 +50,36 @@
 
   html {
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Manrope', system-ui, sans-serif;
+    font-family: 'Montserrat', system-ui, sans-serif;
   }
 
   .font-display {
-    font-family: 'Dela Gothic One', 'Manrope', system-ui, sans-serif;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-weight: 700;
+  }
+
+  .font-montserrat {
+    font-family: 'Montserrat', 'Manrope', system-ui, sans-serif;
+    font-weight: 400;
+    font-stretch: normal;
+    font-synthesis: none;
+    font-kerning: normal;
+    font-optical-sizing: auto;
+  }
+
+  .font-hero {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-weight: 600;
+    font-stretch: normal;
+    font-synthesis: none;
+    font-kerning: normal;
+    font-optical-sizing: auto;
   }
 }
 

@@ -1,0 +1,50 @@
+@keyframes celebration-enter {
+  from { opacity: 0; transform: translateY(12px) scale(0.965); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes celebration-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes celebration-ray-turn {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes celebration-sparkle {
+  0%, 100% { opacity: .18; transform: scale(.65); }
+  50% { opacity: .95; transform: scale(1.25); }
+}
+
+.celebration-backdrop-enter {
+  animation: celebration-fade 260ms ease-out both;
+}
+
+.celebration-enter {
+  animation: celebration-enter 420ms cubic-bezier(.2,.8,.25,1) both;
+}
+
+.celebration-rays {
+  background: repeating-conic-gradient(from 0deg, transparent 0deg 8deg, rgba(125,211,252,.17) 10deg 12deg, transparent 15deg 24deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 0 20%, #000 43%, transparent 75%);
+  mask-image: radial-gradient(circle, transparent 0 20%, #000 43%, transparent 75%);
+  filter: blur(2px);
+  opacity: .7;
+  animation: celebration-ray-turn 70s linear infinite;
+}
+
+.celebration-sparkle {
+  animation: celebration-sparkle 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celebration-backdrop-enter,
+  .celebration-enter,
+  .celebration-rays,
+  .celebration-sparkle {
+    animation-duration: 1ms;
+    animation-iteration-count: 1;
+  }
+}

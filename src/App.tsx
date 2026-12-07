@@ -1,38 +1,60 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { LoginScreen } from '@/screens/LoginScreen';
 import { ProfileScreen } from '@/screens/ProfileScreen';
+import { StatsScreen } from '@/screens/StatsScreen';
+import { HeroProfileScreen } from '@/screens/HeroProfileScreen';
+import { HeroesScreen } from '@/screens/HeroesScreen';
 import { SchemesScreen } from '@/screens/SchemesScreen';
 import { TrackerScreen } from '@/screens/TrackerScreen';
-import { TournamentScreen } from '@/screens/TournamentScreen';
-import { usePersistent } from '@/lib/store';
-import type { DailyProgress, Scheme, SchemeProgress, TournamentState, UserProfile } from '@/lib/store';
+const TournamentScreen = lazy(() => import('@/screens/TournamentScreen').then((module) => ({ default: module.TournamentScreen })));
+const TournamentsListScreen = lazy(() => import('@/screens/TournamentsListScreen').then((module) => ({ default: module.TournamentsListScreen })));
+const AdminTournamentsScreen = lazy(() => import('@/screens/AdminTournamentsScreen').then((module) => ({ default: module.AdminTournamentsScreen })));
+import { ACTIVE_TOURNAMENTS } from '@/lib/tournaments';
+import { CUSTOM_TOURNAMENTS_STORAGE_KEY, defaultHeroSelection, removeSchemeFromTournamentMemberships, usePersistent } from '@/lib/store';
+import type { DailyProgress, HeroSelection, Scheme, SchemeProgress, TournamentEvent, TournamentState, UserProfile } from '@/lib/store';
 import { base64ToBytes } from '@/lib/stitch';
 import { getTelegramProfile, isInTelegram } from '@/lib/telegram';
 
 type Tab = 'profile' | 'schemes' | 'tournament';
+type HeroReturnScreen = 'profile' | 'hero';
 
-const TabIcon = ({ id }: { id: Tab }) => {
-  const cls = 'w-5 h-5';
-  const stroke = 'currentColor';
+const TabIcon = ({ id, active = false, fantasy = false }: { id: Tab; active?: boolean; fantasy?: boolean }) => {
+  if (!fantasy) {
+    const cls = 'w-5 h-5';
+    if (id === 'profile') return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={cls} aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" strokeLinecap="round" /></svg>;
+    if (id === 'schemes') return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={cls} aria-hidden><path d="M5 5l14 14M19 5L5 19" strokeLinecap="round" /><rect x="3" y="3" width="18" height="18" rx="4" /></svg>;
+    return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={cls} aria-hidden><path d="M7 4h10v4a5 5 0 0 1-10 0V4z" strokeLinejoin="round" /><path d="M7 5H4a3 3 0 0 0 3 5M17 5h3a3 3 0 0 1-3 5" strokeLinecap="round" /><path d="M12 13v3M9 20h6M10 16h4l1 4H9l1-4z" strokeLinejoin="round" /></svg>;
+  }
+  const cls = `h-6 w-6 transition duration-200 ${active ? 'drop-shadow-[0_0_7px_rgba(125,211,252,0.85)]' : 'drop-shadow-[0_0_3px_rgba(186,230,253,0.32)]'}`;
+  const stroke = active ? '#e7f8ff' : '#b9d3e4';
+  const strokeWidth = 1.7;
   if (id === 'profile')
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" className={cls} aria-hidden>
-        <circle cx="12" cy="8" r="4" />
-        <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" strokeLinecap="round" />
+      <svg viewBox="0 0 28 28" fill="none" stroke={stroke} strokeWidth={strokeWidth} className={cls} aria-hidden>
+        <circle cx="14" cy="14" r="12" strokeOpacity=".7" />
+        <circle cx="14" cy="10" r="3.4" />
+        <path d="M7.4 21c.8-3.3 3-5 6.6-5s5.8 1.7 6.6 5" strokeLinecap="round" />
+        <path d="M11.2 16.5l2.8 2 2.8-2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4.5 7l1.1.4L6 8.5l.4-1.1L7.5 7l-1.1-.4L6 5.5l-.4 1.1L4.5 7zM20.5 6l.8.3.2.8.3-.8.8-.3-.8-.2-.3-.8-.2.8-.8.2z" fill={stroke} stroke="none" />
       </svg>
     );
   if (id === 'schemes')
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" className={cls} aria-hidden>
-        <path d="M5 5l14 14M19 5L5 19" strokeLinecap="round" />
-        <rect x="3" y="3" width="18" height="18" rx="4" />
+      <svg viewBox="0 0 28 28" fill="none" stroke={stroke} strokeWidth={strokeWidth} className={cls} aria-hidden>
+        <circle cx="14" cy="14" r="12" strokeOpacity=".7" />
+        <rect x="7" y="7" width="14" height="14" rx="2" />
+        <path d="M11.7 7v14M16.3 7v14M7 11.7h14M7 16.3h14" strokeOpacity=".62" />
+        <path d="M11.2 11.2l5.6 5.6m0-5.6l-5.6 5.6" strokeWidth="2.1" strokeLinecap="round" />
+        <path d="M21.5 5.5l1-2 1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill={stroke} stroke="none" />
       </svg>
     );
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" className={cls} aria-hidden>
-      <path d="M7 4h10v4a5 5 0 0 1-10 0V4z" strokeLinejoin="round" />
-      <path d="M7 5H4a3 3 0 0 0 3 5M17 5h3a3 3 0 0 1-3 5" strokeLinecap="round" />
-      <path d="M12 13v3M9 20h6M10 16h4l1 4H9l1-4z" strokeLinejoin="round" />
+    <svg viewBox="0 0 28 28" fill="none" stroke={stroke} strokeWidth={strokeWidth} className={cls} aria-hidden>
+      <circle cx="14" cy="14" r="12" strokeOpacity=".7" />
+      <path d="M9 7h10v4.5a5 5 0 0 1-10 0V7z" strokeLinejoin="round" />
+      <path d="M9 8H6.5a3.5 3.5 0 0 0 3.1 4M19 8h2.5a3.5 3.5 0 0 1-3.1 4" strokeLinecap="round" />
+      <path d="M14 16v3m-4.5 3h9M11 19h6l1 3h-8l1-3z" strokeLinejoin="round" />
+      <path d="M14 8l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2L14 8z" fill={stroke} stroke="none" />
     </svg>
   );
 };
@@ -61,7 +83,17 @@ export default function App() {
     'hobbyleague:tournament',
     { joinedSchemeId: null, joinedAt: null }
   );
+  const [customTournaments, setCustomTournaments] = usePersistent<TournamentEvent[]>(
+    CUSTOM_TOURNAMENTS_STORAGE_KEY,
+    []
+  );
   const [tab, setTab] = useState<Tab>('profile');
+  const [heroSelection, setHeroSelection] = usePersistent<HeroSelection>('hobbyleague:hero-selection', defaultHeroSelection);
+  const [statsOpen, setStatsOpen] = useState(false);
+  const [adminTournamentsOpen, setAdminTournamentsOpen] = useState(false);
+  const [heroProfileOpen, setHeroProfileOpen] = useState(false);
+  const [heroesOpen, setHeroesOpen] = useState(false);
+  const [heroesReturnScreen, setHeroesReturnScreen] = useState<HeroReturnScreen>('profile');
   const [trackerId, setTrackerId] = useState<string | null>(null);
 
   const tg = getTelegramProfile();
@@ -90,12 +122,32 @@ export default function App() {
   }
 
   const trackerScheme = trackerId ? schemes.find((s) => s.id === trackerId) : null;
+  const allTournamentEvents = [...customTournaments, ...ACTIVE_TOURNAMENTS];
+  const activeTournament = tournament.activeTournamentId
+    ? allTournamentEvents.find((event) => event.id === tournament.activeTournamentId) ?? null
+    : null;
+
+  const openHeroes = (from: HeroReturnScreen) => {
+    setHeroesReturnScreen(from);
+    setHeroProfileOpen(false);
+    setHeroesOpen(true);
+  };
+
+  const returnFromHeroes = () => {
+    setHeroesOpen(false);
+    setHeroProfileOpen(heroesReturnScreen === 'hero');
+  };
+
+  const chooseHero = (selection: HeroSelection) => {
+    setHeroSelection(selection);
+    setHeroesOpen(false);
+    setHeroProfileOpen(false);
+    setTab('profile');
+  };
 
   const deleteScheme = (schemeId: string) => {
     setSchemes((prev) => prev.filter((s) => s.id !== schemeId));
-    setTournament((prev) =>
-      prev.joinedSchemeId === schemeId ? { joinedSchemeId: null, joinedAt: null } : prev
-    );
+    setTournament((prev) => removeSchemeFromTournamentMemberships(prev, schemeId));
     setTrackerId((current) => (current === schemeId ? null : current));
   };
 
@@ -155,14 +207,51 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-100dvh">
+    <div className="min-h-dvh bg-[#0c1624]">
       <main>
-        {tab === 'profile' && (
+        {adminTournamentsOpen ? (
+          <Suspense fallback={<div className="min-h-dvh bg-[#0c1624]" aria-label="Загрузка админки турниров" />}>
+            <AdminTournamentsScreen
+              schemes={schemes}
+              events={customTournaments}
+              setEvents={setCustomTournaments}
+              tournament={tournament}
+              onBack={() => setAdminTournamentsOpen(false)}
+              onOpenTournament={(id) => {
+                setTournament((prev) => ({ ...prev, activeTournamentId: id }));
+                setAdminTournamentsOpen(false);
+              }}
+            />
+          </Suspense>
+        ) : statsOpen ? (
+          <StatsScreen schemes={schemes} onBack={() => setStatsOpen(false)} />
+        ) : heroesOpen ? (
+          <HeroesScreen
+            schemes={schemes}
+            selection={heroSelection}
+            onBack={returnFromHeroes}
+            onChoose={chooseHero}
+          />
+        ) : heroProfileOpen ? (
+          <HeroProfileScreen
+            schemes={schemes}
+            tournament={tournament}
+            selection={heroSelection}
+            onBack={() => setHeroProfileOpen(false)}
+            onOpenHeroes={() => openHeroes('hero')}
+          />
+        ) : (
+          <>
+            {tab === 'profile' && (
           <ProfileScreen
             user={user}
             schemes={schemes}
-            tournament={tournament}
             onOpenTournament={() => setTab('tournament')}
+            onOpenSchemes={() => setTab('schemes')}
+            onOpenStats={() => setStatsOpen(true)}
+            heroSelection={heroSelection}
+            onOpenDetails={() => setHeroProfileOpen(true)}
+            onOpenHeroes={() => openHeroes('profile')}
           />
         )}
         {tab === 'schemes' && (
@@ -171,46 +260,96 @@ export default function App() {
             setSchemes={setSchemes}
             onOpenTracker={(id) => setTrackerId(id)}
             onDeleteScheme={deleteScheme}
+            onBack={() => setTab('profile')}
           />
         )}
-        {tab === 'tournament' && (
-          <TournamentScreen
-            schemes={schemes}
-            tournament={tournament}
-            setTournament={setTournament}
-            onOpenTracker={(id) => setTrackerId(id)}
-          />
+            {tab === 'tournament' && (
+              <Suspense fallback={<div className="min-h-dvh bg-[#0c1624]" aria-label="Загрузка турниров" />}>
+                {activeTournament ? (
+              <TournamentScreen
+                key={activeTournament.id}
+                schemes={schemes}
+                tournament={tournament}
+                tournamentEvent={activeTournament}
+                setTournament={setTournament}
+                onOpenTracker={(id) => setTrackerId(id)}
+                onBack={() => setTournament((prev) => ({ ...prev, activeTournamentId: undefined }))}
+                userName={user.name}
+              />
+            ) : (
+              <TournamentsListScreen
+                schemes={schemes}
+                tournament={tournament}
+                tournaments={allTournamentEvents}
+                onOpenAdmin={() => setAdminTournamentsOpen(true)}
+                onOpenTournament={(id) => setTournament((prev) => ({ ...prev, activeTournamentId: id }))}
+                onBack={() => setTab('profile')}
+              />
+                )}
+              </Suspense>
+            )}
+          </>
         )}
       </main>
 
       {/* Нижняя навигация */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30">
-        <div className="max-w-md mx-auto px-4 pb-4">
-          <div className="bg-foreground text-background rounded-full flex justify-around py-2 shadow-xl">
+      <nav className={`${tab === 'profile' || adminTournamentsOpen ? 'hidden' : 'fixed bottom-0 left-0 right-0 z-30'}`}>
+        <div className={`max-w-[430px] mx-auto px-4 ${tab === 'schemes' ? 'pb-3' : 'pb-4'}`}>
+          <div
+            className={tab === 'schemes'
+              ? 'flex items-end justify-around gap-4 px-2 py-1'
+              : tab === 'tournament'
+                ? 'flex justify-around rounded-full border border-sky-200/20 bg-[#152234]/90 py-2 text-sky-100 shadow-[0_10px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl'
+                : 'flex justify-around rounded-full border border-white/10 bg-slate-950/90 py-2 text-slate-100 shadow-xl backdrop-blur-xl'}
+          >
             {(
               [
                 ['profile', 'Профиль'],
                 ['schemes', 'Схемы'],
                 ['tournament', 'Турнир'],
               ] as [Tab, string][]
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                onClick={() => setTab(id)}
-                className={`flex flex-col items-center px-6 py-1.5 rounded-full transition ${
-                  tab === id ? 'bg-primary text-primary-foreground' : 'opacity-60'
-                }`}
-              >
-                <TabIcon id={id} />
-                <span className="text-[10px] font-bold mt-0.5">{label}</span>
-              </button>
-            ))}
+            ).map(([id, label]) => {
+              const active = tab === id;
+              return tab === 'schemes' ? (
+                <button
+                  key={id}
+                  onClick={() => setTab(id)}
+                  className="flex w-[72px] flex-col items-center gap-1 rounded-full text-slate-300/75 transition"
+                >
+                  <span className={`flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-xl transition ${active ? 'border-sky-100/55 bg-[#1d3147]/95 text-sky-50 shadow-[0_0_16px_rgba(125,211,252,0.34),inset_0_1px_0_rgba(225,246,255,0.28)]' : 'border-sky-200/25 bg-[#152234]/90 text-slate-300 shadow-[0_4px_12px_rgba(5,14,26,0.4)]'}`}>
+                    <TabIcon id={id} active={active} fantasy />
+                  </span>
+                  <span className={`text-[9px] font-bold leading-none ${active ? 'text-sky-50' : 'text-slate-300/80'}`}>{label}</span>
+                </button>
+              ) : tab === 'tournament' ? (
+                <button
+                  key={id}
+                  onClick={() => setTab(id)}
+                  className={`flex min-w-[78px] flex-col items-center gap-1 rounded-full px-3 py-1 transition ${active ? 'text-sky-50' : 'text-slate-300/70'}`}
+                >
+                  <span className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${active ? 'border-sky-100/45 bg-sky-100/10 shadow-[0_0_14px_rgba(125,211,252,0.22)]' : 'border-transparent bg-transparent'}`}>
+                    <TabIcon id={id} active={active} fantasy />
+                  </span>
+                  <span className="text-[9px] font-semibold leading-none">{label}</span>
+                </button>
+              ) : (
+                <button
+                  key={id}
+                  onClick={() => setTab(id)}
+                  className={`flex flex-col items-center px-6 py-1.5 rounded-full transition ${active ? 'bg-sky-300 text-slate-900' : 'opacity-60'}`}
+                >
+                  <TabIcon id={id} />
+                  <span className="text-[10px] font-bold mt-0.5">{label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </nav>
 
       {trackerScheme && (
         <TrackerScreen
+          key={trackerScheme.id}
           scheme={trackerScheme}
           onBack={() => setTrackerId(null)}
           onProgress={updateProgress}

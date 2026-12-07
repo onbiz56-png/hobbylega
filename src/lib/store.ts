@@ -49,10 +49,224 @@ export function schemeTotal(s: Scheme): number {
   return s.filledTotal ?? s.width * s.height;
 }
 
+export const CUSTOM_TOURNAMENTS_STORAGE_KEY = 'hobbyleague:custom-tournaments';
+
+export type TournamentFormatFilter = '45plus' | 'multicolor' | 'monochrome' | '48hours';
+export type TournamentEventStatus = 'active' | 'draft' | 'soon';
+
+export interface TournamentEvent {
+  id: string;
+  title: string;
+  subtitle: string;
+  formatLabel: string;
+  filters: TournamentFormatFilter[];
+  participantCount: number;
+  participantLimit?: number | null;
+  endsAt: number;
+  durationLabel: string;
+  durationHours?: number;
+  reportIntervalHours: number;
+  prizes: string[];
+  rewardNote?: string;
+  chatUrl?: string;
+  status?: TournamentEventStatus;
+  createdByAdmin?: boolean;
+}
+
+export interface TournamentMembership {
+  schemeId: string;
+  joinedAt: number;
+}
+
 export interface TournamentState {
   joinedSchemeId: string | null;
   joinedAt: number | null;
+  joinedTournamentId?: string | null;
+  joinedTournamentIds?: string[];
+  tournamentMemberships?: Record<string, TournamentMembership>;
+  activeTournamentId?: string | null;
 }
+
+export function isJoinedTournament(state: TournamentState, tournamentId: string): boolean {
+  return Boolean(state.joinedTournamentIds?.includes(tournamentId) || state.joinedTournamentId === tournamentId);
+}
+
+export function joinTournament(
+  state: TournamentState,
+  tournamentId: string,
+  schemeId: string,
+  joinedAt = Date.now()
+): TournamentState {
+  const memberships = state.tournamentMemberships ?? {};
+  const current = memberships[tournamentId];
+  const legacyCurrent = state.joinedTournamentId === tournamentId && state.joinedSchemeId
+    ? { schemeId: state.joinedSchemeId, joinedAt: state.joinedAt ?? joinedAt }
+    : null;
+  const membership = {
+    schemeId,
+    joinedAt: current?.joinedAt ?? legacyCurrent?.joinedAt ?? joinedAt,
+  };
+  const ids = new Set(state.joinedTournamentIds ?? []);
+  if (state.joinedTournamentId) ids.add(state.joinedTournamentId);
+  ids.add(tournamentId);
+  return {
+    ...state,
+    joinedTournamentId: tournamentId,
+    joinedTournamentIds: [...ids],
+    tournamentMemberships: { ...memberships, [tournamentId]: membership },
+    joinedSchemeId: membership.schemeId,
+    joinedAt: membership.joinedAt,
+  };
+}
+
+export function removeSchemeFromTournamentMemberships(state: TournamentState, schemeId: string): TournamentState {
+  const memberships = { ...(state.tournamentMemberships ?? {}) };
+  if (state.joinedTournamentId && state.joinedSchemeId && !memberships[state.joinedTournamentId] && state.joinedSchemeId !== schemeId) {
+    memberships[state.joinedTournamentId] = { schemeId: state.joinedSchemeId, joinedAt: state.joinedAt ?? Date.now() };
+  }
+  Object.entries(memberships).forEach(([tournamentId, membership]) => {
+    if (membership.schemeId === schemeId) delete memberships[tournamentId];
+  });
+  const joinedTournamentIds = (state.joinedTournamentIds ?? (state.joinedTournamentId ? [state.joinedTournamentId] : []))
+    .filter((tournamentId) => Boolean(memberships[tournamentId]));
+  const joinedTournamentId = state.joinedTournamentId && joinedTournamentIds.includes(state.joinedTournamentId)
+    ? state.joinedTournamentId
+    : joinedTournamentIds.at(-1) ?? null;
+  const membership = joinedTournamentId ? memberships[joinedTournamentId] : undefined;
+  return {
+    ...state,
+    joinedTournamentIds,
+    joinedTournamentId,
+    tournamentMemberships: memberships,
+    joinedSchemeId: membership?.schemeId ?? null,
+    joinedAt: membership?.joinedAt ?? null,
+  };
+}
+
+export const TOURNAMENT_REPORT_WINDOW_MS = 12 * 60 * 60 * 1000;
+export const TOURNAMENT_REPORT_ATTEMPT_MS = 5 * 60 * 1000;
+export const LATE_REPORT_SCORE_MULTIPLIER = 0.75;
+
+export interface TournamentReportAttempt {
+  code: string;
+  startedAt: number;
+  expiresAt: number;
+}
+
+export interface TournamentReportComment {
+  id: string;
+  text: string;
+  createdAt: number;
+}
+
+export interface TournamentReportRecord {
+  id: string;
+  code: string;
+  startedAt: number;
+  submittedAt: number;
+  imageDataUrl: string;
+  onTime: boolean;
+  scoreBeforePenalty: number;
+  scoreMultiplier: number;
+  pointsAwarded: number;
+  streakAtSubmission: number;
+  author: string;
+  schemeName: string;
+  comments: TournamentReportComment[];
+  reactions: { stitches: number; beauty: number };
+  reacted: { stitches: boolean; beauty: boolean };
+}
+
+export interface TournamentReportLedger {
+  reports: TournamentReportRecord[];
+  attempt: TournamentReportAttempt | null;
+  lastSubmittedAt: number | null;
+  nextDeadlineAt: number | null;
+  onTimeStreak: number;
+  accumulatedPoints: number;
+  scoreSnapshot: number;
+}
+
+export function createTournamentReportLedger(joinedAt: number | null = null): TournamentReportLedger {
+  return {
+    reports: [],
+    attempt: null,
+    lastSubmittedAt: null,
+    nextDeadlineAt: joinedAt === null ? null : joinedAt + TOURNAMENT_REPORT_WINDOW_MS,
+    onTimeStreak: 0,
+    accumulatedPoints: 0,
+    scoreSnapshot: 0,
+  };
+}
+
+export function createTournamentReportCode(usedCodes: string[] = []): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const existing = new Set(usedCodes);
+  for (let tries = 0; tries < 24; tries++) {
+    const bytes = new Uint8Array(6);
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') crypto.getRandomValues(bytes);
+    else bytes.forEach((_, index) => { bytes[index] = Math.floor(Math.random() * 256); });
+    const code = Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('');
+    if (!existing.has(code)) return code;
+  }
+  return `${Date.now().toString(36).toUpperCase().slice(-3)}${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+}
+
+export type HeroId = 'vyuna' | 'zlata' | 'yaroslava';
+export type HeroStage = 1 | 2 | 3;
+
+export interface HeroSelection {
+  heroId: HeroId;
+  stage: HeroStage;
+}
+
+export const defaultHeroSelection: HeroSelection = { heroId: 'vyuna', stage: 2 };
+
+export interface CelebrationReward {
+  id: string;
+  text: string;
+  icon?: string;
+}
+
+export interface HeroCelebrationPreview {
+  title?: string;
+  subtitle?: string;
+  heroName: string;
+  heroTitle: string;
+  heroImage: string;
+  transitionLabel?: string;
+  stars?: number;
+  rewards: CelebrationReward[];
+}
+
+// Preview payloads make the celebration flow testable until rewards are backed by a server inventory.
+export const celebrationPreviews: Record<'stage' | 'workshop', HeroCelebrationPreview> = {
+  stage: {
+    heroName: 'Вьюна',
+    heroTitle: 'Мастерица II',
+    heroImage: '/heroes/vyuna-full.jpg',
+    transitionLabel: 'I → II',
+    stars: 5,
+    rewards: [
+      { id: 'stand', text: 'Настольный станок открыт', icon: '/icons/stand.png' },
+      { id: 'league-bonus', text: 'Бонус к Очкам Лиги: +0.05%' },
+      { id: 'craft-market', text: 'Доступна продажа изделий' },
+    ],
+  },
+  workshop: {
+    title: 'ПОЗДРАВЛЯЕМ!',
+    subtitle: 'Новая мастерская готова',
+    heroName: 'Вьюна',
+    heroTitle: 'Мастерица II',
+    heroImage: '/heroes/vyuna-full.jpg',
+    stars: 5,
+    rewards: [
+      { id: 'workshop', text: 'Настольный станок собран', icon: '/icons/stand.png' },
+      { id: 'league-bonus', text: 'Бонус к Очкам Лиги: +0.05%' },
+      { id: 'craft-market', text: 'Мастерская готова к работе' },
+    ],
+  },
+};
 
 // ---------- Хук локального хранилища (демо-режим) ----------
 
