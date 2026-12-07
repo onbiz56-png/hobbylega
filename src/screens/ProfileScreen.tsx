@@ -11,10 +11,9 @@ import {
   UsersRound,
   X,
 } from 'lucide-react';
-import { applyWorkshopBonusesToLeague, countStitched, getLeagueWorkshopBonus, heroPortraitForSelection, levelInfo, schemeStitchScore } from '@/lib/store';
+import { countStitched, getLeagueWorkshopBonus, heroPortraitForSelection, levelInfo, schemeStitchScore } from '@/lib/store';
 import type { HeroSelection, Scheme, UserProfile, WorkshopItemId, WorkshopItemProgress } from '@/lib/store';
 import { CelebrationModal } from '@/screens/CelebrationModal';
-import { useSeasonTheme } from '@/lib/season';
 import { getWorkshopItems } from '@/lib/workshop';
 
 
@@ -56,21 +55,11 @@ export function ProfileScreen({
   onOpenDetails,
   onOpenHeroes,
 }: Props) {
-  const season = useSeasonTheme();
   const heroPortrait = heroPortraitForSelection(heroSelection);
   const totalStitches = schemes.reduce((sum, scheme) => sum + schemeStitchScore(scheme), 0);
   const level = levelInfo(totalStitches);
-  const xp = Math.round(totalStitches);
   const crossCount = schemes.reduce((sum, scheme) => sum + countStitched(scheme), 0);
   const workshopItems = getWorkshopItems(heroSelection);
-  const leagueBonuses = applyWorkshopBonusesToLeague({
-    personalStitches: xp,
-    teamStitches: 0,
-    startAdvantageSeconds: 0,
-    extraAttempts: 0,
-  }, workshopProgress);
-  const leagueXp = Math.round(leagueBonuses.personalStitches);
-  const leaguePct = Math.min(100, (leagueXp / 1200) * 100);
   const [selectedWorkshopId, setSelectedWorkshopId] = useState<WorkshopItemId | null>(null);
   const selectedWorkshopItem = workshopItems.find((item) => item.id === selectedWorkshopId) ?? null;
   const selectedWorkshopLevel = selectedWorkshopItem ? (workshopProgress.levels?.[selectedWorkshopItem.id] ?? 1) : 1;
@@ -253,35 +242,6 @@ export function ProfileScreen({
           </div>
         </section>
 
-        {/* League progress */}
-        <button
-          onClick={onOpenTournament}
-          className="mx-3 mb-3 block w-[calc(100%-1.5rem)] cursor-pointer rounded-2xl border border-sky-200/25 bg-gradient-to-b from-[#172536]/78 to-[#101b29]/82 p-4 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_8px_24px_rgba(0,0,0,0.3)] backdrop-blur-xl transition active:scale-[0.99]"
-        >
-          <div className="mb-2.5 flex items-center justify-between gap-2">
-            <h2 className="font-display text-[14px] font-bold tracking-wider text-[#dce8f5]">ЛИГА И ЧЕМПИОНАТ</h2>
-            <span className="rounded-full border border-sky-200/25 bg-[#1e3147]/80 px-2.5 py-0.5 text-[11px] font-medium text-sky-100">
-              Нитки {Math.min(3, schemes.length)}/3
-            </span>
-          </div>
-          <div className="relative h-6 w-full overflow-hidden rounded-full border border-sky-300/25 bg-[#0b1522] shadow-[inset_0_2px_6px_rgba(0,0,0,0.8)]">
-            <div
-              style={{ width: `${leaguePct}%` }}
-              className="h-full rounded-full border-r border-white/80 bg-gradient-to-b from-[#b4f3ff] via-[#53ccf2] to-[#2e9bc9] shadow-[0_0_18px_rgba(103,232,249,0.9),inset_0_1px_2px_rgba(255,255,255,0.95)] transition-all duration-500"
-            />
-            <div className="absolute inset-0 flex items-center justify-center text-[12px] font-semibold tracking-wide text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
-              Серебряная · {leagueXp.toLocaleString('ru-RU')} / 1 200 ОЛ
-            </div>
-          </div>
-          <div className="mt-2 text-center text-[11px] font-medium text-slate-300/85">
-            {season.championship} · {Math.min(3, schemes.length)}/3
-          </div>
-          <p className="mt-2 text-center text-[10px] text-cyan-100/90">
-            Личные бонусы Лиг: +{leagueBonuses.personalStitches - xp} стежков · +{leagueBonuses.startAdvantageSeconds} сек. форы · +{leagueBonuses.extraAttempts} попыток
-          </p>
-          <p className="mt-1 text-center text-[10px] text-sky-100/80">Командный бонус Лиг: +{leagueBonuses.teamStitches} стежков в общий зачёт</p>
-          <p className="mt-1 text-center text-[9px] text-slate-400">Действуют только в Лигах. В турнирах бонусы не меняют честный подсчёт крестиков.</p>
-        </button>
 
       </div>
       <footer className="fixed inset-x-0 z-30 visual-bottom-action px-3">

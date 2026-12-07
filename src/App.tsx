@@ -398,7 +398,15 @@ function AuthenticatedApp({ user, onLogout, accountStatus, cloudMode }: { user: 
             />
           </Suspense>
         ) : statsOpen ? (
-          <StatsScreen schemes={schemes} onBack={() => setStatsOpen(false)} />
+          <StatsScreen
+            schemes={schemes}
+            workshopProgress={workshopProgress}
+            onBack={() => setStatsOpen(false)}
+            onOpenTournament={() => {
+              setStatsOpen(false);
+              setTab('tournament');
+            }}
+          />
         ) : heroesOpen ? (
           <HeroesScreen
             schemes={schemes}

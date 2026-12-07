@@ -12,16 +12,30 @@ import {
   schemeWorkDone,
   schemeWorkTotal,
 } from '@/lib/store';
-import type { DailyProgress, Scheme } from '@/lib/store';
+import { applyWorkshopBonusesToLeague } from '@/lib/store';
+import type { DailyProgress, Scheme, WorkshopItemProgress } from '@/lib/store';
 import { multiplierForColors } from '@/lib/stitch';
+import { useSeasonTheme } from '@/lib/season';
 
 interface Props {
   schemes: Scheme[];
+  workshopProgress: WorkshopItemProgress;
   onBack: () => void;
+  onOpenTournament: () => void;
 }
 
-export function StatsScreen({ schemes, onBack }: Props) {
+export function StatsScreen({ schemes, workshopProgress, onBack, onOpenTournament }: Props) {
+  const season = useSeasonTheme();
   const totalStitches = schemes.reduce((sum, scheme) => sum + schemeStitchScore(scheme), 0);
+  const baseLeaguePoints = Math.round(totalStitches);
+  const leagueBonuses = applyWorkshopBonusesToLeague({
+    personalStitches: baseLeaguePoints,
+    teamStitches: 0,
+    startAdvantageSeconds: 0,
+    extraAttempts: 0,
+  }, workshopProgress);
+  const leaguePoints = Math.round(leagueBonuses.personalStitches);
+  const leaguePct = Math.min(100, (leaguePoints / 1200) * 100);
   const totalWorkDone = schemes.reduce((sum, scheme) => sum + schemeWorkDone(scheme), 0);
   const totalWork = schemes.reduce((sum, scheme) => sum + schemeWorkTotal(scheme), 0);
   const overallPct = totalWork ? Math.round((totalWorkDone / totalWork) * 100) : 0;
@@ -79,6 +93,36 @@ export function StatsScreen({ schemes, onBack }: Props) {
             <h1 className="font-display text-xl text-slate-100">Моя статистика</h1>
           </div>
         </header>
+
+        <button
+          type="button"
+          onClick={onOpenTournament}
+          className="mb-4 block w-full rounded-2xl border border-sky-200/25 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 p-4 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_8px_24px_rgba(0,0,0,0.3)] backdrop-blur-md transition active:scale-[0.99]"
+        >
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <h2 className="font-display text-[14px] font-bold tracking-wider text-[#dce8f5]">ЛИГА И ЧЕМПИОНАТ</h2>
+            <span className="rounded-full border border-sky-200/25 bg-[#1e3147]/80 px-2.5 py-0.5 text-[11px] font-medium text-sky-100">
+              Нитки {Math.min(3, schemes.length)}/3
+            </span>
+          </div>
+          <div className="relative h-6 w-full overflow-hidden rounded-full border border-sky-300/25 bg-[#0b1522] shadow-[inset_0_2px_6px_rgba(0,0,0,0.8)]">
+            <div
+              style={{ width: `${leaguePct}%` }}
+              className="h-full rounded-full border-r border-white/80 bg-gradient-to-b from-[#b4f3ff] via-[#53ccf2] to-[#2e9bc9] shadow-[0_0_18px_rgba(103,232,249,0.9),inset_0_1px_2px_rgba(255,255,255,0.95)] transition-all duration-500"
+            />
+            <div className="absolute inset-0 flex items-center justify-center text-[12px] font-semibold tracking-wide text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
+              Серебряная · {leaguePoints.toLocaleString('ru-RU')} / 1 200 ОЛ
+            </div>
+          </div>
+          <div className="mt-2 text-center text-[11px] font-medium text-slate-300/85">
+            {season.championship} · {Math.min(3, schemes.length)}/3
+          </div>
+          <p className="mt-2 text-center text-[10px] text-cyan-100/90">
+            Личные бонусы Лиг: +{leagueBonuses.personalStitches - baseLeaguePoints} стежков · +{leagueBonuses.startAdvantageSeconds} сек. форы · +{leagueBonuses.extraAttempts} попыток
+          </p>
+          <p className="mt-1 text-center text-[10px] text-sky-100/80">Командный бонус Лиг: +{leagueBonuses.teamStitches} стежков в общий зачёт</p>
+          <p className="mt-1 text-center text-[9px] text-slate-400">Действуют только в Лигах. В турнирах бонусы не меняют честный подсчёт крестиков.</p>
+        </button>
 
         <section className="rounded-2xl border border-sky-100/20 bg-slate-900/65 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_10px_28px_rgba(0,0,0,0.3)] backdrop-blur-xl">
           <div className="mb-3 flex items-center justify-between gap-3">
