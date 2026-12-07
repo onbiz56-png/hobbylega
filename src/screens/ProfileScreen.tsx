@@ -238,22 +238,15 @@ export function ProfileScreen({
           <div className="grid grid-cols-4 gap-2.5">
             {workshopItems.map((item) => {
               const unlocked = Boolean(workshopProgress.unlocked?.[item.id]);
-              const itemLevel = workshopProgress.levels?.[item.id] ?? 1;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setSelectedWorkshopId(item.id)}
                   aria-label={`Подробности: ${item.title}`}
-                  title={`Открыть подробности: ${item.title}`}
-                  className={`flex min-h-[164px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border px-1.5 py-2 text-center shadow-[inset_0_2px_10px_rgba(186,230,253,0.12),0_4px_10px_rgba(0,0,0,0.3)] transition active:scale-[0.97] ${unlocked ? 'border-cyan-100/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 hover:border-cyan-100/65' : 'border-slate-500/25 bg-slate-950/35 opacity-70 hover:border-sky-100/40'}`}
+                  className={`flex min-h-[92px] cursor-pointer items-center justify-center rounded-xl border px-1.5 py-2 text-center shadow-[inset_0_2px_10px_rgba(186,230,253,0.12),0_4px_10px_rgba(0,0,0,0.3)] transition active:scale-[0.97] ${unlocked ? 'border-cyan-100/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 hover:border-cyan-100/65' : 'border-slate-500/25 bg-slate-950/35 opacity-70 hover:border-sky-100/40'}`}
                 >
-                  <span className="relative mb-1 flex h-[48px] w-full items-center justify-center">
-                    <img src={item.icon} alt="" className="h-[48px] w-[58px] object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.55)]" />
-                    {!unlocked && <span className="absolute right-0 top-0 rounded-full bg-slate-950/75 px-1.5 py-0.5 text-[8px] text-slate-300">Закрыто</span>}
-                  </span>
-                  <span className="text-[10px] font-semibold leading-tight text-[#d5e4f5]">{item.title}<br />{item.subtitle}</span>
-                  <span className="text-[8px] font-bold text-cyan-100">{item.bonusAtLevel(itemLevel)} · Ур. {itemLevel}</span>
+                  <img src={item.icon} alt="" className="h-[56px] w-[58px] object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.55)]" />
                 </button>
               );
             })}

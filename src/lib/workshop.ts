@@ -11,6 +11,7 @@ export interface WorkshopItem {
   bonusAtLevel: (level: 1 | 2) => string;
 }
 
+// Fixed user-approved workshop art. Keep these two image assignments and files unchanged unless the user explicitly asks.
 export const WORKSHOP_ITEMS: readonly WorkshopItem[] = [
   {
     id: 'hoop', icon: '/workshop/level-1/embroidery-hoop.webp', title: 'Пяльцы', subtitle: 'для вышивки', shortLabel: 'Пяльцы',
@@ -19,7 +20,7 @@ export const WORKSHOP_ITEMS: readonly WorkshopItem[] = [
     bonusAtLevel: (level) => `+${level === 1 ? 5 : 10} сек.`,
   },
   {
-    id: 'needle', icon: '/workshop/needle.svg', title: 'Игла', subtitle: 'для точных стежков', shortLabel: 'Игла',
+    id: 'needle', icon: '/workshop/scissors-with-needle.png', title: 'Ножницы с иглой', subtitle: 'для точных стежков', shortLabel: 'Ножницы',
     unlockCondition: 'Загрузите хотя бы одну схему',
     bonusDescription: 'Дополнительные стежки в личный зачёт Лиги',
     bonusAtLevel: (level) => `+${level * 100} стежков`,
@@ -31,7 +32,7 @@ export const WORKSHOP_ITEMS: readonly WorkshopItem[] = [
     bonusAtLevel: (level) => `+${level} попытк${level === 1 ? 'а' : 'и'}`,
   },
   {
-    id: 'needle-case', icon: '/workshop/needle-case.svg', title: 'Игольница', subtitle: 'для игл', shortLabel: 'Игольница',
+    id: 'needle-case', icon: '/workshop/wooden-needle-case.png', title: 'Игольница', subtitle: 'для игл', shortLabel: 'Игольница',
     unlockCondition: 'Завершите хотя бы один турнир',
     bonusDescription: 'Стежки в общий командный зачёт Лиги',
     bonusAtLevel: (level) => `+${level * 100} командных стежков`,
