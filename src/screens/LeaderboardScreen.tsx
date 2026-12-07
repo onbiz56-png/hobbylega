@@ -45,7 +45,7 @@ export function LeaderboardScreen({ cloudMode, onBack }: Props) {
 
   return (
     <div className="min-h-dvh bg-[#0c1624] text-slate-100">
-      <div className="mx-auto min-h-dvh max-w-[430px] bg-gradient-to-b from-[#10263b]/90 via-[#0d1d2d]/95 to-[#091522] px-4 pb-28 pt-4">
+      <div className="mx-auto min-h-dvh max-w-[430px] bg-gradient-to-b from-[#10263b]/90 via-[#0d1d2d]/95 to-[#091522] px-4 pb-28 pt-[max(16px,env(safe-area-inset-top))]">
         <header className="mb-5 flex items-center gap-3">
           <button type="button" onClick={onBack} aria-label="Назад к выбору схемы" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-sky-100/25 bg-sky-100/10 text-sky-50 backdrop-blur-md">
             <ArrowLeft className="h-5 w-5" />

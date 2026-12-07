@@ -513,7 +513,7 @@ export function TournamentScreen({ schemes, tournament, tournamentEvent, setTour
       </main>
 
       {reportOpen && attempt && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/75 px-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur-sm visual-safe-scroll" role="presentation" onClick={() => setReportOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/75 px-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-sm visual-safe-scroll" role="presentation" onClick={() => setReportOpen(false)}>
           <section role="dialog" aria-modal="true" aria-labelledby="report-dialog-title" className="max-h-[92dvh] w-full max-w-[430px] overflow-y-auto rounded-[26px] border border-sky-100/25 bg-gradient-to-b from-[#1a2b40] to-[#101b29] p-4 shadow-[0_18px_50px_rgba(0,0,0,0.55)]" onClick={(event) => event.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
               <div><p className="text-[14px] font-bold uppercase tracking-[0.15em] text-sky-200/65">ПОПЫТКА ОТЧЁТА</p><h2 id="report-dialog-title" className="font-hero text-[23px] font-semibold text-sky-50">Фотофиксация вышивки</h2></div>

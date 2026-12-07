@@ -685,9 +685,9 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
   const filterColor = filter === null ? null : scheme.colors[filter] ?? null;
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-[#0c1624] text-slate-100 visual-safe-scroll" style={{ '--background': '220 50% 9%', '--foreground': '210 30% 96%', '--card': '215 40% 15%', '--card-foreground': '210 30% 96%', '--muted': '215 35% 21%', '--muted-foreground': '215 18% 72%', '--border': '210 30% 28%', '--input': '210 30% 28%', '--primary': '196 90% 72%', '--primary-foreground': '220 50% 10%' } as CSSProperties}>
+    <div className="fixed inset-0 z-40 flex flex-col bg-[#0c1624] pt-[env(safe-area-inset-top)] text-slate-100 visual-safe-scroll" style={{ '--background': '220 50% 9%', '--foreground': '210 30% 96%', '--card': '215 40% 15%', '--card-foreground': '210 30% 96%', '--muted': '215 35% 21%', '--muted-foreground': '215 18% 72%', '--border': '210 30% 28%', '--input': '210 30% 28%', '--primary': '196 90% 72%', '--primary-foreground': '220 50% 10%' } as CSSProperties}>
       {/* Шапка */}
-      <div className="mx-auto w-full max-w-[430px] px-4 pb-3 pt-4">
+      <div className="mx-auto w-full max-w-[430px] px-4 pb-3 pt-3">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
@@ -858,7 +858,7 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
       </div>
 
       {/* Панель инструментов */}
-      <div className="mx-auto w-full max-w-[430px] space-y-2 px-4 pb-4 pt-2">
+      <div className="mx-auto w-full max-w-[430px] space-y-2 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-2">
         <div className="flex gap-2 overflow-x-auto no-scrollbar">
           <button
             onClick={() => setPencil((p) => !p)}

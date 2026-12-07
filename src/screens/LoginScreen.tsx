@@ -68,7 +68,7 @@ export function LoginScreen({ onSubmit, cloudReady, notice }: Props) {
   };
 
   return (
-    <div className="relative isolate flex min-h-dvh items-center justify-center overflow-hidden bg-[#0c1624] px-4 py-8 font-montserrat text-slate-100">
+    <div className="relative isolate flex min-h-dvh items-center justify-center overflow-hidden bg-[#0c1624] px-4 pt-[max(32px,env(safe-area-inset-top))] pb-[max(32px,env(safe-area-inset-bottom))] font-montserrat text-slate-100">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_10%,rgba(125,211,252,0.18),transparent_48%),linear-gradient(180deg,#0c1624_0%,#101e30_55%,#091522_100%)]" />
       <div className="pointer-events-none absolute -left-24 top-28 h-64 w-64 rounded-full bg-sky-400/10 blur-[100px]" />
       <main className="relative w-full max-w-[420px]">

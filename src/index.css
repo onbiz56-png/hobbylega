@@ -54,7 +54,7 @@
   body,
   #root {
     width: 100%;
-    min-height: 100%;
+    min-height: 100dvh;
     margin: 0;
     background: #0c1624;
   }
@@ -115,15 +115,15 @@
   }
 
   .visual-bottom-action {
-    bottom: calc(var(--visual-viewport-bottom-inset, 0px) + max(12px, env(safe-area-inset-bottom)));
+    bottom: calc(var(--visual-viewport-bottom-inset, 0px) + env(safe-area-inset-bottom) + 12px);
   }
 
   .visual-above-app-nav {
-    bottom: calc(var(--visual-viewport-bottom-inset, 0px) + 88px + max(12px, env(safe-area-inset-bottom)));
+    bottom: calc(var(--visual-viewport-bottom-inset, 0px) + 88px + env(safe-area-inset-bottom) + 12px);
   }
 
   .visual-bottom-toast {
-    bottom: calc(var(--visual-viewport-bottom-inset, 0px) + 20px);
+    bottom: calc(var(--visual-viewport-bottom-inset, 0px) + env(safe-area-inset-bottom) + 20px);
   }
 
   .visual-safe-scroll {

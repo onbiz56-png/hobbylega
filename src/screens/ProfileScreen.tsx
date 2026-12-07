@@ -139,7 +139,7 @@ export function ProfileScreen({
         className="mx-auto max-w-[430px] rounded-b-[22px] border-b border-sky-100/15 bg-[#0b1927] bg-no-repeat pb-[calc(92px+env(safe-area-inset-bottom))] shadow-[0_18px_70px_rgba(0,0,0,0.45)]"
         style={{
           backgroundImage: `linear-gradient(180deg, rgba(7, 24, 39, 0.10) 0%, rgba(7, 24, 39, 0.24) 32%, rgba(7, 24, 39, 0.42) 64%, rgba(7, 24, 39, 0.58) 100%), url("${heroPortrait}")`,
-          backgroundSize: '100% 100%, 100% auto',
+          backgroundSize: '100% 100%, cover',
           backgroundPosition: 'center, center top',
         }}
       >
@@ -157,7 +157,7 @@ export function ProfileScreen({
           />
           <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#071321]/35 to-transparent" />
 
-          <div className="relative z-10 flex items-center justify-between gap-2 px-3 pt-3">
+          <div className="relative z-10 flex items-center justify-between gap-2 px-3 pt-[calc(env(safe-area-inset-top)+12px)]">
             <button
               onClick={onOpenTournament}
               className="flex min-w-0 items-center gap-2 rounded-2xl border border-white/35 bg-sky-100/20 px-2.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-lg"
@@ -203,7 +203,7 @@ export function ProfileScreen({
             </div>
           </div>
 
-          <div className="absolute left-3 top-[82px] z-10 flex flex-col gap-1.5">
+          <div className="absolute left-3 top-[calc(env(safe-area-inset-top)+82px)] z-10 flex flex-col gap-1.5">
             <span className="inline-flex items-center gap-1 rounded-xl border border-white/40 bg-sky-100/20 px-2.5 py-1.5 text-xs font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-lg">
               <Star className="h-3.5 w-3.5 fill-sky-100 text-sky-100" /> {starCount}/5
             </span>
@@ -216,6 +216,7 @@ export function ProfileScreen({
 
         {/* Name and detail action sit at the bottom edge of the hero, like the reference. */}
         <div className="mx-3 mb-2.5 px-1">
+          <p className="mb-1 truncate text-[10px] font-semibold text-cyan-100/85">{activeHeroName} · {activeHeroRank}</p>
           <div className="flex items-center justify-between gap-2">
             {editingName ? (
               <form onSubmit={saveName} className="min-w-0 flex-1">
@@ -256,10 +257,8 @@ export function ProfileScreen({
               В профиль
             </button>
           </div>
-          <p className="mt-1 truncate text-[9px] text-slate-300/75">{cloudMode ? 'Облачный аккаунт · синхронизация включена' : 'Локальное сохранение на этом устройстве'}</p>
           {cloudMode && accountStatus && !accountStatus.includes('обновлена') && <p className="mt-1 text-[9px] leading-relaxed text-cyan-100/70">{accountStatus}</p>}
           <div className="mt-2 flex flex-col items-start gap-1.5">
-            <span className="min-w-0 truncate text-[10px] font-semibold text-cyan-100/85">{activeHeroName} · {activeHeroRank}</span>
             <div className="flex w-full items-center gap-1.5">
               <button onClick={onOpenHeroes} className="flex items-center gap-1 rounded-full border border-white/30 bg-sky-100/15 px-2.5 py-1.5 text-[9px] font-semibold text-sky-50 shadow-sm backdrop-blur-md"><UsersRound className="h-3 w-3" /> Сменить героиню</button>
               <button onClick={onOpenHeroes} className="flex items-center gap-1 rounded-full border border-white/30 bg-sky-100/15 px-2.5 py-1.5 text-[9px] font-semibold text-sky-50 shadow-sm backdrop-blur-md"><Shirt className="h-3 w-3" /> Гардероб</button>
@@ -278,15 +277,19 @@ export function ProfileScreen({
           <div className="grid grid-cols-4 gap-2.5">
             {workshopItems.map((item) => {
               const unlocked = Boolean(workshopProgress.unlocked?.[item.id]);
+              const itemLevel = (workshopProgress.levels?.[item.id] ?? 1) as 1 | 2;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setSelectedWorkshopId(item.id)}
                   aria-label={`Подробности: ${item.title}`}
-                  className={`flex min-h-[92px] cursor-pointer items-center justify-center rounded-xl border px-1.5 py-2 text-center shadow-[inset_0_2px_10px_rgba(186,230,253,0.12),0_4px_10px_rgba(0,0,0,0.3)] transition active:scale-[0.97] ${unlocked ? 'border-cyan-100/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 hover:border-cyan-100/65' : 'border-slate-500/25 bg-slate-950/35 opacity-70 hover:border-sky-100/40'}`}
+                  className={`flex min-h-[128px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-center shadow-[inset_0_2px_10px_rgba(186,230,253,0.12),0_4px_10px_rgba(0,0,0,0.3)] transition active:scale-[0.97] ${unlocked ? 'border-cyan-100/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 hover:border-cyan-100/65' : 'border-slate-500/25 bg-slate-950/35 opacity-70 hover:border-sky-100/40'}`}
                 >
-                  <img src={item.icon} alt="" className="h-[56px] w-[58px] object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.55)]" />
+                  <img src={item.icon} alt="" className="h-[52px] w-[58px] object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.55)]" />
+                  <span className="block max-w-full truncate text-[9px] font-semibold leading-tight text-sky-50">{item.shortLabel}</span>
+                  <span className="line-clamp-2 block text-[8px] leading-tight text-sky-100/70">{item.cardBenefit}</span>
+                  <span className="block truncate text-[7px] font-semibold leading-tight text-cyan-100/85">{item.bonusAtLevel(itemLevel)}</span>
                 </button>
               );
             })}
@@ -317,7 +320,7 @@ export function ProfileScreen({
         <div
           role="presentation"
           onClick={() => setSelectedWorkshopId(null)}
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/75 p-3 backdrop-blur-sm sm:items-center"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/75 px-3 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] backdrop-blur-sm sm:items-center sm:pb-3"
         >
           <section
             role="dialog"

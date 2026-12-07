@@ -174,7 +174,7 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
         {/* Keep the art open; darken only the bottom controls area. */}
         <div className="pointer-events-none fixed bottom-0 left-1/2 z-0 h-40 w-full max-w-[430px] -translate-x-1/2 bg-gradient-to-t from-[#071523]/95 via-[#071523]/55 to-transparent" />
 
-        <header className="relative z-10 flex items-center justify-between gap-2 px-3 pb-2 pt-[max(10px,env(safe-area-inset-top))]">
+        <header className="relative z-10 flex items-center justify-between gap-2 px-3 pb-2 pt-[max(12px,env(safe-area-inset-top))]">
           <button onClick={onBack} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/45 bg-sky-100/25 px-3 text-[11px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_6px_16px_rgba(22,92,126,0.16)] backdrop-blur-xl"><ArrowLeft className="h-4 w-4" /> Назад</button>
           <div className="flex min-w-0 items-center gap-1.5">
             <Resource icon={<Grid3X3 className="h-3.5 w-3.5" />} label="крестики" value={fmt(crossCount)} />
@@ -217,7 +217,7 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
 
         {sheet && (
           <div className={`absolute inset-0 z-30 flex items-end justify-center transition-colors duration-300 ${sheetVisible ? 'bg-slate-950/45' : 'bg-transparent'}`} onClick={closeSheet}>
-            <section onClick={(event) => event.stopPropagation()} className={`${panel} max-h-[74dvh] w-full overflow-y-auto rounded-t-[28px] px-4 pb-[max(18px,env(safe-area-inset-bottom))] pt-3 transition-transform duration-300 ease-out ${sheetVisible ? 'translate-y-0' : 'translate-y-full'}`}>
+            <section onClick={(event) => event.stopPropagation()} className={`${panel} max-h-[74dvh] w-full overflow-y-auto rounded-t-[28px] px-4 pb-[calc(env(safe-area-inset-bottom)+18px)] pt-3 transition-transform duration-300 ease-out ${sheetVisible ? 'translate-y-0' : 'translate-y-full'}`}>
               <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-sky-100/30" />
               <div className="mb-3 flex items-center justify-between">
                 <div>
