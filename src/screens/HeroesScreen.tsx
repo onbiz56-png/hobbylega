@@ -90,7 +90,7 @@ export function HeroesScreen({ schemes, selection, onBack, onChoose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto overscroll-y-contain bg-[#0c1624] text-slate-100 font-montserrat">
+    <div className="fixed inset-0 z-50 overflow-y-auto overscroll-y-contain bg-[#0c1624] text-slate-100 font-montserrat visual-safe-scroll">
       <div className="absolute inset-0 bg-[linear-gradient(180deg,#0c1624_0%,#13253a_52%,#0a1421_100%)]" />
       <div className="absolute inset-0 transition-colors duration-500" style={{ background: `radial-gradient(ellipse at 50% 30%, ${palette.glow} 0%, transparent 57%)` }} />
       <img src="/heroes/winter-forest.svg" alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-45 blur-[2px] transition-all duration-500" style={{ filter: `${palette.filter} blur(2px)` }} />
@@ -168,7 +168,7 @@ export function HeroesScreen({ schemes, selection, onBack, onChoose }: Props) {
           {canChoose ? <><span className="absolute left-3 text-white/80">✧</span>ВЫБРАТЬ В ПРОФИЛЬ<span className="absolute right-3 text-white/80">✧</span></> : condition}
         </button>
       </main>
-      {toast && <div role="status" className="fixed bottom-5 left-1/2 z-[60] w-[min(90vw,360px)] -translate-x-1/2 rounded-xl border border-sky-100/25 bg-[#13283d]/95 px-4 py-3 text-center text-xs text-sky-50 shadow-xl backdrop-blur-xl">{toast}</div>}
+      {toast && <div role="status" className="fixed left-1/2 z-[60] w-[min(90vw,360px)] -translate-x-1/2 rounded-xl visual-bottom-toast border border-sky-100/25 bg-[#13283d]/95 px-4 py-3 text-center text-xs text-sky-50 shadow-xl backdrop-blur-xl">{toast}</div>}
     </div>
   );
 }

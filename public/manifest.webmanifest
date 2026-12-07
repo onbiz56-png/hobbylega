@@ -4,8 +4,8 @@
   "description": "Турниры и лига для рукодельниц: вышивай свои схемы, копи крестики, расти от Новичка до Легенды.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8f4ee",
-  "theme_color": "#f8f4ee",
+  "background_color": "#0c1624",
+  "theme_color": "#0c1624",
   "lang": "ru",
   "icons": [
     {

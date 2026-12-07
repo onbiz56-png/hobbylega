@@ -48,7 +48,7 @@ export function CelebrationModal({
   const shownStars = Math.max(0, Math.min(5, Math.floor(stars)));
 
   return (
-    <div className="celebration-backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-y-contain bg-[#060c15]/90 text-[#eef6ff] backdrop-blur-md font-montserrat">
+    <div className="celebration-backdrop-enter fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-y-contain bg-[#060c15]/90 text-[#eef6ff] backdrop-blur-md font-montserrat visual-safe-scroll">
       <div role="dialog" aria-modal="true" aria-labelledby="celebration-title" className="celebration-enter relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-[#08111d] px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(18px,env(safe-area-inset-top))] shadow-[0_0_70px_rgba(0,0,0,0.55)]">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(25,72,112,0.28),transparent_55%),linear-gradient(180deg,#08111d_0%,#0b1a2b_54%,#08111d_100%)]" />
         <div className="celebration-rays pointer-events-none absolute left-1/2 top-[36%] h-[min(82vw,390px)] w-[min(82vw,390px)] -translate-x-1/2 -translate-y-1/2 rounded-full" />

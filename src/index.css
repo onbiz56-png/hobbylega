@@ -22,24 +22,26 @@
 
 @layer base {
   :root {
-    --background: 36 40% 95%;
-    --foreground: 28 85% 7%;
-    --card: 40 45% 98%;
-    --card-foreground: 28 85% 7%;
-    --popover: 40 45% 98%;
-    --popover-foreground: 28 85% 7%;
+    color-scheme: dark;
+    --visual-viewport-bottom-inset: 0px;
+    --background: 215 50% 9%;
+    --foreground: 210 40% 96%;
+    --card: 215 40% 15%;
+    --card-foreground: 210 40% 96%;
+    --popover: 215 40% 15%;
+    --popover-foreground: 210 40% 96%;
     --primary: 13 62% 41%;
     --primary-foreground: 40 45% 97%;
     --secondary: 152 18% 84%;
     --secondary-foreground: 150 25% 18%;
-    --muted: 36 14% 92%;
-    --muted-foreground: 33 7% 44%;
-    --accent: 208 24% 78%;
-    --accent-foreground: 210 40% 20%;
+    --muted: 215 35% 21%;
+    --muted-foreground: 215 18% 72%;
+    --accent: 208 30% 33%;
+    --accent-foreground: 210 40% 96%;
     --destructive: 0 70% 45%;
     --destructive-foreground: 40 45% 97%;
-    --border: 33 18% 85%;
-    --input: 33 18% 85%;
+    --border: 210 30% 28%;
+    --input: 210 30% 28%;
     --ring: 13 62% 41%;
     --radius: 1rem;
   }
@@ -48,15 +50,31 @@
     @apply border-border;
   }
 
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    background: #0c1624;
+  }
+
   html {
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    overscroll-behavior-x: none;
   }
 
   body {
-    @apply bg-background text-foreground;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    color: #eef6ff;
     font-family: 'Montserrat', system-ui, sans-serif;
+  }
+
+  #root {
+    min-height: 100dvh;
   }
 
   .font-display {
@@ -90,5 +108,25 @@
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+
+  .visual-bottom-inset {
+    bottom: var(--visual-viewport-bottom-inset, 0px);
+  }
+
+  .visual-bottom-action {
+    bottom: calc(var(--visual-viewport-bottom-inset, 0px) + max(12px, env(safe-area-inset-bottom)));
+  }
+
+  .visual-above-app-nav {
+    bottom: calc(var(--visual-viewport-bottom-inset, 0px) + 88px + max(12px, env(safe-area-inset-bottom)));
+  }
+
+  .visual-bottom-toast {
+    bottom: calc(var(--visual-viewport-bottom-inset, 0px) + 20px);
+  }
+
+  .visual-safe-scroll {
+    padding-bottom: var(--visual-viewport-bottom-inset, 0px);
   }
 }

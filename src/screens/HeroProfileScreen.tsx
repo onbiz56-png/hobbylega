@@ -160,7 +160,7 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
   }, []);
 
   return (
-    <div className="fixed inset-0 z-40 overflow-y-auto overscroll-y-contain bg-[#071523] text-white font-montserrat">
+    <div className="fixed inset-0 z-40 overflow-y-auto overscroll-y-contain bg-[#071523] text-white font-montserrat visual-safe-scroll">
       {/* Keep the portrait fixed behind the scrollable controls so short phone viewports can scroll safely. */}
       <img src={portrait} alt="" aria-hidden className="pointer-events-none fixed inset-0 h-dvh w-full scale-110 object-cover object-top opacity-35 blur-2xl" />
       <div className="pointer-events-none fixed inset-0 bg-[#071523]/45" />

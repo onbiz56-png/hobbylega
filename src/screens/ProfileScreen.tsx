@@ -88,7 +88,7 @@ export function ProfileScreen({
   return (
     <div className="min-h-dvh overflow-x-hidden bg-[#0b1927] text-slate-100">
       <div
-        className="mx-auto max-w-[430px] rounded-b-[22px] border-b border-sky-100/15 bg-[#0b1927] bg-no-repeat pb-[max(24px,env(safe-area-inset-bottom))] shadow-[0_18px_70px_rgba(0,0,0,0.45)]"
+        className="mx-auto max-w-[430px] rounded-b-[22px] border-b border-sky-100/15 bg-[#0b1927] bg-no-repeat pb-[calc(92px+env(safe-area-inset-bottom))] shadow-[0_18px_70px_rgba(0,0,0,0.45)]"
         style={{
           backgroundImage: `linear-gradient(180deg, rgba(7, 24, 39, 0.10) 0%, rgba(7, 24, 39, 0.24) 32%, rgba(7, 24, 39, 0.42) 64%, rgba(7, 24, 39, 0.58) 100%), url("${season.heroImage}")`,
           backgroundSize: '100% 100%, 100% auto',
@@ -246,23 +246,25 @@ export function ProfileScreen({
           </div>
         </button>
 
-        {/* Main action */}
-        <button
-          onClick={onOpenSchemes}
-          className="relative mx-3 mt-0 flex h-[50px] w-[calc(100%-1.5rem)] items-center justify-center overflow-hidden rounded-xl border border-[#dcf8ff]/90 bg-gradient-to-b from-[#c4f4ff] via-[#85dcf7] to-[#5cbce3] text-[17px] font-extrabold tracking-[0.12em] text-[#0c2740] shadow-[0_0_26px_rgba(125,211,252,0.55),inset_0_2px_4px_rgba(255,255,255,0.9),inset_0_-2px_6px_rgba(14,116,144,0.35)] transition active:scale-[0.98]"
-        >
-          <span aria-hidden="true" className="pointer-events-none absolute left-2.5 flex items-center gap-1 text-white/55">
-            <Snowflake className="h-5 w-5" />
-            <Snowflake className="h-3.5 w-3.5 opacity-70" />
-          </span>
-          <span className="relative z-10">ВЫШИВАТЬ</span>
-          <span aria-hidden="true" className="pointer-events-none absolute right-2.5 flex items-center gap-1 text-white/55">
-            <Snowflake className="h-3.5 w-3.5 opacity-70" />
-            <Snowflake className="h-5 w-5" />
-          </span>
-        </button>
-
       </div>
+      <footer className="fixed inset-x-0 z-30 visual-bottom-action px-3">
+        <div className="mx-auto max-w-[430px]">
+          <button
+            onClick={onOpenSchemes}
+            className="relative flex h-[50px] w-full items-center justify-center overflow-hidden rounded-xl border border-[#dcf8ff]/90 bg-gradient-to-b from-[#c4f4ff] via-[#85dcf7] to-[#5cbce3] text-[17px] font-extrabold tracking-[0.12em] text-[#0c2740] shadow-[0_0_26px_rgba(125,211,252,0.55),inset_0_2px_4px_rgba(255,255,255,0.9),inset_0_-2px_6px_rgba(14,116,144,0.35)] transition active:scale-[0.98]"
+          >
+            <span aria-hidden="true" className="pointer-events-none absolute left-2.5 flex items-center gap-1 text-white/55">
+              <Snowflake className="h-5 w-5" />
+              <Snowflake className="h-3.5 w-3.5 opacity-70" />
+            </span>
+            <span className="relative z-10">ВЫШИВАТЬ</span>
+            <span aria-hidden="true" className="pointer-events-none absolute right-2.5 flex items-center gap-1 text-white/55">
+              <Snowflake className="h-3.5 w-3.5 opacity-70" />
+              <Snowflake className="h-5 w-5" />
+            </span>
+          </button>
+        </div>
+      </footer>
       {celebration && <CelebrationModal isOpen onClose={onDismissHeroCelebration} {...celebration} />}
     </div>
   );

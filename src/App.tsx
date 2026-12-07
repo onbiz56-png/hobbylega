@@ -107,6 +107,25 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const updateBottomInset = () => {
+      const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      const coveredBottom = Math.max(0, window.innerHeight - visibleBottom);
+      document.documentElement.style.setProperty('--visual-viewport-bottom-inset', `${coveredBottom}px`);
+    };
+    updateBottomInset();
+    window.addEventListener('resize', updateBottomInset);
+    viewport?.addEventListener('resize', updateBottomInset);
+    viewport?.addEventListener('scroll', updateBottomInset);
+    return () => {
+      window.removeEventListener('resize', updateBottomInset);
+      viewport?.removeEventListener('resize', updateBottomInset);
+      viewport?.removeEventListener('scroll', updateBottomInset);
+      document.documentElement.style.removeProperty('--visual-viewport-bottom-inset');
+    };
+  }, []);
+
   if (!user) {
     return (
       <LoginScreen
@@ -299,8 +318,8 @@ export default function App() {
       </main>
 
       {/* Нижняя навигация */}
-      <nav className={`${tab === 'profile' || adminTournamentsOpen ? 'hidden' : 'fixed bottom-0 left-0 right-0 z-30'}`}>
-        <div className={`max-w-[430px] mx-auto px-4 ${tab === 'schemes' ? 'pb-3' : 'pb-4'}`}>
+      <nav className={`${tab === 'profile' || adminTournamentsOpen ? 'hidden' : 'fixed inset-x-0 z-30 visual-bottom-inset'}`}>
+        <div className="mx-auto max-w-[430px] px-4 pb-[max(12px,env(safe-area-inset-bottom))]">
           <div
             className={tab === 'schemes'
               ? 'flex items-end justify-around gap-4 px-2 py-1'
