@@ -11,6 +11,7 @@ import {
 import { countStitched, levelInfo, schemeStitchScore } from '@/lib/store';
 import type { HeroSelection, Scheme, UserProfile } from '@/lib/store';
 import { useSeasonTheme } from '@/lib/season';
+import { CelebrationModal } from '@/screens/CelebrationModal';
 
 
 interface Props {
@@ -20,6 +21,8 @@ interface Props {
   onOpenSchemes: () => void;
   onOpenStats: () => void;
   heroSelection: HeroSelection;
+  heroSelectionChange: { previous: HeroSelection; current: HeroSelection } | null;
+  onDismissHeroCelebration: () => void;
   onOpenDetails: () => void;
   onOpenHeroes: () => void;
 }
@@ -38,6 +41,8 @@ export function ProfileScreen({
   onOpenSchemes,
   onOpenStats,
   heroSelection,
+  heroSelectionChange,
+  onDismissHeroCelebration,
   onOpenDetails,
   onOpenHeroes,
 }: Props) {
@@ -63,11 +68,27 @@ export function ProfileScreen({
         )
     )
   ).size;
+  const stageLabel = (stage: HeroSelection['stage']) => stage === 1 ? 'Рукодельница I' : stage === 2 ? 'Мастерица II' : 'Легенда III';
+  const stageChanged = !!heroSelectionChange && heroSelectionChange.previous.heroId === heroSelectionChange.current.heroId && heroSelectionChange.previous.stage !== heroSelectionChange.current.stage;
+  const celebration = heroSelectionChange ? {
+    title: 'ПОЗДРАВЛЯЕМ!',
+    subtitle: stageChanged ? 'Новая ступень выбрана' : 'Героиня выбрана в профиль',
+    heroName: activeHeroName,
+    heroTitle: activeHeroRank,
+    heroImage: heroSelection.heroId === 'vyuna' ? heroSelection.stage === 1 ? '/embroiderer-portrait.jpeg' : '/heroes/vyuna-full.jpg' : '/hero-fullbody.jpeg',
+    transitionLabel: stageChanged ? `${['I', 'II', 'III'][heroSelectionChange.previous.stage - 1]} → ${['I', 'II', 'III'][heroSelectionChange.current.stage - 1]}` : stageLabel(heroSelection.stage),
+    stars: starCount,
+    rewards: [
+      { id: 'hero-selected', text: stageChanged ? `${activeHeroName}: ступень обновлена` : `${activeHeroName} выбрана в профиль` },
+      { id: 'hero-stage', text: `Выбрана ступень: ${activeHeroRank}` },
+      { id: 'profile-level', text: `Уровень участницы: ${level.name}` },
+    ],
+  } : null;
 
   return (
-    <div className="min-h-dvh overflow-hidden bg-[#0b1927] text-slate-100">
+    <div className="min-h-dvh overflow-x-hidden bg-[#0b1927] text-slate-100">
       <div
-        className="mx-auto max-w-[430px] overflow-hidden rounded-b-[22px] border-x border-b border-sky-100/15 bg-[#0b1927] bg-no-repeat pb-4 shadow-[0_18px_70px_rgba(0,0,0,0.45)]"
+        className="mx-auto max-w-[430px] rounded-b-[22px] border-b border-sky-100/15 bg-[#0b1927] bg-no-repeat pb-[max(24px,env(safe-area-inset-bottom))] shadow-[0_18px_70px_rgba(0,0,0,0.45)]"
         style={{
           backgroundImage: `linear-gradient(180deg, rgba(7, 24, 39, 0.10) 0%, rgba(7, 24, 39, 0.24) 32%, rgba(7, 24, 39, 0.42) 64%, rgba(7, 24, 39, 0.58) 100%), url("${season.heroImage}")`,
           backgroundSize: '100% 100%, 100% auto',
@@ -242,6 +263,7 @@ export function ProfileScreen({
         </button>
 
       </div>
+      {celebration && <CelebrationModal isOpen onClose={onDismissHeroCelebration} {...celebration} />}
     </div>
   );
 }

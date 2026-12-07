@@ -92,6 +92,7 @@ export default function App() {
   const [statsOpen, setStatsOpen] = useState(false);
   const [adminTournamentsOpen, setAdminTournamentsOpen] = useState(false);
   const [heroProfileOpen, setHeroProfileOpen] = useState(false);
+  const [heroSelectionChange, setHeroSelectionChange] = useState<{ previous: HeroSelection; current: HeroSelection } | null>(null);
   const [heroesOpen, setHeroesOpen] = useState(false);
   const [heroesReturnScreen, setHeroesReturnScreen] = useState<HeroReturnScreen>('profile');
   const [trackerId, setTrackerId] = useState<string | null>(null);
@@ -139,6 +140,9 @@ export default function App() {
   };
 
   const chooseHero = (selection: HeroSelection) => {
+    if (selection.heroId !== heroSelection.heroId || selection.stage !== heroSelection.stage) {
+      setHeroSelectionChange({ previous: heroSelection, current: selection });
+    }
     setHeroSelection(selection);
     setHeroesOpen(false);
     setHeroProfileOpen(false);
@@ -250,6 +254,8 @@ export default function App() {
             onOpenSchemes={() => setTab('schemes')}
             onOpenStats={() => setStatsOpen(true)}
             heroSelection={heroSelection}
+            heroSelectionChange={heroSelectionChange}
+            onDismissHeroCelebration={() => setHeroSelectionChange(null)}
             onOpenDetails={() => setHeroProfileOpen(true)}
             onOpenHeroes={() => openHeroes('profile')}
           />

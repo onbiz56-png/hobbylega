@@ -90,13 +90,13 @@ export function HeroesScreen({ schemes, selection, onBack, onChoose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-[#0c1624] text-slate-100 font-montserrat">
+    <div className="fixed inset-0 z-50 overflow-y-auto overscroll-y-contain bg-[#0c1624] text-slate-100 font-montserrat">
       <div className="absolute inset-0 bg-[linear-gradient(180deg,#0c1624_0%,#13253a_52%,#0a1421_100%)]" />
       <div className="absolute inset-0 transition-colors duration-500" style={{ background: `radial-gradient(ellipse at 50% 30%, ${palette.glow} 0%, transparent 57%)` }} />
       <img src="/heroes/winter-forest.svg" alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-45 blur-[2px] transition-all duration-500" style={{ filter: `${palette.filter} blur(2px)` }} />
       <div className="absolute inset-0 bg-[#0c1624]/20 transition-colors duration-500" />
 
-      <main className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col overflow-y-auto px-3 pb-[max(14px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))]">
+      <main className="relative mx-auto flex min-h-dvh w-full max-w-[430px] flex-col px-3 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))]">
         <header className="-mx-3 mb-5 flex min-h-[70px] items-center gap-2 rounded-b-2xl border-x border-b border-sky-100/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/85 px-3 py-2 shadow-[0_8px_25px_rgba(0,0,0,0.24)] backdrop-blur-xl">
           <button onClick={onBack} aria-label="Назад" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-sky-100/15 text-sky-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-md"><ArrowLeft className="h-5 w-5" /></button>
           <h1 className="min-w-0 flex-1 truncate font-hero text-[27px] font-semibold leading-none text-sky-50">Мои героини</h1>

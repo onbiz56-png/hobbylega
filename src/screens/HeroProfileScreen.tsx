@@ -132,7 +132,7 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
     heroName,
     heroTitle: heroineRank,
     heroImage: portrait,
-    transitionLabel: stageNumeral,
+    transitionLabel: selection.stage > 1 ? `${stageNumerals[selection.stage - 2]} → ${stageNumeral}` : stageNumeral,
     stars: starCount,
     rewards: [
       { id: 'profile-level', text: `Уровень участницы: ${profileLevel.name}` },
@@ -160,21 +160,21 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
   }, []);
 
   return (
-    <div className="fixed inset-0 z-40 overflow-hidden bg-[#071523] text-white font-montserrat">
-      {/* Soft image spill on wide screens: the central portrait remains edge-to-edge on mobile. */}
-      <img src={portrait} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover object-top opacity-35 blur-2xl" />
-      <div className="absolute inset-0 bg-[#071523]/45" />
-      <main className="relative mx-auto h-full min-h-dvh w-full max-w-[430px] overflow-hidden bg-[#0a1825] shadow-[0_0_55px_rgba(0,0,0,0.5)]">
+    <div className="fixed inset-0 z-40 overflow-y-auto overscroll-y-contain bg-[#071523] text-white font-montserrat">
+      {/* Keep the portrait fixed behind the scrollable controls so short phone viewports can scroll safely. */}
+      <img src={portrait} alt="" aria-hidden className="pointer-events-none fixed inset-0 h-dvh w-full scale-110 object-cover object-top opacity-35 blur-2xl" />
+      <div className="pointer-events-none fixed inset-0 bg-[#071523]/45" />
+      <main className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-transparent pb-[max(16px,env(safe-area-inset-bottom))] shadow-[0_0_55px_rgba(0,0,0,0.5)]">
         <img
           src={portrait}
           onError={(event) => { event.currentTarget.src = '/hero-fullbody.jpeg'; }}
           alt={`${heroName} · ${heroineRank}`}
-          className="absolute inset-0 h-full w-full object-cover object-top"
+          className="pointer-events-none fixed left-1/2 top-0 z-0 h-dvh w-full max-w-[430px] -translate-x-1/2 object-cover object-top"
         />
         {/* Keep the art open; darken only the bottom controls area. */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#071523]/95 via-[#071523]/55 to-transparent" />
+        <div className="pointer-events-none fixed bottom-0 left-1/2 z-0 h-40 w-full max-w-[430px] -translate-x-1/2 bg-gradient-to-t from-[#071523]/95 via-[#071523]/55 to-transparent" />
 
-        <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-2 px-3 pt-[max(10px,env(safe-area-inset-top))]">
+        <header className="relative z-10 flex items-center justify-between gap-2 px-3 pb-2 pt-[max(10px,env(safe-area-inset-top))]">
           <button onClick={onBack} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/45 bg-sky-100/25 px-3 text-[11px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_6px_16px_rgba(22,92,126,0.16)] backdrop-blur-xl"><ArrowLeft className="h-4 w-4" /> Назад</button>
           <div className="flex min-w-0 items-center gap-1.5">
             <Resource icon={<Grid3X3 className="h-3.5 w-3.5" />} label="крестики" value={fmt(crossCount)} />
@@ -182,15 +182,17 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
           </div>
         </header>
 
-        <aside className="absolute left-2 top-[34%] z-10 flex flex-col gap-3">
-          <SideAction icon={<Snowflake className="h-[17px] w-[17px]" />} title="Серия" subtitle={`${Math.min(3, stats.streak)}/3`} onClick={onOpenHeroes} />
-          <SideAction icon={<Shirt className="h-[17px] w-[17px]" />} title="Гардероб" onClick={onOpenHeroes} />
-        </aside>
-        <aside className="absolute right-2 top-[40%] z-10">
-          <SideAction icon={<Trophy className="h-[17px] w-[17px]" />} title="Награды" onClick={() => openSheet('details')} />
-        </aside>
+        <div className="relative z-10 min-h-[min(42dvh,320px)] flex-1">
+          <aside className="absolute left-2 top-[34%] flex flex-col gap-3">
+            <SideAction icon={<Snowflake className="h-[17px] w-[17px]" />} title="Серия" subtitle={`${Math.min(3, stats.streak)}/3`} onClick={onOpenHeroes} />
+            <SideAction icon={<Shirt className="h-[17px] w-[17px]" />} title="Гардероб" onClick={onOpenHeroes} />
+          </aside>
+          <aside className="absolute right-2 top-[40%]">
+            <SideAction icon={<Trophy className="h-[17px] w-[17px]" />} title="Награды" onClick={() => openSheet('details')} />
+          </aside>
+        </div>
 
-        <section className="absolute inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20">
+        <section className="relative z-20 mx-3 mb-2">
           <div className={`${panel} rounded-2xl px-3.5 py-3`}>
             <div className="flex items-end justify-between gap-3">
               <div className="min-w-0">
