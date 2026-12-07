@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { ArrowLeft, Eraser, Grid3X3, Hand, LockKeyhole, Maximize2, Minimize2, Pencil, Undo2 } from 'lucide-react';
 import {
   backDoneArray,
   cellsArray,
@@ -53,6 +54,8 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
   const [threadMenuOpen, setThreadMenuOpen] = useState(false);
   const [viewTick, setViewTick] = useState(0);
   const [histLen, setHistLen] = useState(0);
+  const [cleanScreen, setCleanScreen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
 
   const cells = useMemo(() => cellsArray(scheme), [scheme]);
   const backstitches = useMemo(() => schemeBackstitches(scheme), [scheme]);
@@ -242,28 +245,69 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
     V.current.s = s2;
   };
 
-  // --- Размер холста ---
+  // --- Размер холста: сохраняем координату схемы в центре при повороте/ресайзе ---
   useEffect(() => {
     const wrap = wrapRef.current;
     const cv = canvasRef.current;
     if (!wrap || !cv) return;
-    const ro = new ResizeObserver(() => {
-      const r = wrap.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      cwRef.current = r.width;
-      chRef.current = r.height;
-      cv.width = Math.max(1, Math.round(r.width * dpr));
-      cv.height = Math.max(1, Math.round(r.height * dpr));
-      if (firstFit.current) {
-        fit();
-        firstFit.current = false;
-      }
-      sched();
-    });
+    let frame = 0;
+    const resize = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const r = wrap.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const oldW = cwRef.current;
+        const oldH = chRef.current;
+        const oldView = V.current;
+        const centerX = oldW ? (oldW / 2 - oldView.ox) / oldView.s : 0;
+        const centerY = oldH ? (oldH / 2 - oldView.oy) / oldView.s : 0;
+        const dpr = window.devicePixelRatio || 1;
+        cwRef.current = r.width;
+        chRef.current = r.height;
+        cv.width = Math.max(1, Math.round(r.width * dpr));
+        cv.height = Math.max(1, Math.round(r.height * dpr));
+        if (firstFit.current || !oldW || !oldH) {
+          fit();
+          firstFit.current = false;
+        } else {
+          V.current.ox = r.width / 2 - centerX * V.current.s;
+          V.current.oy = r.height / 2 - centerY * V.current.s;
+        }
+        sched();
+      });
+    };
+    const ro = new ResizeObserver(resize);
     ro.observe(wrap);
-    return () => ro.disconnect();
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', resize);
+    window.visualViewport?.addEventListener('resize', resize);
+    window.visualViewport?.addEventListener('scroll', resize);
+    resize();
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('orientationchange', resize);
+      window.visualViewport?.removeEventListener('resize', resize);
+      window.visualViewport?.removeEventListener('scroll', resize);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scheme.id]);
+
+  useEffect(() => {
+    const updateFullscreen = () => setFullscreen(document.fullscreenElement === document.documentElement);
+    document.addEventListener('fullscreenchange', updateFullscreen);
+    return () => document.removeEventListener('fullscreenchange', updateFullscreen);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+    } catch {
+      // iOS PWA не поддерживает Fullscreen API во всех режимах — доступен чистый экран.
+    }
+  };
 
   // --- Отрисовка ---
   useEffect(() => {
@@ -685,199 +729,90 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
   const filterColor = filter === null ? null : scheme.colors[filter] ?? null;
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-[#0c1624] pt-[env(safe-area-inset-top)] text-slate-100 visual-safe-scroll" style={{ '--background': '220 50% 9%', '--foreground': '210 30% 96%', '--card': '215 40% 15%', '--card-foreground': '210 30% 96%', '--muted': '215 35% 21%', '--muted-foreground': '215 18% 72%', '--border': '210 30% 28%', '--input': '210 30% 28%', '--primary': '196 90% 72%', '--primary-foreground': '220 50% 10%' } as CSSProperties}>
-      {/* Шапка */}
-      <div className="relative z-30 mx-auto w-full max-w-[430px] px-4 pb-3 pt-3">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onBack}
-            className="w-10 h-10 shrink-0 rounded-full bg-muted flex items-center justify-center"
-            aria-label="Назад"
-          >
-            ←
-          </button>
-          <div className="flex-1 min-w-0">
-            <div className="font-display text-lg truncate">{scheme.name}</div>
-            <div className="text-xs text-muted-foreground">
-              {scheme.width}×{scheme.height} · {scheme.colors.length} цветов
+    <div className={`tracker-screen fixed inset-0 z-50 flex h-[100dvh] w-[100dvw] overflow-hidden bg-[#0c1624] text-slate-100 ${cleanScreen ? 'tracker-clean' : ''}`} style={{ '--background': '220 50% 9%', '--foreground': '210 30% 96%', '--card': '215 40% 15%', '--card-foreground': '210 30% 96%', '--muted': '215 35% 21%', '--muted-foreground': '215 18% 72%', '--border': '210 30% 28%', '--input': '210 30% 28%', '--primary': '196 90% 72%', '--primary-foreground': '220 50% 10%' } as CSSProperties}>
+      <div className="tracker-sidebar">
+        <section className="tracker-header">
+          <div className="flex min-w-0 items-center gap-2">
+            <button onClick={onBack} className="tracker-icon-button" aria-label="Назад"><ArrowLeft size={19} /></button>
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-display text-base leading-tight">{scheme.name}</div>
+              <div className="text-[10px] text-slate-400">{scheme.width}×{scheme.height} · {scheme.colors.length} цветов</div>
+            </div>
+            <div className="shrink-0 text-right">
+              <div className="font-display text-lg leading-tight">{pct}%</div>
+              <div className="text-[9px] text-slate-400">{scoreDone.toLocaleString('ru-RU')} / {scoreTotal.toLocaleString('ru-RU')}</div>
+            </div>
+            <button onClick={() => setCleanScreen(true)} className="tracker-icon-button" aria-label="Чистый экран"><Maximize2 size={17} /></button>
+            <button onClick={() => void toggleFullscreen()} className="tracker-icon-button" aria-label={fullscreen ? 'Выйти из полноэкранного режима' : 'Полноэкранный режим'}>{fullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-sky-300 transition-all" style={{ width: `${pct}%` }} /></div>
+          <div className="mt-1 truncate text-[10px] text-slate-400">
+            ✕ {done.toLocaleString('ru-RU')}/{total.toLocaleString('ru-RU')} · +1 XP за крестик
+            {backstitches.length > 0 && ` · бэкстич ${backDoneCount}/${backstitches.length}`}
+            {knotTypeStats.frenchTotal > 0 && ` · узелки ${knotTypeStats.frenchDone}/${knotTypeStats.frenchTotal}`}
+            {knotTypeStats.beadTotal > 0 && ` · бисер ${knotTypeStats.beadDone}/${knotTypeStats.beadTotal}`}
+          </div>
+          <div className="tracker-xp-panel mt-2 rounded-lg border border-sky-200/15 bg-[#142235] px-2.5 py-1.5 text-[10px]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-sky-100">Ур. {xpInfo.level} · {xp.toLocaleString('ru-RU')} XP</span>
+              <span className="text-slate-300">Лига {leaguePoints.toLocaleString('ru-RU')} · ★ {heroStars}/5</span>
+            </div>
+            <div className="mt-1 flex items-center gap-2 text-[9px] text-slate-400">
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-slate-950/70"><div className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-100" style={{ width: `${xpInfo.progress * 100}%` }} /></div>
+              <span className="shrink-0">ещё {xpInfo.nextLevelXp - xp} XP</span>
             </div>
           </div>
-          <div className="text-right shrink-0">
-            <div className="font-display">{pct}%</div>
-            <div className="text-xs text-muted-foreground">
-              {scoreDone.toLocaleString('ru-RU')} / {scoreTotal.toLocaleString('ru-RU')} экв.
-            </div>
-          </div>
-        </div>
-        <div className="mt-3 h-2 bg-muted rounded-full overflow-hidden">
-          <div
-            className="h-full bg-primary rounded-full transition-all"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-        <div className="text-xs text-muted-foreground mt-2">
-          Крестики {done.toLocaleString('ru-RU')} из {total.toLocaleString('ru-RU')} · каждый новый крестик даёт +1 XP
-          {backstitches.length > 0 && ` · бэкстич ${backDoneCount} из ${backstitches.length}`}
-          {knotTypeStats.frenchTotal > 0 && ` · фр. узелки ${knotTypeStats.frenchDone} из ${knotTypeStats.frenchTotal}`}
-          {knotTypeStats.beadTotal > 0 && ` · бисер ${knotTypeStats.beadDone} из ${knotTypeStats.beadTotal}`}
-        </div>
-        <div className="mt-3 rounded-xl border border-sky-200/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 p-3 shadow-inner backdrop-blur-md">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-sky-100">Уровень {xpInfo.level} · {xp.toLocaleString('ru-RU')} XP</span>
-            <span className="text-slate-300">{xpInfo.nextLevelXp - xp} XP до ур. {xpInfo.level + 1}</span>
-          </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-950/70"><div className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-100" style={{ width: `${xpInfo.progress * 100}%` }} /></div>
-          <div className="mt-2 flex justify-between text-xs text-slate-300"><span>Очки Лиги: {leaguePoints.toLocaleString('ru-RU')}</span><span>Звёзды: {heroStars}/5</span></div>
-        </div>
-        <div className="grid grid-cols-2 gap-2 mt-3">
-          <div className="relative min-w-0">
-            <span className="block text-[10px] font-bold text-muted-foreground mb-1">Нить / номер DMC</span>
-            <button
-              type="button"
-              aria-label="Фильтр по номеру нити"
-              aria-expanded={threadMenuOpen}
-              onClick={() => setThreadMenuOpen((open) => !open)}
-              className="w-full min-w-0 bg-card border rounded-xl px-2.5 py-2 text-xs font-bold flex items-center gap-2 text-left"
-            >
-              {filterColor ? (
-                <>
-                  <span className="w-5 h-5 rounded-full border shrink-0" style={{ backgroundColor: filterColor.hex }} />
-                  <span className="truncate flex-1">{threadColorLabel(filterColor)}</span>
-                  <span className="text-muted-foreground">{threadStrandLabel(filterColor)}</span>
-                </>
-              ) : (
-                <span className="truncate flex-1">Все нити · {activeRemaining.toLocaleString('ru-RU')}</span>
-              )}
-              <span aria-hidden="true">⌄</span>
-            </button>
-            {threadMenuOpen && (
-              <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border bg-card shadow-xl">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilter(null);
-                    setThreadMenuOpen(false);
-                  }}
-                  className={`w-full p-2 text-left text-xs font-bold border-b hover:bg-muted ${filter === null ? 'bg-muted' : ''}`}
-                >
-                  Все нити · {activeRemaining.toLocaleString('ru-RU')}
-                </button>
+
+          <div className="tracker-selects mt-2 grid grid-cols-2 gap-2">
+            <div className="relative min-w-0">
+              <button type="button" aria-label="Фильтр по номеру нити" aria-expanded={threadMenuOpen} onClick={() => setThreadMenuOpen((open) => !open)} className="w-full min-w-0 rounded-lg border bg-[#142235] px-2 py-2 text-left text-[11px] font-bold flex items-center gap-2">
+                {filterColor ? <><span className="h-4 w-4 shrink-0 rounded-full border" style={{ backgroundColor: filterColor.hex }} /><span className="truncate flex-1">{threadColorLabel(filterColor)}</span><span className="text-slate-400">{threadStrandLabel(filterColor)}</span></> : <span className="truncate flex-1">Все нити · {activeRemaining.toLocaleString('ru-RU')}</span>}
+                <span aria-hidden="true">⌄</span>
+              </button>
+              {threadMenuOpen && <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border bg-[#142235] shadow-xl">
+                <button type="button" onClick={() => { setFilter(null); setThreadMenuOpen(false); }} className={`w-full border-b p-2 text-left text-xs font-bold hover:bg-slate-700 ${filter === null ? 'bg-slate-700' : ''}`}>Все нити · {activeRemaining.toLocaleString('ru-RU')}</button>
                 {availableColorIndices.map((i) => {
                   const c = scheme.colors[i];
                   const remaining = colorCountsForTool.count[i] - colorCountsForTool.doneCount[i];
-                  return (
-                  <button
-                    type="button"
-                    key={`${c.hex}-${i}`}
-                    onClick={() => {
-                      setFilter(i);
-                      setThreadMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2 p-2 text-left border-b last:border-b-0 hover:bg-muted ${filter === i ? 'bg-muted' : ''}`}
-                    title={`${threadColorLabel(c)} · ${threadStrandLabel(c)} нити`}
-                  >
-                    <span className="w-8 h-8 rounded-full border shrink-0 flex items-center justify-center font-bold text-sm" style={{ backgroundColor: c.hex }}>
-                      {c.symbol}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-xs font-bold truncate">{threadColorLabel(c)}</span>
-                      <span className="block text-[10px] text-muted-foreground">
-                        {threadStrandLabel(c)} нити · {remaining.toLocaleString('ru-RU')}
-                      </span>
-                    </span>
-                  </button>
-                  );
+                  return <button type="button" key={`${c.hex}-${i}`} onClick={() => { setFilter(i); setThreadMenuOpen(false); }} className={`flex w-full items-center gap-2 border-b p-2 text-left last:border-0 hover:bg-slate-700 ${filter === i ? 'bg-slate-700' : ''}`} title={`${threadColorLabel(c)} · ${threadStrandLabel(c)} нити`}>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-bold" style={{ backgroundColor: c.hex }}>{c.symbol}</span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold">{threadColorLabel(c)}</span><span className="block text-[10px] text-slate-400">{threadStrandLabel(c)} нити · {remaining.toLocaleString('ru-RU')}</span></span>
+                  </button>;
                 })}
-              </div>
-            )}
-          </div>
-          <label className="min-w-0">
-            <span className="block text-[10px] font-bold text-muted-foreground mb-1">Чем отмечать</span>
-            <select
-              aria-label="Выбор типа стежка"
-              value={tool}
-              onChange={(e) => {
-                const next = e.target.value as Tool;
-                setTool(next);
-                setFilter(null);
-                setThreadMenuOpen(false);
-              }}
-              className="w-full min-w-0 bg-card border rounded-xl px-2.5 py-2 text-xs font-bold"
-            >
+              </div>}
+            </div>
+            <select aria-label="Выбор типа стежка" value={tool} onChange={(e) => { setTool(e.target.value as Tool); setFilter(null); setThreadMenuOpen(false); }} className="min-w-0 rounded-lg border bg-[#142235] px-2 py-2 text-[11px] font-bold">
               <option value="cross">Крестики · {Math.max(0, total - done)}</option>
-              <option value="back" disabled={!backstitches.length}>Бэкстич{backstitches.length ? ` · ${backstitches.length - backDoneCount}` : ' · нет в схеме'}</option>
-              <option value="knot" disabled={!knots.length}>Узелки{knots.length ? ` · ${knots.length - knotDoneCount}` : ' · нет в схеме'}</option>
+              <option value="back" disabled={!backstitches.length}>Бэкстич · {backstitches.length - backDoneCount}</option>
+              <option value="knot" disabled={!knots.length}>Узелки · {knots.length - knotDoneCount}</option>
               <option value="hand">Рука / перемещение</option>
             </select>
-          </label>
-        </div>
-        {filter !== null && scheme.colors[filter] && (
-          <div className="mt-2 text-xs flex items-center gap-2 text-muted-foreground">
-            <span className="w-3 h-3 rounded-sm border" style={{ backgroundColor: scheme.colors[filter].hex }} />
-            На схеме выделена нить {threadColorLabel(scheme.colors[filter])}; остальные приглушены.
           </div>
-        )}
-        <div className="flex gap-2 mt-2 overflow-x-auto no-scrollbar">
-          <button
-            onClick={() => {
-              fit();
-              sched();
-            }}
-            className="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-card border"
-          >
-            Вся схема
-          </button>
-          <button
-            onClick={() => setGrid((g) => !g)}
-            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border ${
-              grid ? 'bg-foreground text-background' : 'bg-card text-muted-foreground'
-            }`}
-          >
-            Сетка 10×10
-          </button>
-          <button
-            onClick={undo}
-            disabled={histLen === 0}
-            className="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-card border disabled:opacity-40"
-          >
-            Отменить
-          </button>
-        </div>
+          {filter !== null && scheme.colors[filter] && <div className="mt-1 text-[10px] text-slate-400">Выделена нить {threadColorLabel(scheme.colors[filter])}</div>}
+        </section>
+
+        <section className="tracker-tools">
+          <div className="tracker-action-row">
+            <button onClick={() => setPencil((p) => !p)} className={`tracker-tool-button ${pencil && !locked ? 'is-active' : ''}`} aria-pressed={pencil} aria-label={pencil ? 'Режим карандаша: рисую' : 'Режим карандаша: стираю'} title={pencil ? 'Карандаш: рисую' : 'Карандаш: стираю'}>{pencil ? <Pencil size={17} /> : <Eraser size={17} />}<span>{pencil ? 'Рисую' : 'Стираю'}</span></button>
+            <button onClick={() => setLocked((l) => !l)} className={`tracker-tool-button ${locked ? 'is-active' : ''}`} aria-pressed={locked} aria-label={locked ? 'Отключить замок перемещения' : 'Включить замок перемещения'} title={locked ? 'Замок включён' : 'Замок выключен'}>{locked ? <LockKeyhole size={17} /> : <Hand size={17} />}<span>{locked ? 'Замок' : 'Панорама'}</span></button>
+            <button onClick={() => { fit(); sched(); }} className="tracker-tool-button" aria-label="Показать всю схему" title="Вся схема"><Grid3X3 size={17} /><span>Схема</span></button>
+            <button onClick={() => setGrid((g) => !g)} className={`tracker-tool-button ${grid ? 'is-active' : ''}`} aria-label={grid ? 'Скрыть сетку' : 'Показать сетку'} title="Сетка 10×10"><Grid3X3 size={17} /><span>Сетка</span></button>
+            <button onClick={undo} disabled={histLen === 0} className="tracker-tool-button" aria-label="Отменить последнее действие" title="Отменить"><Undo2 size={17} /><span>Отмена</span></button>
+          </div>
+        </section>
       </div>
 
-      {/* Холст */}
-      <div ref={wrapRef} className="flex-1 relative overflow-hidden min-h-0">
-        <canvas
-          ref={canvasRef}
-          className="absolute inset-0 w-full h-full touch-none"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-        />
+      <div ref={wrapRef} className="tracker-canvas-wrap relative min-h-0 flex-1 overflow-hidden">
+        <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none select-none" style={{ touchAction: 'none', overscrollBehavior: 'none', userSelect: 'none', WebkitUserSelect: 'none' }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} />
       </div>
 
-      {/* Панель инструментов */}
-      <div className="mx-auto w-full max-w-[430px] space-y-2 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-2">
-        <div className="flex gap-2 overflow-x-auto no-scrollbar">
-          <button
-            onClick={() => setPencil((p) => !p)}
-            className={`shrink-0 px-3 py-2 rounded-full text-xs font-bold border ${
-              pencil && !locked ? 'bg-foreground text-background' : 'bg-card text-muted-foreground'
-            }`}
-          >
-            {pencil ? '✏️ Карандаш: рисую' : '✏️ Карандаш: стираю'}
-          </button>
-          <button
-            onClick={() => setLocked((l) => !l)}
-            className={`shrink-0 px-3 py-2 rounded-full text-xs font-bold border ${
-              locked ? 'bg-foreground text-background' : 'bg-card text-muted-foreground'
-            }`}
-          >
-            {locked ? '🔒 Замок: двигаю' : '🔓 Замок'}
-          </button>
+      {cleanScreen && <div className="tracker-clean-controls">
+        <button onClick={() => setCleanScreen(false)} className="tracker-clean-back" aria-label="Вернуть панели"><Minimize2 size={18} /><span>Панели</span></button>
+        <div className="flex gap-2">
+          <button onClick={() => setLocked((value) => !value)} className="tracker-clean-toggle" aria-label={locked ? 'Отключить замок' : 'Включить замок'} title={locked ? 'Замок включён' : 'Панорамирование'}>{locked ? <LockKeyhole size={19} /> : <Hand size={19} />}</button>
+          <button onClick={() => setPencil((value) => !value)} className={`tracker-clean-toggle ${pencil ? 'is-active' : ''}`} aria-pressed={pencil} aria-label={pencil ? 'Переключить на стирание' : 'Переключить на рисование'} title={pencil ? 'Карандаш' : 'Ластик'}>{pencil ? <Pencil size={19} /> : <Eraser size={19} />}</button>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

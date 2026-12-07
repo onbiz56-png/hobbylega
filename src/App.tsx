@@ -607,7 +607,7 @@ function AuthenticatedApp({ user, role, onLogout, onUpdateName, accountStatus, c
       </main>
 
       {/* Нижняя навигация */}
-      <nav className={`${tab === 'profile' || tab === 'leaderboard' || tab === 'league' || adminTournamentsOpen ? 'hidden' : 'fixed inset-x-0 z-30 visual-bottom-inset'}`}>
+      <nav className={`${trackerId || tab === 'profile' || tab === 'leaderboard' || tab === 'league' || adminTournamentsOpen ? 'hidden' : 'fixed inset-x-0 z-30 visual-bottom-inset'}`}>
         <div className="mx-auto max-w-[430px] px-4 pb-[calc(env(safe-area-inset-bottom)+12px)]">
           <div
             className={tab === 'schemes'
