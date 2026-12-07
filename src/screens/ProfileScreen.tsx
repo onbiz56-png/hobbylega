@@ -12,6 +12,7 @@ import { countStitched, levelInfo, schemeStitchScore } from '@/lib/store';
 import type { HeroSelection, Scheme, UserProfile } from '@/lib/store';
 import { useSeasonTheme } from '@/lib/season';
 import { CelebrationModal } from '@/screens/CelebrationModal';
+import { getWorkshopItems } from '@/lib/workshop';
 
 
 interface Props {
@@ -26,20 +27,6 @@ interface Props {
   onOpenDetails: () => void;
   onOpenHeroes: () => void;
 }
-
-const vyunaLevelOneWorkshop = [
-  { id: 'hoop', icon: '/workshop/level-1/embroidery-hoop.webp', title: 'Пяльцы', subtitle: 'с вышивкой' },
-  { id: 'scissors', icon: '/workshop/level-1/scissors.webp', title: 'Ножницы', subtitle: 'для рукоделия' },
-  { id: 'thread', icon: '/workshop/level-1/thread-spool.webp', title: 'Нитки', subtitle: 'мулине' },
-  { id: 'needle-case', icon: '/workshop/level-1/wooden-spool.webp', title: 'Футляр', subtitle: 'для игл' },
-];
-
-const vyunaLevelTwoWorkshop = [
-  { id: 'stand', icon: '/workshop/embroidery-stand.png', title: 'Настольный', subtitle: 'станок' },
-  { id: 'scissors', icon: '/workshop/scissors.png', title: 'Ножницы', subtitle: 'цапли' },
-  { id: 'magnet', icon: '/workshop/snowflake.png', title: 'Магнит-', subtitle: 'игольник' },
-  { id: 'lamp', icon: '/workshop/lamp.png', title: 'Лампа для', subtitle: 'рукоделия' },
-];
 
 export function ProfileScreen({
   user,
@@ -63,9 +50,7 @@ export function ProfileScreen({
   const starCount = Math.max(1, Math.min(5, Math.ceil(Math.max(level.progress, 0.08) * 5)));
   const activeHeroName = heroSelection.heroId === 'vyuna' ? 'Вьюна' : heroSelection.heroId === 'zlata' ? 'Злата' : 'Ярослава';
   const activeHeroRank = heroSelection.stage === 1 ? 'Рукодельница I' : heroSelection.stage === 2 ? 'Мастерица II' : 'Легенда III';
-  const workshopItems = heroSelection.heroId === 'vyuna' && heroSelection.stage === 1
-    ? vyunaLevelOneWorkshop
-    : vyunaLevelTwoWorkshop;
+  const workshopItems = getWorkshopItems(heroSelection);
 
   const threadCount = new Set(
     schemes.flatMap((scheme) =>
@@ -210,8 +195,8 @@ export function ProfileScreen({
                 className="flex min-h-[122px] flex-col items-center justify-between rounded-xl border border-sky-200/35 bg-gradient-to-b from-[#304966]/70 via-[#1c2e44]/76 to-[#121e2e]/82 px-1.5 py-2.5 text-center shadow-[inset_0_2px_10px_rgba(186,230,253,0.22),0_4px_10px_rgba(0,0,0,0.3)]"
               >
                 <div
-                  className={`relative mb-1.5 flex h-[72px] w-full items-center justify-center ${item.icon.endsWith('.webp') ? 'overflow-hidden rounded-xl border border-sky-100/10 shadow-inner' : ''}`}
-                  style={item.icon.endsWith('.webp') ? { backgroundColor: item.icon.includes('embroidery-hoop') ? '#0f1925' : '#0c1929' } : undefined}
+                  className={`relative mb-1.5 flex h-[72px] w-full items-center justify-center ${item.imageBackground ? 'overflow-hidden rounded-xl border border-sky-100/10 shadow-inner' : ''}`}
+                  style={item.imageBackground ? { backgroundColor: item.imageBackground } : undefined}
                 >
                   {item.id === 'lamp' && (
                     <span className="pointer-events-none absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-300/35 blur-2xl" />

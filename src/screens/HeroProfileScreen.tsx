@@ -25,6 +25,7 @@ import {
 } from '@/lib/store';
 import type { HeroCelebrationPreview, HeroSelection, Scheme, TournamentState } from '@/lib/store';
 import { CelebrationModal } from '@/screens/CelebrationModal';
+import { getWorkshopItems } from '@/lib/workshop';
 
 interface Props {
   schemes: Scheme[];
@@ -227,7 +228,7 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
                 <button onClick={closeSheet} aria-label="Закрыть" className="flex h-8 w-8 items-center justify-center rounded-full border border-sky-100/20 bg-white/5 text-slate-200"><X className="h-4 w-4" /></button>
               </div>
               {sheet === 'details' && <DetailsSheet selection={selection} heroName={heroName} onNotify={setNotice} notice={notice} />}
-              {sheet === 'workshop' && <WorkshopSheet onCelebrate={() => { closeSheet(); setCelebration(createCelebration('workshop')); }} />}
+              {sheet === 'workshop' && <WorkshopSheet selection={selection} onCelebrate={() => { closeSheet(); setCelebration(createCelebration('workshop')); }} />}
               {sheet === 'stats' && <StatsSheet stats={stats} chart={chart} maxChart={maxChart} period={period} setPeriod={setPeriod} percent={percent} activeScheme={activeScheme?.name} />}
               {sheet === 'wardrobe' && <WardrobeSheet />}
             </section>
@@ -276,13 +277,8 @@ function DetailsSheet({ selection, heroName, onNotify, notice }: { selection: He
   </div>;
 }
 
-function WorkshopSheet({ onCelebrate }: { onCelebrate: () => void }) {
-  const gear = [
-    { label: 'Станок', icon: '/icons/stand.png' },
-    { label: 'Ножницы', icon: '/icons/scissors.png' },
-    { label: 'Магнит', icon: '/icons/magnet.png' },
-    { label: 'Лампа', icon: '/icons/lamp.png' },
-  ];
+function WorkshopSheet({ selection, onCelebrate }: { selection: HeroSelection; onCelebrate: () => void }) {
+  const gear = getWorkshopItems(selection);
   return <div className="space-y-3">
     <SheetCard>
       <h3 className="mb-3 text-[11px] font-bold tracking-wide text-sky-50">ПУТЬ МАСТЕРСКОЙ</h3>
@@ -295,7 +291,7 @@ function WorkshopSheet({ onCelebrate }: { onCelebrate: () => void }) {
     </SheetCard>
     <SheetCard>
       <h3 className="mb-2.5 text-[10px] font-bold tracking-wide text-sky-50">АКСЕССУАРЫ</h3>
-      <div className="grid grid-cols-4 gap-2">{gear.map((item) => <div key={item.label} className="flex flex-col items-center rounded-xl border border-sky-100/10 bg-slate-950/25 px-1 py-2"><span className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconGlass}`}><img src={item.icon} alt="" className="h-10 w-10 object-contain" /></span><span className="mt-1 text-[8px] text-slate-300">{item.label}</span></div>)}</div>
+      <div className="grid grid-cols-4 gap-2">{gear.map((item) => <div key={item.id} className="flex flex-col items-center rounded-xl border border-sky-100/10 bg-slate-950/25 px-1 py-2"><span className={`flex h-11 w-11 items-center justify-center rounded-xl ${item.imageBackground ? 'border border-sky-100/10 shadow-inner' : iconGlass}`} style={item.imageBackground ? { backgroundColor: item.imageBackground } : undefined}><img src={item.icon} alt="" className="h-10 w-10 rounded-lg object-contain" /></span><span className="mt-1 text-center text-[8px] leading-tight text-slate-300">{item.shortLabel}</span></div>)}</div>
     </SheetCard>
   </div>;
 }
