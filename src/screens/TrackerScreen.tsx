@@ -852,8 +852,8 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
               </div>}
             </div>
             <select aria-label="Выбор типа стежка" value={tool} onChange={(e) => { setTool(e.target.value as Tool); setFilter(null); setFilterStrands(null); setThreadMenuOpen(false); }} className="min-w-0 rounded-lg border bg-[#142235] px-2 py-2 text-[11px] font-bold">
-              <option value="cross">✕ Крест · {scheme.defaultFullStrands ?? 2} нити</option>
-              <option value="half" disabled={!halfStitches.length}>╱ Полукрест · {scheme.defaultHalfStrands ?? 2} нити</option>
+              <option value="cross">✕ Крест</option>
+              <option value="half" disabled={!halfStitches.length}>╱ Полукрест</option>
               <option value="back" disabled={!backstitches.length}>Бэкстич · {backstitches.length - backDoneCount}</option>
               <option value="knot" disabled={!knots.length}>Узелки · {knots.length - knotDoneCount}</option>
               <option value="hand">Рука / перемещение</option>

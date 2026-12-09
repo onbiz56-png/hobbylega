@@ -193,13 +193,32 @@ export default function App() {
     setSession(updatedSession);
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     const previousSession = session;
+    if (!previousSession) return;
+
+    // Flush the account-scoped local snapshot before sign-out. The debounced cloud
+    // sync effect is torn down during logout, so it may otherwise discard the
+    // latest erase/clear operation and restore the older cloud copy next login.
+    if (previousSession.mode === 'cloud') {
+      try {
+        await saveCloudProgress(previousSession, readAccountProgressSnapshot(previousSession.user.id));
+      } catch {
+        setAccountStatus('Не удалось сохранить прогресс в облако. Выход отменён — проверьте подключение и попробуйте снова.');
+        return;
+      }
+    }
+
     activeUserId.current = null;
-    setActiveStorageAccount(null);
     setSession(null);
     setAccountStatus('');
-    if (previousSession) void signOut(previousSession).catch(() => clearStoredSession());
+    try {
+      await signOut(previousSession);
+    } catch {
+      clearStoredSession();
+    } finally {
+      setActiveStorageAccount(null);
+    }
   };
 
   if (authLoading) return <div className="min-h-dvh bg-[#0c1624]" aria-label="Проверка сессии" />;

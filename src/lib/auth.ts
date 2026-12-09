@@ -229,15 +229,27 @@ export async function loadCloudProgress(session: AuthSession): Promise<AccountPr
   return (data?.data as AccountProgressSnapshot | undefined) ?? null;
 }
 
-export async function saveCloudProgress(session: AuthSession, snapshot: AccountProgressSnapshot): Promise<void> {
-  if (session.mode !== 'cloud') return;
-  const client = await getSupabaseClient();
-  if (!client) return;
-  const { error } = await client.from('user_progress').upsert({
-    user_id: session.user.id,
-    email: session.user.email,
-    data: snapshot,
-    updated_at: new Date().toISOString(),
-  }, { onConflict: 'user_id' });
-  if (error) throw new Error(error.message);
+const cloudProgressSaveQueues = new Map<string, Promise<void>>();
+
+export function saveCloudProgress(session: AuthSession, snapshot: AccountProgressSnapshot): Promise<void> {
+  if (session.mode !== 'cloud') return Promise.resolve();
+  const userId = session.user.id;
+  const previousSave = cloudProgressSaveQueues.get(userId) ?? Promise.resolve();
+  const save = previousSave.catch(() => undefined).then(async () => {
+    const client = await getSupabaseClient();
+    if (!client) return;
+    const { error } = await client.from('user_progress').upsert({
+      user_id: userId,
+      email: session.user.email,
+      data: snapshot,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' });
+    if (error) throw new Error(error.message);
+  });
+  cloudProgressSaveQueues.set(userId, save);
+  void save.then(
+    () => { if (cloudProgressSaveQueues.get(userId) === save) cloudProgressSaveQueues.delete(userId); },
+    () => { if (cloudProgressSaveQueues.get(userId) === save) cloudProgressSaveQueues.delete(userId); },
+  );
+  return save;
 }
