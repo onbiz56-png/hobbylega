@@ -3,7 +3,8 @@ import { ArrowLeft, Gauge, Sparkles, Trophy } from 'lucide-react';
 import {
   countBackDone,
   countKnotsDoneOfKind,
-  countStitched,
+  countFullStitched,
+  countHalfStitched,
   formatSchemeDate,
   knotsOfKind,
   schemeBackstitches,
@@ -45,8 +46,10 @@ export function StatsScreen({ schemes, workshopProgress, onBack, onOpenTournamen
 
   const breakdown = schemes.reduce(
     (totals, scheme) => {
-      totals.crossDone += countStitched(scheme);
+      totals.crossDone += countFullStitched(scheme);
       totals.crossTotal += schemeTotal(scheme);
+      totals.halfDone += countHalfStitched(scheme);
+      totals.halfTotal += scheme.halfStitches?.length ?? 0;
       totals.backDone += countBackDone(scheme);
       totals.backTotal += schemeBackstitches(scheme).length;
       totals.frenchDone += countKnotsDoneOfKind(scheme, 'french-knot');
@@ -55,7 +58,7 @@ export function StatsScreen({ schemes, workshopProgress, onBack, onOpenTournamen
       totals.beadTotal += knotsOfKind(scheme, 'bead').length;
       return totals;
     },
-    { crossDone: 0, crossTotal: 0, backDone: 0, backTotal: 0, frenchDone: 0, frenchTotal: 0, beadDone: 0, beadTotal: 0 }
+    { crossDone: 0, crossTotal: 0, halfDone: 0, halfTotal: 0, backDone: 0, backTotal: 0, frenchDone: 0, frenchTotal: 0, beadDone: 0, beadTotal: 0 }
   );
 
   const recentActivity = useMemo(() => {
@@ -68,8 +71,10 @@ export function StatsScreen({ schemes, workshopProgress, onBack, onOpenTournamen
           backstitches: 0,
           frenchKnots: 0,
           beads: 0,
+          halfStitches: 0,
         };
         day.crosses += entry.crosses;
+        day.halfStitches = (day.halfStitches ?? 0) + (entry.halfStitches ?? 0);
         day.backstitches += entry.backstitches;
         day.frenchKnots += entry.frenchKnots;
         day.beads += entry.beads;
@@ -77,7 +82,7 @@ export function StatsScreen({ schemes, workshopProgress, onBack, onOpenTournamen
       });
     });
     return [...days.values()]
-      .filter((day) => day.crosses + day.backstitches + day.frenchKnots + day.beads > 0)
+      .filter((day) => day.crosses + (day.halfStitches ?? 0) + day.backstitches + day.frenchKnots + day.beads > 0)
       .sort((a, b) => b.date.localeCompare(a.date))
       .slice(0, 14);
   }, [schemes]);
@@ -141,6 +146,7 @@ export function StatsScreen({ schemes, workshopProgress, onBack, onOpenTournamen
           <div className="mt-4 grid grid-cols-2 gap-2">
             {[
               ['Крестики', breakdown.crossDone, breakdown.crossTotal],
+              ['╱ Полукресты', breakdown.halfDone, breakdown.halfTotal],
               ['Бэкстич', breakdown.backDone, breakdown.backTotal],
               ['Фр. узелки', breakdown.frenchDone, breakdown.frenchTotal],
               ['Бисер', breakdown.beadDone, breakdown.beadTotal],
@@ -151,6 +157,7 @@ export function StatsScreen({ schemes, workshopProgress, onBack, onOpenTournamen
               </div>
             ))}
           </div>
+          <p className="mt-3 text-[10px] text-slate-400">Крест: {breakdown.crossDone} · Полукрест: {breakdown.halfDone} · Итого: {(breakdown.crossDone + breakdown.halfDone * 0.5).toLocaleString('ru-RU')} экв.</p>
           <div className="mt-4 flex items-center gap-2 border-t border-white/10 pt-3 text-xs text-slate-300">
             <Trophy className="h-4 w-4 text-cyan-200" />
             {totalStitches.toLocaleString('ru-RU')} эквивалентных крестиков · {multiplierForColors(schemes[0]?.colors.length ?? 0).label}
@@ -198,7 +205,7 @@ export function StatsScreen({ schemes, workshopProgress, onBack, onOpenTournamen
           {recentActivity.length ? (
             <div className="space-y-2.5">
               {recentActivity.map((day) => {
-                const dayTotal = day.crosses + day.backstitches + day.frenchKnots + day.beads;
+                const dayTotal = day.crosses + (day.halfStitches ?? 0) * 0.5 + day.backstitches + day.frenchKnots + day.beads;
                 return (
                   <div key={day.date} className="flex items-center justify-between gap-3 border-b border-white/5 pb-2 text-xs last:border-0 last:pb-0">
                     <span className="text-slate-300">{formatSchemeDate(new Date(`${day.date}T12:00:00`).getTime())}</span>

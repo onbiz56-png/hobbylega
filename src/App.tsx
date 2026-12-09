@@ -10,7 +10,7 @@ import { CelebrationModal } from '@/screens/CelebrationModal';
 const TournamentScreen = lazy(() => import('@/screens/TournamentScreen').then((module) => ({ default: module.TournamentScreen })));
 const TournamentsListScreen = lazy(() => import('@/screens/TournamentsListScreen').then((module) => ({ default: module.TournamentsListScreen })));
 const AdminTournamentsScreen = lazy(() => import('@/screens/AdminTournamentsScreen').then((module) => ({ default: module.AdminTournamentsScreen })));
-import { ACCOUNT_PROGRESS_EVENT, CUSTOM_TOURNAMENTS_STORAGE_KEY, DEFAULT_ECONOMY_PROGRESS, DEFAULT_WORKSHOP_PROGRESS, applyXp, completeTournamentEconomy, countStitched, defaultHeroSelection, isJoinedTournament, levelForXp, migrateLegacyProgressToAccount, readAccountProgressSnapshot, reconcileWorkshopProgress, removeSchemeFromTournamentMemberships, restoreAccountProgressSnapshot, setActiveStorageAccount, toggleWorkshopItem, upgradeWorkshopItem, usePersistent } from '@/lib/store';
+import { ACCOUNT_PROGRESS_EVENT, CUSTOM_TOURNAMENTS_STORAGE_KEY, DEFAULT_ECONOMY_PROGRESS, DEFAULT_WORKSHOP_PROGRESS, applyHalfStitchXp, applyXp, completeTournamentEconomy, countStitched, defaultHeroSelection, isJoinedTournament, levelForXp, migrateLegacyProgressToAccount, readAccountProgressSnapshot, reconcileWorkshopProgress, removeSchemeFromTournamentMemberships, restoreAccountProgressSnapshot, setActiveStorageAccount, toggleWorkshopItem, upgradeWorkshopItem, usePersistent } from '@/lib/store';
 import type { DailyProgress, EconomyProgress, HeroSelection, Scheme, SchemeProgress, TournamentEvent, TournamentState, UserProfile, WorkshopItemProgress } from '@/lib/store';
 import { base64ToBytes, bytesToBase64 } from '@/lib/stitch';
 import { clearStoredSession, hasCloudAuth, loadCloudProgress, makeCloudSession, readStoredSession, registerWithEmail, saveCloudProgress, signInWithEmail, signOut, updateAccountName } from '@/lib/auth';
@@ -398,6 +398,7 @@ function AuthenticatedApp({ user, role, onLogout, onUpdateName, accountStatus, c
   };
 
   const creditedCrossesRef = useRef<Record<string, string>>({});
+  const creditedHalfStitchesRef = useRef<Record<string, string>>({});
   const updateProgress = (schemeId: string, progress: SchemeProgress) => {
     const currentScheme = schemes.find((scheme) => scheme.id === schemeId);
     const credited = currentScheme
@@ -413,11 +414,26 @@ function AuthenticatedApp({ user, role, onLogout, onUpdateName, accountStatus, c
       for (let index = 0; index < combined.length; index++) combined[index] = (oldBits[index] ?? 0) | (newBits[index] ?? 0);
       creditedCrossesRef.current[schemeId] = bytesToBase64(combined);
     }
+    const creditedHalves = currentScheme
+      ? creditedHalfStitchesRef.current[schemeId] ?? currentScheme.halfXpCredited ?? currentScheme.halfDone ?? ''
+      : '';
+    const newlyStitchedHalves = currentScheme
+      ? countNewBits(creditedHalves, progress.halfDone, currentScheme.halfStitches?.length ?? 0)
+      : 0;
+    if (currentScheme) {
+      const previousBits = base64ToBytes(creditedHalves);
+      const nextBits = base64ToBytes(progress.halfDone);
+      const combined = new Uint8Array(Math.max(previousBits.length, nextBits.length));
+      for (let index = 0; index < combined.length; index++) combined[index] = (previousBits[index] ?? 0) | (nextBits[index] ?? 0);
+      creditedHalfStitchesRef.current[schemeId] = bytesToBase64(combined);
+    }
     if (newlyStitchedCrosses > 0) updateEconomy((previous) => applyXp(previous, newlyStitchedCrosses));
+    if (newlyStitchedHalves > 0) updateEconomy((previous) => applyHalfStitchXp(previous, newlyStitchedHalves));
     setSchemes((prev) =>
       prev.map((s) => {
         if (s.id !== schemeId) return s;
         const crosses = countNewBits(s.stitched, progress.stitched, s.width * s.height);
+        const halfStitches = countNewBits(s.halfDone, progress.halfDone, s.halfStitches?.length ?? 0);
         const backstitches = countNewBits(
           s.backDone,
           progress.backDone,
@@ -437,7 +453,7 @@ function AuthenticatedApp({ user, role, onLogout, onUpdateName, accountStatus, c
           }
         });
 
-        const additions = crosses + backstitches + frenchKnots + beads;
+        const additions = crosses + halfStitches + backstitches + frenchKnots + beads;
         let dailyProgress = s.dailyProgress ?? [];
         if (additions > 0) {
           const date = localDateKey();
@@ -445,6 +461,7 @@ function AuthenticatedApp({ user, role, onLogout, onUpdateName, accountStatus, c
           const event: DailyProgress = {
             date,
             crosses,
+            halfStitches,
             backstitches,
             frenchKnots,
             beads,
@@ -456,16 +473,17 @@ function AuthenticatedApp({ user, role, onLogout, onUpdateName, accountStatus, c
                   ? {
                       ...entry,
                       crosses: entry.crosses + crosses,
+                      halfStitches: (entry.halfStitches ?? 0) + halfStitches,
                       backstitches: entry.backstitches + backstitches,
                       frenchKnots: entry.frenchKnots + frenchKnots,
                       beads: entry.beads + beads,
-                      timedCrosses: (entry.timedCrosses ?? 0) + crosses,
+                      timedCrosses: (entry.timedCrosses ?? 0) + crosses + halfStitches * 0.5,
                     }
                   : entry
               )
             : [...dailyProgress, event];
         }
-        return { ...s, ...progress, xpCredited: creditedCrossesRef.current[schemeId] ?? s.xpCredited ?? s.stitched, dailyProgress };
+        return { ...s, ...progress, xpCredited: creditedCrossesRef.current[schemeId] ?? s.xpCredited ?? s.stitched, halfXpCredited: creditedHalfStitchesRef.current[schemeId] ?? s.halfXpCredited ?? s.halfDone ?? '', dailyProgress };
       })
     );
   };
@@ -487,7 +505,7 @@ function AuthenticatedApp({ user, role, onLogout, onUpdateName, accountStatus, c
       }
       return {
         ...scheme,
-        dailyProgress: [...dailyProgress, { date, crosses: 0, backstitches: 0, frenchKnots: 0, beads: 0, activeSeconds: seconds, timedCrosses: 0 }],
+        dailyProgress: [...dailyProgress, { date, crosses: 0, halfStitches: 0, backstitches: 0, frenchKnots: 0, beads: 0, activeSeconds: seconds, timedCrosses: 0 }],
       };
     }));
   };

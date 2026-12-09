@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { base64ToBytes, bytesToBase64 } from './stitch';
-import type { Backstitch, Knot, PaletteColor } from './stitch';
+import type { Backstitch, HalfStitch, Knot, PaletteColor } from './stitch';
 
 // ---------- Типы ----------
 
@@ -15,6 +15,7 @@ export interface UserProfile {
 export interface DailyProgress {
   date: string; // локальная дата YYYY-MM-DD
   crosses: number;
+  halfStitches?: number;
   backstitches: number;
   frenchKnots: number;
   beads: number;
@@ -34,6 +35,11 @@ export interface Scheme {
   stitched: string; // base64 битовый массив: 1 = крестик вышит
   createdAt: number;
   filledTotal?: number; // клетки с вышивкой (у XSD есть пустые клетки)
+  halfStitches?: HalfStitch[];
+  defaultFullStrands?: number;
+  defaultHalfStrands?: number;
+  halfDone?: string;
+  halfXpCredited?: string;
   // Бэкстич и узелки (опционально для совместимости со старыми схемами)
   backstitches?: Backstitch[];
   knots?: Knot[];
@@ -46,6 +52,7 @@ export interface Scheme {
 // Прогресс вышивания схемы (крестики + бэкстич + узелки)
 export interface SchemeProgress {
   stitched: string;
+  halfDone: string;
   backDone: string;
   knotDone: string;
 }
@@ -256,6 +263,7 @@ export interface EconomyProgress {
   xp: number;
   leaguePoints: number;
   heroStars: number;
+  halfXpRemainder?: number;
   completedTournamentIds: string[];
 }
 
@@ -263,6 +271,7 @@ export const DEFAULT_ECONOMY_PROGRESS: EconomyProgress = {
   xp: 0,
   leaguePoints: 0,
   heroStars: 0,
+  halfXpRemainder: 0,
   completedTournamentIds: [],
 };
 
@@ -287,6 +296,11 @@ export function xpProgress(xp: number): { level: number; currentLevelXp: number;
 
 export function applyXp(progress: EconomyProgress, amount: number): EconomyProgress {
   return { ...DEFAULT_ECONOMY_PROGRESS, ...progress, xp: Math.max(0, (progress.xp ?? 0) + Math.max(0, amount)) };
+}
+
+export function applyHalfStitchXp(progress: EconomyProgress, halfStitches: number): EconomyProgress {
+  const totalHalf = Math.max(0, progress.halfXpRemainder ?? 0) + Math.max(0, halfStitches);
+  return { ...applyXp(progress, Math.floor(totalHalf / 2)), halfXpRemainder: totalHalf % 2 };
 }
 
 export function completeTournamentEconomy(progress: EconomyProgress, tournamentId: string): EconomyProgress {
@@ -556,12 +570,29 @@ export function setBit(arr: Uint8Array, i: number, v: boolean) {
   else arr[i >> 3] &= ~(1 << (i & 7));
 }
 
-export function countStitched(scheme: Scheme): number {
+export function countFullStitched(scheme: Scheme): number {
   const arr = stitchedArray(scheme);
   let n = 0;
   const total = scheme.width * scheme.height;
   for (let i = 0; i < total; i++) if (getBit(arr, i)) n++;
   return n;
+}
+
+export function halfDoneArray(scheme: Scheme): Uint8Array {
+  const count = scheme.halfStitches?.length ?? 0;
+  const bytes = scheme.halfDone ? base64ToBytes(scheme.halfDone) : new Uint8Array(0);
+  return bytes.length * 8 >= count ? bytes : new Uint8Array(Math.ceil(count / 8));
+}
+
+export function countHalfStitched(scheme: Scheme): number {
+  const arr = halfDoneArray(scheme);
+  let n = 0;
+  for (let i = 0; i < (scheme.halfStitches?.length ?? 0); i++) if (getBit(arr, i)) n++;
+  return n;
+}
+
+export function countStitched(scheme: Scheme): number {
+  return countFullStitched(scheme) + countHalfStitched(scheme) * 0.5;
 }
 
 export function emptyStitched(scheme: Scheme): Uint8Array {
@@ -630,7 +661,7 @@ export function schemeStitchScore(s: Scheme): number {
 }
 
 export function schemeWorkTotal(s: Scheme): number {
-  return schemeTotal(s) + schemeBackstitches(s).length * 0.5 + schemeKnots(s).length;
+  return schemeTotal(s) + (s.halfStitches?.length ?? 0) * 0.5 + schemeBackstitches(s).length * 0.5 + schemeKnots(s).length;
 }
 
 export function schemeWorkDone(s: Scheme): number {

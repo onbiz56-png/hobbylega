@@ -3,6 +3,7 @@
 // (порт логики открытого парсера Embroiderly, GPL-3.0).
 
 import { SYMBOLS } from './stitch';
+import { convertJpCoatsBlend, convertJpCoatsNumber, isJpCoatsBrand } from './threadConverter';
 
 export interface XsdSchemeColor {
   hex: string;
@@ -14,6 +15,10 @@ export interface XsdSchemeColor {
   approximate?: boolean;
   blend?: { brand: string; number: string; strands: number }[];
   strands?: number;
+  sourceBrand?: string;
+  sourceNumber?: string;
+  conversionNote?: string;
+  unmapped?: boolean;
 }
 
 // Преобразует распарсенный XSD во внутренний формат схемы приложения.
@@ -27,6 +32,9 @@ export function xsdToSchemeData(x: XsdScheme): {
   cells: Uint8Array;
   backstitches: { x1: number; y1: number; x2: number; y2: number; color: number }[];
   knots: { x: number; y: number; color: number; kind?: 'french-knot' | 'bead' }[];
+  halfStitches: { x: number; y: number; color: number; strands: number }[];
+  defaultFullStrands: number;
+  defaultHalfStrands: number;
 } {
   const remap = new Map<number, number>();
   const colors: XsdSchemeColor[] = [];
@@ -45,15 +53,20 @@ export function xsdToSchemeData(x: XsdScheme): {
       // Unicode character can render as an unrelated punctuation mark here.
       // Assign a stable, printable symbol from our own chart palette instead.
       const symbol = SYMBOLS[fallbackSymbol++ % SYMBOLS.length];
+      const isJpCoats = isJpCoatsBrand(src?.brand ?? '');
+      const converted = isJpCoats && src?.number ? convertJpCoatsNumber(src.number) : null;
+      const convertedBlend = src?.blend ? convertJpCoatsBlend(src.blend) : undefined;
       colors.push({
-        hex: src?.hex ?? '#999999',
-        symbol,
-        count: 0,
-        brand: src?.brand,
-        number: src?.number,
-        name: src?.name,
-        blend: src?.blend,
+        hex: src?.hex ?? '#999999', symbol, count: 0,
+        brand: converted && !converted.unmapped ? 'DMC' : src?.brand,
+        number: converted && !converted.unmapped ? converted.number : src?.number,
+        name: converted && !converted.unmapped ? (converted.number === 'Blanc' ? 'Blanc' : converted.number === 'Ecru' ? 'Ecru' : src?.name) : src?.name,
+        blend: convertedBlend ?? src?.blend,
         strands: src?.strands,
+        conversionNote: converted ? (converted.unmapped ? 'нет замены' : 'рекомендательный перевод') : convertedBlend?.some((part) => part.sourceBrand && !part.unmapped) ? 'рекомендательный перевод' : undefined,
+        sourceBrand: converted ? src?.brand : undefined,
+        sourceNumber: converted ? src?.number : undefined,
+        unmapped: converted?.unmapped,
       });
       counts.push(0);
     }
@@ -68,12 +81,17 @@ export function xsdToSchemeData(x: XsdScheme): {
       cells[i] = 255;
       continue;
     }
-    filledTotal++;
     const ni = ensureColor(c);
     counts[ni]++;
     cells[i] = ni;
   }
   colors.forEach((col, i) => (col.count = counts[i]));
+  filledTotal = cells.reduce((sum, color) => sum + (color === 255 ? 0 : 1), 0);
+  const halfStitches = (x.halfStitches ?? []).filter((stitch) => stitch.color >= 0 && stitch.color < x.colors.length).map((stitch) => {
+    const color = ensureColor(stitch.color);
+    colors[color].count++;
+    return { ...stitch, color };
+  });
 
   const backstitches = (x.backstitches ?? [])
     .filter((b) => b.color >= 0 && b.color < x.colors.length)
@@ -82,7 +100,7 @@ export function xsdToSchemeData(x: XsdScheme): {
     .filter((k) => k.color >= 0 && k.color < x.colors.length)
     .map((k) => ({ x: k.x, y: k.y, color: ensureColor(k.color), kind: k.kind }));
 
-  return { width: x.width, height: x.height, filledTotal, colors, cells, backstitches, knots };
+  return { width: x.width, height: x.height, filledTotal, colors, cells, backstitches, knots, halfStitches, defaultFullStrands: x.defaultFullStrands, defaultHalfStrands: x.defaultHalfStrands };
 }
 
 export interface XsdColor {
@@ -119,6 +137,9 @@ export interface XsdScheme {
   cells: Uint8Array; // width*height, 255 = пустая клетка
   backstitches: XsdBackstitch[];
   knots: XsdKnot[];
+  halfStitches: { x: number; y: number; color: number; strands: number }[];
+  defaultFullStrands: number;
+  defaultHalfStrands: number;
   stats: { full: number; partial: number; knots: number; backstitches: number };
 }
 
@@ -327,7 +348,7 @@ export function parseXsd(buffer: ArrayBuffer): XsdScheme {
   r.skip(206);
 
   // --- Настройки стежков и символов ---
-  r.skip(14); // default strands (7×u16: french knot не хранится)
+  const defaultStrandCounts = Array.from({ length: 7 }, () => r.u16()); // full, petite, half, quarter, three-quarter, back, special
   r.skip(26); // display thickness (13×u16)
   r.skip(2); // outlined
   r.skip(2); // use outline color
@@ -341,12 +362,15 @@ export function parseXsd(buffer: ArrayBuffer): XsdScheme {
   r.skip(512);
 
   // --- Сетка стежков (зашифрована) ---
+  palette.forEach((color) => { if (!color.blend?.length) color.strands = Math.max(1, defaultStrandCounts[0] || 2); });
+
   const stitchesData = readStitchesData(r, totalCells);
   const smallBuffers: Uint8Array[] = [];
   for (let i = 0; i < smallStitchesCount; i++) smallBuffers.push(r.bytes(10));
 
   // --- Раскладка по клеткам ---
   const cells = new Uint8Array(totalCells).fill(255);
+  const halfStitches: { x: number; y: number; color: number; strands: number }[] = [];
   let full = 0;
   let partial = 0;
   for (let i = 0; i < totalCells; i++) {
@@ -364,24 +388,19 @@ export function parseXsd(buffer: ArrayBuffer): XsdScheme {
     const position = (v >> 16) & 0x7fff;
     const sb = position < smallBuffers.length ? smallBuffers[position] : null;
     if (!sb) continue;
-    let cellColor = 255;
-    for (const [byteIdx, bit, palIdx] of [
-      [1, 1, 4], [1, 2, 5], [1, 4, 6], [1, 8, 7],
-    ] as const) {
-      if (sb[byteIdx] & bit) {
-        partial++;
-        if (cellColor === 255) cellColor = sb[palIdx];
+    // Pattern Maker stores the two slash-oriented half-stitch slots in bits 0/1
+    // of the partial-stitch record; keep each component with its own palette index.
+    for (const [bit, palIdx] of [[1, 2], [2, 3]] as const) {
+      if (sb[0] & bit) {
+        const color = sb[palIdx];
+        if (color < paletteSize) {
+          partial++;
+          const blendStrands = palette[color]?.blend?.reduce((sum, component) => sum + component.strands, 0);
+          halfStitches.push({ x: i % width, y: Math.floor(i / width), color, strands: Math.max(1, blendStrands || defaultStrandCounts[2] || 2) });
+        }
       }
     }
-    for (const [byteIdx, bit, palIdx] of [
-      [0, 1, 2], [0, 2, 3], [0, 4, 4], [0, 8, 5], [0, 16, 6], [0, 32, 7],
-    ] as const) {
-      if (sb[byteIdx] & bit) {
-        partial++;
-        if (cellColor === 255) cellColor = sb[palIdx];
-      }
-    }
-    if (cellColor !== 255) cells[i] = cellColor;
+
   }
 
   // --- Специальные стежки (модели) — пропускаем, но читаем, чтобы дойти до узлов ---
@@ -400,6 +419,9 @@ export function parseXsd(buffer: ArrayBuffer): XsdScheme {
     cells,
     backstitches,
     knots,
+    halfStitches,
+    defaultFullStrands: Math.max(1, defaultStrandCounts[0] || 2),
+    defaultHalfStrands: Math.max(1, defaultStrandCounts[2] || 2),
     stats: { full, partial, knots: knots.length, backstitches: backstitches.length },
   };
 }
