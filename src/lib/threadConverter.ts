@@ -62,8 +62,9 @@ export function convertJpCoatsNumber(code: string): { number: string; unmapped: 
   const number = JP_COATS_TO_DMC[normalized];
   if (!number) return { number: normalized || code, unmapped: true };
   const options = number.split('/');
-  // When the conversion table offers exactly three shade alternatives, use its second match.
-  return { number: options.length === 3 ? options[1] : number, unmapped: false };
+  // Prefer the first shade from two options and the second shade from three options.
+  const selectedNumber = options.length === 2 ? options[0] : options.length === 3 ? options[1] : number;
+  return { number: selectedNumber, unmapped: false };
 }
 
 export function isJpCoatsBrand(brand: string): boolean {

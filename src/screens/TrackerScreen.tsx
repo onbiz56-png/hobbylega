@@ -46,13 +46,13 @@ function threadDisplayName(color: PaletteColor): string {
     return color.blend.map((part) => {
       const label = part.unmapped
         ? `J&P Coats ${part.sourceNumber ?? part.number} (нет замены)`
-        : `${part.brand === 'DMC' ? 'DMC ' : `${part.brand} `}${part.number}${part.sourceNumber ? ` (J&P ${part.sourceNumber})` : ''}`;
+        : `${part.brand === 'DMC' ? 'DMC ' : `${part.brand} `}${part.number}`;
       return `${label} (${part.strands}н)`;
     }).join(' + ');
   }
   if (color.unmapped) return `J&P Coats ${color.sourceNumber ?? color.number} (нет замены)`;
   const prefix = color.brand === 'DMC' ? 'DMC ' : color.brand ? `${color.brand} ` : '';
-  return `${prefix}${color.number ?? threadColorLabel(color)}${color.sourceNumber ? ` (J&P ${color.sourceNumber})` : ''}`;
+  return `${prefix}${color.number ?? threadColorLabel(color)}`;
 }
 
 export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, heroStars, onActivityDuration }: Props) {
