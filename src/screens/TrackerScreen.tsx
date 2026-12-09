@@ -41,6 +41,17 @@ type HistEntry =
 // инструменты (крестики/бэкстич/узелки/рука), карандаш, замок, отмена,
 // пинч-зум, сетка 10×10, фильтр по цвету, сохранение прогресса.
 
+function lightenThreadColor(hex: string, amount = 0.24): string {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!match) return hex;
+  const value = Number.parseInt(match[1], 16);
+  const channel = (shift: number) => {
+    const current = (value >> shift) & 0xff;
+    return Math.round(current + (255 - current) * amount);
+  };
+  return `rgb(${channel(16)}, ${channel(8)}, ${channel(0)})`;
+}
+
 function threadDisplayName(color: PaletteColor): string {
   if (color.blend?.length) {
     return color.blend.map((part) => {
@@ -366,29 +377,35 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
         const isDone = (stitched[i >> 3] >> (i & 7)) & 1;
         if (isDone) {
           // Отмеченный крестик становится белым и визуально уходит из неготовой схемы.
-          ctx.globalAlpha = dim ? 0.12 : 1;
+          ctx.globalAlpha = dim ? 0.3 : 1;
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(px + 0.5, py + 0.5, s - 1, s - 1);
           if (s >= 9) {
-            ctx.globalAlpha = dim ? 0.12 : 0.45;
+            ctx.globalAlpha = dim ? 0.24 : 0.45;
             ctx.fillStyle = FG;
             ctx.fillText(col.symbol, px + s / 2, py + s / 2 + 0.5);
           }
         } else if (selected) {
           // Незашитая выбранная нить остаётся яркой даже на общем плане.
           ctx.globalAlpha = 1;
-          ctx.fillStyle = col.hex;
+          ctx.fillStyle = lightenThreadColor(col.hex);
           ctx.fillRect(px + 0.5, py + 0.5, s - 1, s - 1);
           if (s >= 9) {
             ctx.fillStyle = FG;
             ctx.fillText(col.symbol, px + s / 2, py + s / 2 + 0.5);
           }
+          if (s >= 5) {
+            ctx.globalAlpha = 0.62;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = Math.max(0.6, s * 0.045);
+            ctx.strokeRect(px + 0.8, py + 0.8, s - 1.6, s - 1.6);
+          }
         } else {
-          ctx.globalAlpha = dim ? 0.035 : 1;
+          ctx.globalAlpha = dim ? 0.3 : 1;
           ctx.fillStyle = col.hex;
           ctx.fillRect(px + 0.5, py + 0.5, s - 1, s - 1);
           if (s >= 9) {
-            ctx.globalAlpha = dim ? 0.08 : 0.9;
+            ctx.globalAlpha = dim ? 0.22 : 0.9;
             ctx.fillStyle = FG;
             ctx.fillText(col.symbol, px + s / 2, py + s / 2 + 0.5);
           }
@@ -402,19 +419,21 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
         const h = halfStitches[hi];
         if (h.x < x0 || h.x >= x1 || h.y < y0 || h.y >= y1) continue;
         const dim = filter !== null && (filter !== h.color || (filterStrands !== null && filterStrands !== h.strands));
+        const selected = filter !== null && !dim;
         const isDone = (halfDone[hi >> 3] >> (hi & 7)) & 1;
         const px = ox + h.x * s;
         const py = oy + h.y * s;
         ctx.save();
-        ctx.globalAlpha = dim ? 0.13 : isDone ? 0.46 : 0.92;
-        ctx.strokeStyle = scheme.colors[h.color]?.hex ?? '#999';
+        ctx.globalAlpha = dim ? 0.3 : isDone ? 0.46 : 0.98;
+        const halfColor = scheme.colors[h.color]?.hex ?? '#999';
+        ctx.strokeStyle = selected ? lightenThreadColor(halfColor) : halfColor;
         ctx.lineWidth = Math.max(1.4, s * 0.15);
         ctx.beginPath();
         ctx.moveTo(px + 1, py + s - 1);
         ctx.lineTo(px + s - 1, py + 1);
         ctx.stroke();
         if (s >= 10) {
-          ctx.globalAlpha = dim ? 0.16 : isDone ? 0.55 : 0.9;
+          ctx.globalAlpha = dim ? 0.22 : isDone ? 0.55 : 0.9;
           ctx.fillStyle = FG;
           ctx.font = `${Math.max(7, s * 0.46)}px Manrope, system-ui, sans-serif`;
           ctx.fillText(scheme.colors[h.color]?.symbol ?? '', px + s * 0.68, py + s * 0.68);
@@ -511,10 +530,12 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
       if (stitchView !== 'all' && stitchView !== 'back') continue;
       const b = backstitches[bi];
       const dim = filter !== null && filter !== b.color;
+      const selected = filter !== null && !dim;
       const isDone = (backDone[bi >> 3] >> (bi & 7)) & 1;
-      ctx.strokeStyle = scheme.colors[b.color]?.hex ?? '#999';
+      const backColor = scheme.colors[b.color]?.hex ?? '#999';
+      ctx.strokeStyle = selected ? lightenThreadColor(backColor) : backColor;
       ctx.lineCap = 'round';
-      ctx.globalAlpha = dim ? 0.15 : isDone ? 1 : 0.7;
+      ctx.globalAlpha = dim ? 0.3 : isDone ? 1 : 0.7;
       ctx.lineWidth = isDone ? Math.max(2.5, s * 0.16) : Math.max(1.5, s * 0.08);
       ctx.setLineDash(isDone ? [] : [s * 0.3, s * 0.22]);
       ctx.beginPath();
@@ -528,20 +549,22 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
       if (stitchView !== 'all' && stitchView !== 'knot') continue;
       const k = knots[ki];
       const dim = filter !== null && filter !== k.color;
+      const selected = filter !== null && !dim;
       const isDone = (knotDone[ki >> 3] >> (ki & 7)) & 1;
       const cx = ox + (k.x + 0.5) * s;
       const cy = oy + (k.y + 0.5) * s;
-      ctx.globalAlpha = dim ? 0.2 : 1;
+      ctx.globalAlpha = dim ? 0.3 : 1;
       ctx.beginPath();
       ctx.arc(cx, cy, Math.max(2.5, s * 0.27), 0, Math.PI * 2);
       if (isDone) {
-        ctx.fillStyle = scheme.colors[k.color]?.hex ?? '#999';
+        const knotColor = scheme.colors[k.color]?.hex ?? '#999';
+        ctx.fillStyle = selected ? lightenThreadColor(knotColor) : knotColor;
         ctx.fill();
         ctx.strokeStyle = '#fff';
         ctx.lineWidth = 1.2;
         ctx.stroke();
       } else {
-        ctx.fillStyle = 'rgba(245,159,0,.18)';
+        ctx.fillStyle = selected ? lightenThreadColor(scheme.colors[k.color]?.hex ?? '#999') : 'rgba(245,159,0,.18)';
         ctx.fill();
         ctx.strokeStyle = FG;
         ctx.lineWidth = 1.5;
