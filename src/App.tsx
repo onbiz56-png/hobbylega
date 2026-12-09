@@ -24,6 +24,32 @@ import { Award, Trophy } from 'lucide-react';
 type Tab = 'profile' | 'schemes' | 'tournament' | 'leaderboard' | 'league';
 type HeroReturnScreen = 'profile' | 'hero';
 
+const cloudProgressDirtyKey = (userId: string) => `hobbyleague:cloud-progress-dirty:${encodeURIComponent(userId)}`;
+
+function markCloudProgressDirty(userId: string): string | null {
+  try {
+    const key = cloudProgressDirtyKey(userId);
+    const version = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(key, version);
+    return version;
+  } catch {
+    return null;
+  }
+}
+
+function clearCloudProgressDirty(userId: string, version: string | null): void {
+  if (!version) return;
+  try {
+    const key = cloudProgressDirtyKey(userId);
+    if (localStorage.getItem(key) === version) localStorage.removeItem(key);
+  } catch { /* local cache marker is best-effort */ }
+}
+
+function getCloudProgressDirtyVersion(userId: string): string | null {
+  try { return localStorage.getItem(cloudProgressDirtyKey(userId)); }
+  catch { return null; }
+}
+
 const TabIcon = ({ id, active = false, fantasy = false }: { id: Tab; active?: boolean; fantasy?: boolean }) => {
   if (!fantasy) {
     const cls = 'w-5 h-5';
@@ -100,6 +126,13 @@ export default function App() {
     setActiveStorageAccount(nextSession.user.id);
     if (nextSession.mode === 'cloud') {
       try {
+        // A prior session may have ended while the debounced upload was pending.
+        // Upload that device-local snapshot before cloud restore can replace it.
+        const dirtyVersion = getCloudProgressDirtyVersion(nextSession.user.id);
+        if (dirtyVersion) {
+          await saveCloudProgress(nextSession, readAccountProgressSnapshot(nextSession.user.id));
+          clearCloudProgressDirty(nextSession.user.id, dirtyVersion);
+        }
         const cloudSnapshot = await loadCloudProgress(nextSession);
         if (cloudSnapshot) restoreAccountProgressSnapshot(nextSession.user.id, cloudSnapshot, true);
         else await saveCloudProgress(nextSession, readAccountProgressSnapshot(nextSession.user.id));
@@ -153,10 +186,12 @@ export default function App() {
   useEffect(() => {
     if (!session || session.mode !== 'cloud') return;
     let timer: number | undefined;
-    const queueSync = () => {
+    const queueSync = (markDirty = false) => {
+      const dirtyVersion = markDirty ? markCloudProgressDirty(session.user.id) : getCloudProgressDirtyVersion(session.user.id);
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         void saveCloudProgress(session, readAccountProgressSnapshot(session.user.id)).then(() => {
+          clearCloudProgressDirty(session.user.id, dirtyVersion);
           setCloudReady(true);
           setAccountStatus('Облачная копия прогресса обновлена.');
         }).catch(() => {
@@ -167,14 +202,15 @@ export default function App() {
     };
     const onStorageChange = (event: Event) => {
       const detail = (event as CustomEvent<{ userId: string }>).detail;
-      if (detail?.userId === session.user.id) queueSync();
+      if (detail?.userId === session.user.id) queueSync(true);
     };
+    const onOnline = () => queueSync();
     window.addEventListener(ACCOUNT_PROGRESS_EVENT, onStorageChange);
-    window.addEventListener('online', queueSync);
+    window.addEventListener('online', onOnline);
     queueSync();
     return () => {
       window.removeEventListener(ACCOUNT_PROGRESS_EVENT, onStorageChange);
-      window.removeEventListener('online', queueSync);
+      window.removeEventListener('online', onOnline);
       window.clearTimeout(timer);
     };
   }, [session]);
@@ -202,7 +238,9 @@ export default function App() {
     // latest erase/clear operation and restore the older cloud copy next login.
     if (previousSession.mode === 'cloud') {
       try {
+        const dirtyVersion = getCloudProgressDirtyVersion(previousSession.user.id);
         await saveCloudProgress(previousSession, readAccountProgressSnapshot(previousSession.user.id));
+        clearCloudProgressDirty(previousSession.user.id, dirtyVersion);
       } catch {
         setAccountStatus('Не удалось сохранить прогресс в облако. Выход отменён — проверьте подключение и попробуйте снова.');
         return;
