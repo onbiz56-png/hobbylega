@@ -362,7 +362,7 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    if (stitchView === 'all' || stitchView === 'cross') {
+    {
       for (let y = y0; y < y1; y++) {
         for (let x = x0; x < x1; x++) {
         const i = y * W + x;
@@ -370,18 +370,21 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
         if (ci === 255 || ci >= scheme.colors.length) continue;
         const col = scheme.colors[ci];
         const crossStrands = scheme.colors[ci].blend?.reduce((sum, component) => sum + component.strands, 0) ?? scheme.colors[ci].strands ?? scheme.defaultFullStrands ?? 2;
-        const selected = filter !== null && filter === ci && (filterStrands === null || filterStrands === crossStrands);
-        const dim = filter !== null && !selected;
+        const typeDim = stitchView !== 'all' && stitchView !== 'cross';
+        const colorDim = filter !== null && (filter !== ci || (filterStrands !== null && filterStrands !== crossStrands));
+        const selected = !typeDim && !colorDim && (filter !== null || stitchView === 'cross');
+        const dim = typeDim || colorDim;
+        const dimAlpha = typeDim ? 0.08 : 0.3;
         const px = ox + x * s;
         const py = oy + y * s;
         const isDone = (stitched[i >> 3] >> (i & 7)) & 1;
         if (isDone) {
           // Отмеченный крестик становится белым и визуально уходит из неготовой схемы.
-          ctx.globalAlpha = dim ? 0.3 : 1;
+          ctx.globalAlpha = dim ? dimAlpha : 1;
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(px + 0.5, py + 0.5, s - 1, s - 1);
           if (s >= 9) {
-            ctx.globalAlpha = dim ? 0.24 : 0.45;
+            ctx.globalAlpha = dim ? (typeDim ? 0.1 : 0.24) : 0.45;
             ctx.fillStyle = FG;
             ctx.fillText(col.symbol, px + s / 2, py + s / 2 + 0.5);
           }
@@ -401,11 +404,11 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
             ctx.strokeRect(px + 0.8, py + 0.8, s - 1.6, s - 1.6);
           }
         } else {
-          ctx.globalAlpha = dim ? 0.3 : 1;
+          ctx.globalAlpha = dim ? dimAlpha : 1;
           ctx.fillStyle = col.hex;
           ctx.fillRect(px + 0.5, py + 0.5, s - 1, s - 1);
           if (s >= 9) {
-            ctx.globalAlpha = dim ? 0.22 : 0.9;
+            ctx.globalAlpha = dim ? (typeDim ? 0.1 : 0.22) : 0.9;
             ctx.fillStyle = FG;
             ctx.fillText(col.symbol, px + s / 2, py + s / 2 + 0.5);
           }
@@ -414,17 +417,19 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
       }
     }
 
-    if (stitchView === 'all' || stitchView === 'half') {
+    {
       for (let hi = 0; hi < halfStitches.length; hi++) {
         const h = halfStitches[hi];
         if (h.x < x0 || h.x >= x1 || h.y < y0 || h.y >= y1) continue;
-        const dim = filter !== null && (filter !== h.color || (filterStrands !== null && filterStrands !== h.strands));
-        const selected = filter !== null && !dim;
+        const typeDim = stitchView !== 'all' && stitchView !== 'half';
+        const colorDim = filter !== null && (filter !== h.color || (filterStrands !== null && filterStrands !== h.strands));
+        const dim = typeDim || colorDim;
+        const selected = !dim && (filter !== null || stitchView === 'half');
         const isDone = (halfDone[hi >> 3] >> (hi & 7)) & 1;
         const px = ox + h.x * s;
         const py = oy + h.y * s;
         ctx.save();
-        ctx.globalAlpha = dim ? 0.3 : isDone ? 0.46 : 0.98;
+        ctx.globalAlpha = typeDim ? 0.08 : colorDim ? 0.3 : isDone ? 0.46 : 0.98;
         const halfColor = scheme.colors[h.color]?.hex ?? '#999';
         ctx.strokeStyle = selected ? lightenThreadColor(halfColor) : halfColor;
         ctx.lineWidth = Math.max(1.4, s * 0.15);
@@ -433,7 +438,7 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
         ctx.lineTo(px + s - 1, py + 1);
         ctx.stroke();
         if (s >= 10) {
-          ctx.globalAlpha = dim ? 0.22 : isDone ? 0.55 : 0.9;
+          ctx.globalAlpha = typeDim ? 0.1 : colorDim ? 0.22 : isDone ? 0.55 : 0.9;
           ctx.fillStyle = FG;
           ctx.font = `${Math.max(7, s * 0.46)}px Manrope, system-ui, sans-serif`;
           ctx.fillText(scheme.colors[h.color]?.symbol ?? '', px + s * 0.68, py + s * 0.68);
@@ -527,15 +532,16 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
     }
 
     for (let bi = 0; bi < backstitches.length; bi++) {
-      if (stitchView !== 'all' && stitchView !== 'back') continue;
       const b = backstitches[bi];
-      const dim = filter !== null && filter !== b.color;
-      const selected = filter !== null && !dim;
+      const typeDim = stitchView !== 'all' && stitchView !== 'back';
+      const colorDim = filter !== null && filter !== b.color;
+      const dim = typeDim || colorDim;
+      const selected = !dim && (filter !== null || stitchView === 'back');
       const isDone = (backDone[bi >> 3] >> (bi & 7)) & 1;
       const backColor = scheme.colors[b.color]?.hex ?? '#999';
       ctx.strokeStyle = selected ? lightenThreadColor(backColor) : backColor;
       ctx.lineCap = 'round';
-      ctx.globalAlpha = dim ? 0.3 : isDone ? 1 : 0.7;
+      ctx.globalAlpha = typeDim ? 0.08 : colorDim ? 0.3 : isDone ? 1 : 0.7;
       ctx.lineWidth = isDone ? Math.max(2.5, s * 0.16) : Math.max(1.5, s * 0.08);
       ctx.setLineDash(isDone ? [] : [s * 0.3, s * 0.22]);
       ctx.beginPath();
@@ -546,14 +552,15 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
     ctx.setLineDash([]);
 
     for (let ki = 0; ki < knots.length; ki++) {
-      if (stitchView !== 'all' && stitchView !== 'knot') continue;
       const k = knots[ki];
-      const dim = filter !== null && filter !== k.color;
-      const selected = filter !== null && !dim;
+      const typeDim = stitchView !== 'all' && stitchView !== 'knot';
+      const colorDim = filter !== null && filter !== k.color;
+      const dim = typeDim || colorDim;
+      const selected = !dim && (filter !== null || stitchView === 'knot');
       const isDone = (knotDone[ki >> 3] >> (ki & 7)) & 1;
       const cx = ox + (k.x + 0.5) * s;
       const cy = oy + (k.y + 0.5) * s;
-      ctx.globalAlpha = dim ? 0.3 : 1;
+      ctx.globalAlpha = typeDim ? 0.08 : colorDim ? 0.3 : 1;
       ctx.beginPath();
       ctx.arc(cx, cy, Math.max(2.5, s * 0.27), 0, Math.PI * 2);
       if (isDone) {
