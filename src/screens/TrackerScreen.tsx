@@ -846,7 +846,7 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
                   const threadLabel = threadDisplayName(c);
                   return <button type="button" key={`${entry.kind}:${i}:${entry.strands}`} onClick={() => { setFilter(i); setFilterStrands(entry.strands); setThreadMenuOpen(false); }} className={`flex w-full items-center gap-2 border-b p-2 text-left last:border-0 hover:bg-slate-700 ${selected ? 'bg-slate-700' : ''}`} title={`${threadLabel} · ${stitchLabel} · ${entry.strands} нити`}>
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-bold" style={{ backgroundColor: c.hex }}>{c.symbol}</span>
-                    <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold">{threadLabel}</span><span className="block text-[10px] text-slate-400">{stitchLabel} · {entry.strands} {entry.strands === 1 ? 'нить' : entry.strands < 5 ? 'нити' : 'нитей'} · {entry.count - entry.done}</span>{c.conversionNote && <span className="block text-[9px] text-cyan-100/70">Перевод рекомендательный</span>}</span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold">{threadLabel}</span><span className="block text-[10px] text-slate-400">{stitchLabel} · {entry.strands} {entry.strands === 1 ? 'нить' : entry.strands < 5 ? 'нити' : 'нитей'} · {entry.count - entry.done}</span>{c.conversionNote && <span className="block text-[9px] text-cyan-100/70">{c.conversionNote}</span>}</span>
                   </button>;
                 })}
               </div>}
@@ -859,7 +859,7 @@ export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, he
               <option value="hand">Рука / перемещение</option>
             </select>
           </div>
-          {filter !== null && scheme.colors[filter]?.conversionNote && <div className="mt-1 text-[9px] text-cyan-100/65">Перевод J&amp;P Coats → DMC рекомендательный, сверьте оттенок.</div>}
+          {filter !== null && scheme.colors[filter]?.conversionNote && <div className="mt-1 text-[9px] text-cyan-100/65">{scheme.colors[filter].conversionNote}</div>}
         </section>
 
         <section className="tracker-tools">

@@ -63,7 +63,7 @@ export function xsdToSchemeData(x: XsdScheme): {
         name: converted && !converted.unmapped ? (converted.number === 'Blanc' ? 'Blanc' : converted.number === 'Ecru' ? 'Ecru' : src?.name) : src?.name,
         blend: convertedBlend ?? src?.blend,
         strands: src?.strands,
-        conversionNote: converted ? (converted.unmapped ? 'нет замены' : 'рекомендательный перевод') : convertedBlend?.some((part) => part.sourceBrand && !part.unmapped) ? 'рекомендательный перевод' : undefined,
+        conversionNote: converted?.unmapped ? 'нет замены' : undefined,
         sourceBrand: converted ? src?.brand : undefined,
         sourceNumber: converted ? src?.number : undefined,
         unmapped: converted?.unmapped,

@@ -60,7 +60,10 @@ export function normalizeThreadCode(code: string): string {
 export function convertJpCoatsNumber(code: string): { number: string; unmapped: boolean } {
   const normalized = normalizeThreadCode(code);
   const number = JP_COATS_TO_DMC[normalized];
-  return number ? { number, unmapped: false } : { number: normalized || code, unmapped: true };
+  if (!number) return { number: normalized || code, unmapped: true };
+  const options = number.split('/');
+  // When the conversion table offers exactly three shade alternatives, use its second match.
+  return { number: options.length === 3 ? options[1] : number, unmapped: false };
 }
 
 export function isJpCoatsBrand(brand: string): boolean {
