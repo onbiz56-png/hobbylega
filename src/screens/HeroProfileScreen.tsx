@@ -18,6 +18,7 @@ import {
   countBackDone,
   countKnotsDoneOfKind,
   countStitched,
+  heroPortraitForSelection,
   levelInfo,
   schemeStitchScore,
   schemeWorkDone,
@@ -25,6 +26,7 @@ import {
 } from '@/lib/store';
 import type { HeroCelebrationPreview, HeroSelection, Scheme, TournamentState } from '@/lib/store';
 import { CelebrationModal } from '@/screens/CelebrationModal';
+import { getWorkshopItems } from '@/lib/workshop';
 
 interface Props {
   schemes: Scheme[];
@@ -107,9 +109,7 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
   const stageName = stageNames[selection.stage - 1];
   const stageNumeral = stageNumerals[selection.stage - 1];
   const heroineRank = `${stageName} ${stageNumeral}`;
-  const portrait = selection.heroId === 'vyuna'
-    ? selection.stage === 1 ? '/embroiderer-portrait.jpeg' : '/heroes/vyuna-full.jpg'
-    : '/hero-fullbody.jpeg';
+  const portrait = heroPortraitForSelection(selection);
   const profileLevel = levelInfo(stats.totalScore);
   const starCount = Math.max(1, Math.min(5, Math.ceil(Math.max(profileLevel.progress, 0.08) * 5)));
   const threads = new Set(schemes.flatMap((scheme) => scheme.colors.filter((color) => color.count > 0).map((color) => color.blend?.length
@@ -132,7 +132,7 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
     heroName,
     heroTitle: heroineRank,
     heroImage: portrait,
-    transitionLabel: stageNumeral,
+    transitionLabel: selection.stage > 1 ? `${stageNumerals[selection.stage - 2]} → ${stageNumeral}` : stageNumeral,
     stars: starCount,
     rewards: [
       { id: 'profile-level', text: `Уровень участницы: ${profileLevel.name}` },
@@ -160,37 +160,40 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
   }, []);
 
   return (
-    <div className="fixed inset-0 z-40 overflow-hidden bg-[#071523] text-white font-montserrat">
-      {/* Soft image spill on wide screens: the central portrait remains edge-to-edge on mobile. */}
-      <img src={portrait} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover object-top opacity-35 blur-2xl" />
-      <div className="absolute inset-0 bg-[#071523]/45" />
-      <main className="relative mx-auto h-full min-h-dvh w-full max-w-[430px] overflow-hidden bg-[#0a1825] shadow-[0_0_55px_rgba(0,0,0,0.5)]">
+    <div className="fixed inset-0 z-40 overflow-y-auto overscroll-y-contain bg-[#071523] text-white font-montserrat visual-safe-scroll">
+      {/* Keep the portrait fixed behind the scrollable controls so short phone viewports can scroll safely. */}
+      <img src={portrait} alt="" aria-hidden className="pointer-events-none fixed inset-0 z-0 h-dvh w-full scale-110 object-cover object-top opacity-35 blur-2xl" />
+      <div className="pointer-events-none fixed inset-0 z-0 bg-[#071523]/35" />
+      <main className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[430px] flex-col bg-transparent pb-[max(16px,env(safe-area-inset-bottom))] shadow-[0_0_55px_rgba(0,0,0,0.5)]">
         <img
           src={portrait}
           onError={(event) => { event.currentTarget.src = '/hero-fullbody.jpeg'; }}
           alt={`${heroName} · ${heroineRank}`}
-          className="absolute inset-0 h-full w-full object-cover object-top"
+          className="pointer-events-none fixed left-1/2 top-0 z-0 h-dvh w-full max-w-[430px] -translate-x-1/2 object-cover object-top"
         />
-        {/* Keep the art open; darken only the bottom controls area. */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#071523]/95 via-[#071523]/55 to-transparent" />
+        {/* Keep the art open; darken only the safe-area strip above the top controls and the bottom controls area. */}
+        <div aria-hidden="true" className="pointer-events-none fixed left-1/2 top-0 z-[1] h-[env(safe-area-inset-top)] w-full max-w-[430px] -translate-x-1/2 bg-gradient-to-b from-[#0c1624]/85 via-[#0c1624]/40 to-transparent" />
+        <div className="pointer-events-none fixed bottom-0 left-1/2 z-0 h-40 w-full max-w-[430px] -translate-x-1/2 bg-gradient-to-t from-[#071523]/95 via-[#071523]/55 to-transparent" />
 
-        <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-2 px-3 pt-[max(10px,env(safe-area-inset-top))]">
-          <button onClick={onBack} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/45 bg-sky-100/25 px-3 text-[11px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_6px_16px_rgba(22,92,126,0.16)] backdrop-blur-xl"><ArrowLeft className="h-4 w-4" /> Назад</button>
+        <header className="relative z-30 flex items-center justify-between gap-2 px-3 pb-2 pt-[max(12px,env(safe-area-inset-top))]">
+          <button onClick={onBack} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/45 bg-sky-100/25 px-3 text-[11px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_6px_16px_rgba(22,92,126,0.16)] backdrop-blur-md"><ArrowLeft className="h-4 w-4" /> Назад</button>
           <div className="flex min-w-0 items-center gap-1.5">
             <Resource icon={<Grid3X3 className="h-3.5 w-3.5" />} label="крестики" value={fmt(crossCount)} />
             <Resource icon={<Spool className="h-3.5 w-3.5" />} label="нити" value={String(threads)} />
           </div>
         </header>
 
-        <aside className="absolute left-2 top-[34%] z-10 flex flex-col gap-3">
-          <SideAction icon={<Snowflake className="h-[17px] w-[17px]" />} title="Серия" subtitle={`${Math.min(3, stats.streak)}/3`} onClick={onOpenHeroes} />
-          <SideAction icon={<Shirt className="h-[17px] w-[17px]" />} title="Гардероб" onClick={onOpenHeroes} />
-        </aside>
-        <aside className="absolute right-2 top-[40%] z-10">
-          <SideAction icon={<Trophy className="h-[17px] w-[17px]" />} title="Награды" onClick={() => openSheet('details')} />
-        </aside>
+        <div className="relative z-10 min-h-[min(42dvh,320px)] flex-1">
+          <aside className="absolute left-2 top-[34%] flex flex-col gap-3">
+            <SideAction icon={<Snowflake className="h-[17px] w-[17px]" />} title="Серия" subtitle={`${Math.min(3, stats.streak)}/3`} onClick={onOpenHeroes} />
+            <SideAction icon={<Shirt className="h-[17px] w-[17px]" />} title="Гардероб" onClick={onOpenHeroes} />
+          </aside>
+          <aside className="absolute right-2 top-[40%]">
+            <SideAction icon={<Trophy className="h-[17px] w-[17px]" />} title="Награды" onClick={() => openSheet('details')} />
+          </aside>
+        </div>
 
-        <section className="absolute inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-20">
+        <section className="relative z-20 mx-3 mb-2">
           <div className={`${panel} rounded-2xl px-3.5 py-3`}>
             <div className="flex items-end justify-between gap-3">
               <div className="min-w-0">
@@ -215,7 +218,7 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
 
         {sheet && (
           <div className={`absolute inset-0 z-30 flex items-end justify-center transition-colors duration-300 ${sheetVisible ? 'bg-slate-950/45' : 'bg-transparent'}`} onClick={closeSheet}>
-            <section onClick={(event) => event.stopPropagation()} className={`${panel} max-h-[74dvh] w-full overflow-y-auto rounded-t-[28px] px-4 pb-[max(18px,env(safe-area-inset-bottom))] pt-3 transition-transform duration-300 ease-out ${sheetVisible ? 'translate-y-0' : 'translate-y-full'}`}>
+            <section onClick={(event) => event.stopPropagation()} className={`${panel} max-h-[74dvh] w-full overflow-y-auto rounded-t-[28px] px-4 pb-[calc(env(safe-area-inset-bottom)+18px)] pt-3 transition-transform duration-300 ease-out ${sheetVisible ? 'translate-y-0' : 'translate-y-full'}`}>
               <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-sky-100/30" />
               <div className="mb-3 flex items-center justify-between">
                 <div>
@@ -225,7 +228,7 @@ export function HeroProfileScreen({ schemes, tournament, selection, onBack, onOp
                 <button onClick={closeSheet} aria-label="Закрыть" className="flex h-8 w-8 items-center justify-center rounded-full border border-sky-100/20 bg-white/5 text-slate-200"><X className="h-4 w-4" /></button>
               </div>
               {sheet === 'details' && <DetailsSheet selection={selection} heroName={heroName} onNotify={setNotice} notice={notice} />}
-              {sheet === 'workshop' && <WorkshopSheet onCelebrate={() => { closeSheet(); setCelebration(createCelebration('workshop')); }} />}
+              {sheet === 'workshop' && <WorkshopSheet selection={selection} onCelebrate={() => { closeSheet(); setCelebration(createCelebration('workshop')); }} />}
               {sheet === 'stats' && <StatsSheet stats={stats} chart={chart} maxChart={maxChart} period={period} setPeriod={setPeriod} percent={percent} activeScheme={activeScheme?.name} />}
               {sheet === 'wardrobe' && <WardrobeSheet />}
             </section>
@@ -242,7 +245,7 @@ function sheetTitle(sheet: Sheet) {
 }
 
 function Resource({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  return <div className="flex items-center gap-1.5 rounded-full border border-white/40 bg-sky-100/20 px-2 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_5px_14px_rgba(22,92,126,0.14)] backdrop-blur-xl"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/45 bg-[#c4f4ff]/40 text-sky-900">{icon}</span><span className="min-w-0 leading-tight"><span className="block text-[8px] text-white/65">{label}</span><span className="block max-w-[58px] truncate text-[10px] font-bold tabular-nums">{value}</span></span></div>;
+  return <div className="flex items-center gap-1.5 rounded-full border border-white/40 bg-sky-100/20 px-2 py-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_5px_14px_rgba(22,92,126,0.14)] backdrop-blur-md"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/45 bg-[#c4f4ff]/40 text-sky-900">{icon}</span><span className="min-w-0 leading-tight"><span className="block text-[8px] text-white/80">{label}</span><span className="block max-w-[58px] truncate text-[10px] font-bold tabular-nums">{value}</span></span></div>;
 }
 
 function SideAction({ icon, title, subtitle, onClick }: { icon: ReactNode; title: string; subtitle?: string; onClick: () => void }) {
@@ -274,13 +277,8 @@ function DetailsSheet({ selection, heroName, onNotify, notice }: { selection: He
   </div>;
 }
 
-function WorkshopSheet({ onCelebrate }: { onCelebrate: () => void }) {
-  const gear = [
-    { label: 'Станок', icon: '/icons/stand.png' },
-    { label: 'Ножницы', icon: '/icons/scissors.png' },
-    { label: 'Магнит', icon: '/icons/magnet.png' },
-    { label: 'Лампа', icon: '/icons/lamp.png' },
-  ];
+function WorkshopSheet({ selection, onCelebrate }: { selection: HeroSelection; onCelebrate: () => void }) {
+  const gear = getWorkshopItems(selection);
   return <div className="space-y-3">
     <SheetCard>
       <h3 className="mb-3 text-[11px] font-bold tracking-wide text-sky-50">ПУТЬ МАСТЕРСКОЙ</h3>
@@ -293,7 +291,7 @@ function WorkshopSheet({ onCelebrate }: { onCelebrate: () => void }) {
     </SheetCard>
     <SheetCard>
       <h3 className="mb-2.5 text-[10px] font-bold tracking-wide text-sky-50">АКСЕССУАРЫ</h3>
-      <div className="grid grid-cols-4 gap-2">{gear.map((item) => <div key={item.label} className="flex flex-col items-center rounded-xl border border-sky-100/10 bg-slate-950/25 px-1 py-2"><span className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconGlass}`}><img src={item.icon} alt="" className="h-10 w-10 object-contain" /></span><span className="mt-1 text-[8px] text-slate-300">{item.label}</span></div>)}</div>
+      <div className="grid grid-cols-4 gap-2">{gear.map((item) => <div key={item.id} className="flex flex-col items-center rounded-xl border border-sky-100/10 bg-slate-950/25 px-1 py-2"><span className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconGlass}`}><img src={item.icon} alt="" className="h-10 w-10 object-contain" /></span><span className="mt-1 text-center text-[8px] leading-tight text-slate-300">{item.shortLabel}</span></div>)}</div>
     </SheetCard>
   </div>;
 }

@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
-import { ArrowLeft, Sparkles, Trophy } from 'lucide-react';
+import { ArrowLeft, Gauge, Sparkles, Trophy } from 'lucide-react';
 import {
   countBackDone,
   countKnotsDoneOfKind,
-  countStitched,
+  countFullStitched,
+  countHalfStitched,
   formatSchemeDate,
   knotsOfKind,
   schemeBackstitches,
@@ -12,24 +13,43 @@ import {
   schemeWorkDone,
   schemeWorkTotal,
 } from '@/lib/store';
-import type { DailyProgress, Scheme } from '@/lib/store';
+import { applyWorkshopBonusesToLeague } from '@/lib/store';
+import type { DailyProgress, Scheme, WorkshopItemProgress } from '@/lib/store';
 import { multiplierForColors } from '@/lib/stitch';
+import { useSeasonTheme } from '@/lib/season';
 
 interface Props {
   schemes: Scheme[];
+  workshopProgress: WorkshopItemProgress;
   onBack: () => void;
+  onOpenTournament: () => void;
 }
 
-export function StatsScreen({ schemes, onBack }: Props) {
+export function StatsScreen({ schemes, workshopProgress, onBack, onOpenTournament }: Props) {
+  const season = useSeasonTheme();
   const totalStitches = schemes.reduce((sum, scheme) => sum + schemeStitchScore(scheme), 0);
+  const baseLeaguePoints = Math.round(totalStitches);
+  const leagueBonuses = applyWorkshopBonusesToLeague({
+    personalStitches: baseLeaguePoints,
+    teamStitches: 0,
+    startAdvantageSeconds: 0,
+    extraAttempts: 0,
+  }, workshopProgress);
+  const leaguePoints = Math.round(leagueBonuses.personalStitches);
+  const leaguePct = Math.min(100, (leaguePoints / 1200) * 100);
   const totalWorkDone = schemes.reduce((sum, scheme) => sum + schemeWorkDone(scheme), 0);
   const totalWork = schemes.reduce((sum, scheme) => sum + schemeWorkTotal(scheme), 0);
   const overallPct = totalWork ? Math.round((totalWorkDone / totalWork) * 100) : 0;
+  const trackedCrosses = schemes.reduce((sum, scheme) => sum + (scheme.dailyProgress ?? []).reduce((daySum, day) => daySum + (day.timedCrosses ?? 0), 0), 0);
+  const trackedSeconds = schemes.reduce((sum, scheme) => sum + (scheme.dailyProgress ?? []).reduce((daySum, day) => daySum + (day.activeSeconds ?? 0), 0), 0);
+  const averageStitchSpeed = trackedSeconds > 0 ? Math.round((trackedCrosses / trackedSeconds) * 3600) : null;
 
   const breakdown = schemes.reduce(
     (totals, scheme) => {
-      totals.crossDone += countStitched(scheme);
+      totals.crossDone += countFullStitched(scheme);
       totals.crossTotal += schemeTotal(scheme);
+      totals.halfDone += countHalfStitched(scheme);
+      totals.halfTotal += scheme.halfStitches?.length ?? 0;
       totals.backDone += countBackDone(scheme);
       totals.backTotal += schemeBackstitches(scheme).length;
       totals.frenchDone += countKnotsDoneOfKind(scheme, 'french-knot');
@@ -38,7 +58,7 @@ export function StatsScreen({ schemes, onBack }: Props) {
       totals.beadTotal += knotsOfKind(scheme, 'bead').length;
       return totals;
     },
-    { crossDone: 0, crossTotal: 0, backDone: 0, backTotal: 0, frenchDone: 0, frenchTotal: 0, beadDone: 0, beadTotal: 0 }
+    { crossDone: 0, crossTotal: 0, halfDone: 0, halfTotal: 0, backDone: 0, backTotal: 0, frenchDone: 0, frenchTotal: 0, beadDone: 0, beadTotal: 0 }
   );
 
   const recentActivity = useMemo(() => {
@@ -51,21 +71,26 @@ export function StatsScreen({ schemes, onBack }: Props) {
           backstitches: 0,
           frenchKnots: 0,
           beads: 0,
+          halfStitches: 0,
         };
         day.crosses += entry.crosses;
+        day.halfStitches = (day.halfStitches ?? 0) + (entry.halfStitches ?? 0);
         day.backstitches += entry.backstitches;
         day.frenchKnots += entry.frenchKnots;
         day.beads += entry.beads;
         days.set(entry.date, day);
       });
     });
-    return [...days.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14);
+    return [...days.values()]
+      .filter((day) => day.crosses + (day.halfStitches ?? 0) + day.backstitches + day.frenchKnots + day.beads > 0)
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 14);
   }, [schemes]);
 
   return (
     <div className="min-h-dvh bg-[#0b1927] text-slate-100">
-      <div className="mx-auto min-h-dvh max-w-[430px] bg-gradient-to-b from-[#10263b]/90 via-[#0d1d2d]/95 to-[#091522] px-4 pb-10 pt-4">
-        <header className="mb-5 flex items-center gap-3">
+      <div className="mx-auto min-h-dvh max-w-[430px] bg-gradient-to-b from-[#10263b]/90 via-[#0d1d2d]/95 to-[#091522] px-4 pb-10 pt-[max(16px,env(safe-area-inset-top))]">
+        <header className="relative z-30 mb-5 flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
@@ -80,6 +105,36 @@ export function StatsScreen({ schemes, onBack }: Props) {
           </div>
         </header>
 
+        <button
+          type="button"
+          onClick={onOpenTournament}
+          className="mb-4 block w-full rounded-2xl border border-sky-200/25 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 p-4 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_8px_24px_rgba(0,0,0,0.3)] backdrop-blur-md transition active:scale-[0.99]"
+        >
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <h2 className="font-display text-[14px] font-bold tracking-wider text-[#dce8f5]">ЛИГА И ЧЕМПИОНАТ</h2>
+            <span className="rounded-full border border-sky-200/25 bg-[#1e3147]/80 px-2.5 py-0.5 text-[11px] font-medium text-sky-100">
+              Нитки {Math.min(3, schemes.length)}/3
+            </span>
+          </div>
+          <div className="relative h-6 w-full overflow-hidden rounded-full border border-sky-300/25 bg-[#0b1522] shadow-[inset_0_2px_6px_rgba(0,0,0,0.8)]">
+            <div
+              style={{ width: `${leaguePct}%` }}
+              className="h-full rounded-full border-r border-white/80 bg-gradient-to-b from-[#b4f3ff] via-[#53ccf2] to-[#2e9bc9] shadow-[0_0_18px_rgba(103,232,249,0.9),inset_0_1px_2px_rgba(255,255,255,0.95)] transition-all duration-500"
+            />
+            <div className="absolute inset-0 flex items-center justify-center text-[12px] font-semibold tracking-wide text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
+              Серебряная · {leaguePoints.toLocaleString('ru-RU')} / 1 200 ОЛ
+            </div>
+          </div>
+          <div className="mt-2 text-center text-[11px] font-medium text-slate-300/85">
+            {season.championship} · {Math.min(3, schemes.length)}/3
+          </div>
+          <p className="mt-2 text-center text-[10px] text-cyan-100/90">
+            Личные бонусы Лиг: +{leagueBonuses.personalStitches - baseLeaguePoints} стежков · +{leagueBonuses.startAdvantageSeconds} сек. форы · +{leagueBonuses.extraAttempts} попыток
+          </p>
+          <p className="mt-1 text-center text-[10px] text-sky-100/80">Командный бонус Лиг: +{leagueBonuses.teamStitches} стежков в общий зачёт</p>
+          <p className="mt-1 text-center text-[9px] text-slate-400">Действуют только в Лигах. В турнирах бонусы не меняют честный подсчёт крестиков.</p>
+        </button>
+
         <section className="rounded-2xl border border-sky-100/20 bg-slate-900/65 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_10px_28px_rgba(0,0,0,0.3)] backdrop-blur-xl">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="font-display text-sm">ОБЩИЙ ПРОГРЕСС</h2>
@@ -91,6 +146,7 @@ export function StatsScreen({ schemes, onBack }: Props) {
           <div className="mt-4 grid grid-cols-2 gap-2">
             {[
               ['Крестики', breakdown.crossDone, breakdown.crossTotal],
+              ['╱ Полукресты', breakdown.halfDone, breakdown.halfTotal],
               ['Бэкстич', breakdown.backDone, breakdown.backTotal],
               ['Фр. узелки', breakdown.frenchDone, breakdown.frenchTotal],
               ['Бисер', breakdown.beadDone, breakdown.beadTotal],
@@ -101,10 +157,20 @@ export function StatsScreen({ schemes, onBack }: Props) {
               </div>
             ))}
           </div>
+          <p className="mt-3 text-[10px] text-slate-400">Крест: {breakdown.crossDone} · Полукрест: {breakdown.halfDone} · Итого: {(breakdown.crossDone + breakdown.halfDone * 0.5).toLocaleString('ru-RU')} экв.</p>
           <div className="mt-4 flex items-center gap-2 border-t border-white/10 pt-3 text-xs text-slate-300">
             <Trophy className="h-4 w-4 text-cyan-200" />
             {totalStitches.toLocaleString('ru-RU')} эквивалентных крестиков · {multiplierForColors(schemes[0]?.colors.length ?? 0).label}
           </div>
+        </section>
+
+        <section className="mt-4 flex items-center gap-3 rounded-2xl border border-sky-200/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/95 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_8px_24px_rgba(0,0,0,0.25)] backdrop-blur-md">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-100/20 bg-cyan-100/[0.07] text-cyan-100"><Gauge className="h-5 w-5" /></span>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-sm">СРЕДНЯЯ СКОРОСТЬ ВЫШИВКИ</h2>
+            <p className="mt-1 text-[10px] text-slate-400">Крестиков в час, пока трекер открыт и экран виден. Учёт начинается с этого обновления.</p>
+          </div>
+          <span className="shrink-0 font-display text-lg font-semibold tabular-nums text-cyan-200">{averageStitchSpeed === null ? '—' : `${averageStitchSpeed.toLocaleString('ru-RU')}/ч`}</span>
         </section>
 
         {schemes.length > 0 && (
@@ -139,7 +205,7 @@ export function StatsScreen({ schemes, onBack }: Props) {
           {recentActivity.length ? (
             <div className="space-y-2.5">
               {recentActivity.map((day) => {
-                const dayTotal = day.crosses + day.backstitches + day.frenchKnots + day.beads;
+                const dayTotal = day.crosses + (day.halfStitches ?? 0) * 0.5 + day.backstitches + day.frenchKnots + day.beads;
                 return (
                   <div key={day.date} className="flex items-center justify-between gap-3 border-b border-white/5 pb-2 text-xs last:border-0 last:pb-0">
                     <span className="text-slate-300">{formatSchemeDate(new Date(`${day.date}T12:00:00`).getTime())}</span>

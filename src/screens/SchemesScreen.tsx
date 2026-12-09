@@ -53,10 +53,10 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker, onDeleteSche
       : `${color.brand ?? 'DMC'}-${color.number ?? color.hex}`))).size;
 
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-[#0c1624] font-montserrat text-slate-100">
+    <div className="relative min-h-dvh overflow-x-hidden bg-[#0c1624] font-montserrat text-slate-100">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(103,191,235,0.17),transparent_42%),linear-gradient(180deg,#0c1624_0%,#101e30_52%,#091522_100%)]" />
       <main className="relative mx-auto min-h-dvh w-full max-w-[430px] px-4 pb-40 pt-[max(12px,env(safe-area-inset-top))]">
-        <header className="-mx-4 mb-5 flex min-h-[70px] items-center gap-2 rounded-b-2xl border-x border-b border-sky-100/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/85 px-3 py-2 shadow-[0_8px_25px_rgba(0,0,0,0.24)] backdrop-blur-xl">
+        <header className="relative z-30 -mx-4 mb-5 flex min-h-[70px] items-center gap-2 rounded-b-2xl border-x border-b border-sky-100/20 bg-gradient-to-b from-[#172536]/90 to-[#101b29]/85 px-3 py-2 shadow-[0_8px_25px_rgba(0,0,0,0.24)]">
           <button onClick={onBack} aria-label="Назад" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-sky-100/15 text-sky-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_5px_14px_rgba(0,0,0,0.18)] backdrop-blur-md"><ArrowLeft className="h-5 w-5" /></button>
           <h1 className="min-w-0 flex-1 truncate font-hero text-[25px] font-semibold leading-none text-sky-50">Выбор схемы</h1>
           <div className="flex min-w-[106px] flex-col gap-1">
@@ -118,7 +118,7 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker, onDeleteSche
           </div>
         </section>
 
-        <footer className="fixed bottom-[88px] left-1/2 z-20 w-full max-w-[430px] -translate-x-1/2 px-4">
+        <footer className="fixed left-1/2 z-20 w-full max-w-[430px] -translate-x-1/2 px-4 visual-above-app-nav">
           <button type="button" disabled={!selectedSchemeId} onClick={() => selectedSchemeId && onOpenTracker(selectedSchemeId)} className="relative flex h-[52px] w-full items-center justify-center overflow-hidden rounded-2xl border border-[#dcf8ff]/90 bg-gradient-to-b from-[#c4f4ff] via-[#85dcf7] to-[#5cbce3] text-[15px] font-extrabold tracking-[0.08em] text-[#0c2740] shadow-[0_0_26px_rgba(125,211,252,0.48),inset_0_2px_4px_rgba(255,255,255,0.85)] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45">
             <Snowflake className="absolute left-3 h-4 w-4 text-white/65" />
             НАЧАТЬ ВЫШИВАТЬ
@@ -127,7 +127,7 @@ export function SchemesScreen({ schemes, setSchemes, onOpenTracker, onDeleteSche
         </footer>
 
         {sourcePickerOpen && (
-          <div className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/65 px-4 pb-[max(18px,env(safe-area-inset-bottom))] backdrop-blur-sm" role="presentation" onClick={() => setSourcePickerOpen(false)}>
+          <div className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/65 px-4 pb-[max(18px,env(safe-area-inset-bottom))] backdrop-blur-sm visual-safe-scroll" role="presentation" onClick={() => setSourcePickerOpen(false)}>
             <section role="dialog" aria-modal="true" aria-labelledby="upload-source-title" className="w-full max-w-[430px] rounded-[26px] border border-sky-100/25 bg-gradient-to-b from-[#1a2b40] to-[#101b29] p-4 shadow-[0_18px_50px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.12)]" onClick={(event) => event.stopPropagation()}>
               <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-sky-100/25" />
               <h2 id="upload-source-title" className="text-center font-hero text-[23px] font-semibold text-sky-50">Откуда загрузить схему?</h2>
@@ -276,7 +276,7 @@ function UploadWizard({
   const mult = result ? multiplierForColors(result.colors.length) : null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-background overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-background overflow-y-auto visual-safe-scroll">
       <div className="max-w-[430px] mx-auto px-4 py-6 pb-10">
         <div className="flex items-center justify-between mb-6">
           <h3 className="font-hero text-[24px] font-semibold leading-snug text-sky-50">Новая схема</h3>
@@ -435,6 +435,11 @@ function UploadWizard({
                       stitched: bytesToBase64(new Uint8Array(Math.ceil((result.width * result.height) / 8))),
                       createdAt: Date.now(),
                       filledTotal: result.filledTotal,
+                      halfStitches: result.halfStitches,
+                      defaultFullStrands: result.defaultFullStrands,
+                      defaultHalfStrands: result.defaultHalfStrands,
+                      halfDone: bytesToBase64(new Uint8Array(Math.ceil((result.halfStitches?.length ?? 0) / 8))),
+                      halfXpCredited: bytesToBase64(new Uint8Array(Math.ceil((result.halfStitches?.length ?? 0) / 8))),
                       backstitches: result.backstitches,
                       knots: result.knots,
                       backDone: bytesToBase64(new Uint8Array(Math.ceil(result.backstitches.length / 8))),

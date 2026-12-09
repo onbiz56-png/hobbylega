@@ -6,6 +6,9 @@ export interface ThreadBlendComponent {
   brand: string;
   number: string;
   strands: number;
+  sourceBrand?: string;
+  sourceNumber?: string;
+  unmapped?: boolean;
 }
 
 export interface PaletteColor {
@@ -18,6 +21,17 @@ export interface PaletteColor {
   approximate?: boolean;
   blend?: ThreadBlendComponent[];
   strands?: number;
+  sourceBrand?: string;
+  sourceNumber?: string;
+  conversionNote?: string;
+  unmapped?: boolean;
+}
+
+export interface HalfStitch {
+  x: number;
+  y: number;
+  color: number;
+  strands: number;
 }
 
 export interface Backstitch {
@@ -41,6 +55,9 @@ export interface SchemeData {
   colors: PaletteColor[];
   cells: Uint8Array; // индекс цвета палитры для каждой клетки (255 = пусто)
   filledTotal?: number; // клетки с вышивкой (у схем XSD есть пустые)
+  halfStitches?: HalfStitch[];
+  defaultFullStrands?: number;
+  defaultHalfStrands?: number;
   backstitches: Backstitch[];
   knots: Knot[];
 }

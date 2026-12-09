@@ -1,56 +1,95 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { ArrowLeft, Eraser, Grid3X3, Hand, LockKeyhole, Maximize2, Minimize2, Pencil, Undo2 } from 'lucide-react';
 import {
   backDoneArray,
   cellsArray,
   knotDoneArray,
+  halfDoneArray,
   schemeBackstitches,
   schemeKnots,
   schemeTotal,
   setBit,
   stitchedArray,
+  xpProgress,
 } from '@/lib/store';
 import type { Scheme, SchemeProgress } from '@/lib/store';
 import { bytesToBase64 } from '@/lib/stitch';
-import { threadColorLabel, threadStrandLabel } from '@/lib/dmc';
+import type { PaletteColor } from '@/lib/stitch';
+import { threadColorLabel } from '@/lib/dmc';
 
 interface Props {
   scheme: Scheme;
   onBack: () => void;
   onProgress: (schemeId: string, progress: SchemeProgress) => void;
+  xp: number;
+  leaguePoints: number;
+  heroStars: number;
+  onActivityDuration: (schemeId: string, seconds: number) => void;
 }
 
-type Tool = 'cross' | 'back' | 'knot' | 'hand';
-type StitchView = 'all' | 'cross' | 'back' | 'knot';
+type Tool = 'cross' | 'half' | 'back' | 'knot' | 'hand';
+type StitchView = 'all' | 'cross' | 'half' | 'back' | 'knot';
 
 type HistEntry =
   | { t: 0; ids: number[]; v: number }
-  | { t: 1; kind: 'back' | 'knot'; idx: number; v: number };
+  | { t: 1; kind: 'back' | 'knot'; idx: number; v: number }
+  | { t: 2; ids: number[]; v: number };
 
 // Трекер вышивки: сетка крестиков + бэкстич + узелки на canvas.
 // Порт прототипа «ХоббиЛига: трекер вышивки» на настоящие данные схемы:
 // инструменты (крестики/бэкстич/узелки/рука), карандаш, замок, отмена,
 // пинч-зум, сетка 10×10, фильтр по цвету, сохранение прогресса.
 
-export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
+function lightenThreadColor(hex: string, amount = 0.24): string {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!match) return hex;
+  const value = Number.parseInt(match[1], 16);
+  const channel = (shift: number) => {
+    const current = (value >> shift) & 0xff;
+    return Math.round(current + (255 - current) * amount);
+  };
+  return `rgb(${channel(16)}, ${channel(8)}, ${channel(0)})`;
+}
+
+function threadDisplayName(color: PaletteColor): string {
+  if (color.blend?.length) {
+    return color.blend.map((part) => {
+      const label = part.unmapped
+        ? `J&P Coats ${part.sourceNumber ?? part.number} (нет замены)`
+        : `${part.brand === 'DMC' ? 'DMC ' : `${part.brand} `}${part.number}`;
+      return `${label} (${part.strands}н)`;
+    }).join(' + ');
+  }
+  if (color.unmapped) return `J&P Coats ${color.sourceNumber ?? color.number} (нет замены)`;
+  const prefix = color.brand === 'DMC' ? 'DMC ' : color.brand ? `${color.brand} ` : '';
+  return `${prefix}${color.number ?? threadColorLabel(color)}`;
+}
+
+export function TrackerScreen({ scheme, onBack, onProgress, xp, leaguePoints, heroStars, onActivityDuration }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   const [stitched, setStitched] = useState<Uint8Array>(() => stitchedArray(scheme));
   const [backDone, setBackDone] = useState<Uint8Array>(() => backDoneArray(scheme));
   const [knotDone, setKnotDone] = useState<Uint8Array>(() => knotDoneArray(scheme));
+  const [halfDone, setHalfDone] = useState<Uint8Array>(() => halfDoneArray(scheme));
   const [tool, setTool] = useState<Tool>('cross');
   const stitchView: StitchView = tool === 'hand' ? 'all' : tool;
   const [pencil, setPencil] = useState(true); // true = рисую, false = стираю
   const [locked, setLocked] = useState(false);
   const [grid, setGrid] = useState(true);
   const [filter, setFilter] = useState<number | null>(null);
+  const [filterStrands, setFilterStrands] = useState<number | null>(null);
   const [threadMenuOpen, setThreadMenuOpen] = useState(false);
   const [viewTick, setViewTick] = useState(0);
   const [histLen, setHistLen] = useState(0);
+  const [cleanScreen, setCleanScreen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
 
   const cells = useMemo(() => cellsArray(scheme), [scheme]);
   const backstitches = useMemo(() => schemeBackstitches(scheme), [scheme]);
+  const halfStitches = useMemo(() => scheme.halfStitches ?? [], [scheme]);
   const knots = useMemo(() => schemeKnots(scheme), [scheme]);
   const total = schemeTotal(scheme);
 
@@ -58,14 +97,18 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
   const stitchedRef = useRef(stitched);
   const backDoneRef = useRef(backDone);
   const knotDoneRef = useRef(knotDone);
+  const halfDoneRef = useRef(halfDone);
   const filterRef = useRef(filter);
+  const filterStrandsRef = useRef(filterStrands);
   const toolRef = useRef(tool);
   const pencilRef = useRef(pencil);
   const lockedRef = useRef(locked);
   stitchedRef.current = stitched;
   backDoneRef.current = backDone;
   knotDoneRef.current = knotDone;
+  halfDoneRef.current = halfDone;
   filterRef.current = filter;
+  filterStrandsRef.current = filterStrands;
   toolRef.current = tool;
   pencilRef.current = pencil;
   lockedRef.current = locked;
@@ -76,15 +119,44 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
   const firstFit = useRef(true);
   const P = useRef(new Map<number, { x: number; y: number }>());
   const strokeRef = useRef<number[] | null>(null);
+  const halfStrokeRef = useRef<number[] | null>(null);
   const pvRef = useRef(0);
   const pendRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const histRef = useRef<HistEntry[]>([]);
+  const onActivityDurationRef = useRef(onActivityDuration);
+  onActivityDurationRef.current = onActivityDuration;
+
+  useEffect(() => {
+    let lastTick = performance.now();
+    let wasVisible = document.visibilityState === 'visible';
+    let pendingMs = 0;
+    const flushVisibleTime = () => {
+      const now = performance.now();
+      if (wasVisible) pendingMs += Math.max(0, now - lastTick);
+      wasVisible = document.visibilityState === 'visible';
+      lastTick = now;
+      const seconds = Math.floor(pendingMs / 1000);
+      if (seconds > 0) {
+        onActivityDurationRef.current(scheme.id, seconds);
+        pendingMs -= seconds * 1000;
+      }
+    };
+    const onVisibilityChange = () => flushVisibleTime();
+    const timer = window.setInterval(flushVisibleTime, 10_000);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      flushVisibleTime();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [scheme.id]);
 
   const sched = () => setViewTick((t) => t + 1);
 
   const save = () => {
     onProgress(scheme.id, {
       stitched: bytesToBase64(stitchedRef.current),
+      halfDone: bytesToBase64(halfDoneRef.current),
       backDone: bytesToBase64(backDoneRef.current),
       knotDone: bytesToBase64(knotDoneRef.current),
     });
@@ -93,12 +165,19 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
   // Сохраняем прогресс при закрытии трекера (если штрих не успели завершить)
   useEffect(() => {
     return () => {
+      if (halfStrokeRef.current?.length) {
+        histRef.current.push({ t: 2, ids: halfStrokeRef.current, v: pvRef.current });
+        setHistLen(histRef.current.length);
+        save();
+      }
+      halfStrokeRef.current = null;
       if (strokeRef.current && strokeRef.current.length) {
         histRef.current.push({ t: 0, ids: strokeRef.current, v: pvRef.current });
         strokeRef.current = null;
       }
       onProgress(scheme.id, {
         stitched: bytesToBase64(stitchedRef.current),
+        halfDone: bytesToBase64(halfDoneRef.current),
         backDone: bytesToBase64(backDoneRef.current),
         knotDone: bytesToBase64(knotDoneRef.current),
       });
@@ -107,61 +186,37 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
   }, [scheme.id]);
 
   // --- Статистика ---
-  const { done, perColor } = useMemo(() => {
-    const n = scheme.colors.length;
-    const tot = new Array<number>(n).fill(0);
-    const dn = new Array<number>(n).fill(0);
-    let d = 0;
-    const cellCount = scheme.width * scheme.height;
-    for (let i = 0; i < cellCount; i++) {
-      const ci = cells[i];
-      if (ci === 255 || ci >= n) continue;
-      tot[ci]++;
-      if ((stitched[i >> 3] >> (i & 7)) & 1) {
-        dn[ci]++;
-        d++;
-      }
-    }
-    return { done: d, perColor: { tot, dn } };
-  }, [cells, stitched, scheme]);
+  const { done, halfDoneCount } = useMemo(() => {
+    let fullDone = 0;
+    for (let i = 0; i < scheme.width * scheme.height; i++) if ((stitched[i >> 3] >> (i & 7)) & 1) fullDone++;
+    let halfDoneCount = 0;
+    for (let i = 0; i < halfStitches.length; i++) if ((halfDone[i >> 3] >> (i & 7)) & 1) halfDoneCount++;
+    return { done: fullDone, halfDoneCount };
+  }, [scheme.width, scheme.height, stitched, halfStitches, halfDone]);
 
-  const colorCountsForTool = useMemo(() => {
-    const count = new Array<number>(scheme.colors.length).fill(0);
-    const doneCount = new Array<number>(scheme.colors.length).fill(0);
-
+  const paletteEntries = useMemo(() => {
+    const entries = new Map<string, { color: number; strands: number; kind: 'cross' | 'half' | 'back' | 'knot'; count: number; done: number }>();
+    const add = (color: number, strands: number, kind: 'cross' | 'half' | 'back' | 'knot', isDone: boolean) => {
+      const key = `${kind}:${color}:${strands}`;
+      const current = entries.get(key) ?? { color, strands, kind, count: 0, done: 0 };
+      current.count++;
+      if (isDone) current.done++;
+      entries.set(key, current);
+    };
     if (tool === 'cross' || tool === 'hand') {
-      for (let i = 0; i < perColor.tot.length; i++) {
-        count[i] += perColor.tot[i];
-        doneCount[i] += perColor.dn[i];
+      for (let i = 0; i < cells.length; i++) {
+        const color = cells[i];
+        if (color === 255 || color >= scheme.colors.length) continue;
+        const strands = scheme.colors[color].blend?.reduce((total, component) => total + component.strands, 0) ?? scheme.colors[color].strands ?? scheme.defaultFullStrands ?? 2;
+        add(color, strands, 'cross', Boolean((stitched[i >> 3] >> (i & 7)) & 1));
       }
     }
-    if (tool === 'back' || tool === 'hand') {
-      for (let i = 0; i < backstitches.length; i++) {
-        const color = backstitches[i].color;
-        if (color < 0 || color >= count.length) continue;
-        count[color]++;
-        if ((backDone[i >> 3] >> (i & 7)) & 1) doneCount[color]++;
-      }
-    }
-    if (tool === 'knot' || tool === 'hand') {
-      for (let i = 0; i < knots.length; i++) {
-        const color = knots[i].color;
-        if (color < 0 || color >= count.length) continue;
-        count[color]++;
-        if ((knotDone[i >> 3] >> (i & 7)) & 1) doneCount[color]++;
-      }
-    }
-    return { count, doneCount };
-  }, [tool, scheme.colors.length, perColor, backstitches, backDone, knots, knotDone]);
-
-  const availableColorIndices = useMemo(
-    () => colorCountsForTool.count.map((count, i) => (count > 0 ? i : -1)).filter((i) => i >= 0),
-    [colorCountsForTool]
-  );
-  const activeRemaining = colorCountsForTool.count.reduce(
-    (sum, count, i) => sum + count - colorCountsForTool.doneCount[i],
-    0
-  );
+    if (tool === 'half' || tool === 'hand') halfStitches.forEach((stitch, i) => add(stitch.color, stitch.strands, 'half', Boolean((halfDone[i >> 3] >> (i & 7)) & 1)));
+    if (tool === 'back' || tool === 'hand') backstitches.forEach((stitch, i) => add(stitch.color, 1, 'back', Boolean((backDone[i >> 3] >> (i & 7)) & 1)));
+    if (tool === 'knot' || tool === 'hand') knots.forEach((stitch, i) => add(stitch.color, 1, 'knot', Boolean((knotDone[i >> 3] >> (i & 7)) & 1)));
+    return [...entries.values()].filter((entry) => entry.count > 0);
+  }, [tool, cells, scheme, stitched, halfStitches, halfDone, backstitches, backDone, knots, knotDone]);
+  const activeRemaining = paletteEntries.reduce((sum, entry) => sum + entry.count - entry.done, 0);
 
   const backDoneCount = useMemo(() => {
     let n = 0;
@@ -210,28 +265,69 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
     V.current.s = s2;
   };
 
-  // --- Размер холста ---
+  // --- Размер холста: сохраняем координату схемы в центре при повороте/ресайзе ---
   useEffect(() => {
     const wrap = wrapRef.current;
     const cv = canvasRef.current;
     if (!wrap || !cv) return;
-    const ro = new ResizeObserver(() => {
-      const r = wrap.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      cwRef.current = r.width;
-      chRef.current = r.height;
-      cv.width = Math.max(1, Math.round(r.width * dpr));
-      cv.height = Math.max(1, Math.round(r.height * dpr));
-      if (firstFit.current) {
-        fit();
-        firstFit.current = false;
-      }
-      sched();
-    });
+    let frame = 0;
+    const resize = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const r = wrap.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const oldW = cwRef.current;
+        const oldH = chRef.current;
+        const oldView = V.current;
+        const centerX = oldW ? (oldW / 2 - oldView.ox) / oldView.s : 0;
+        const centerY = oldH ? (oldH / 2 - oldView.oy) / oldView.s : 0;
+        const dpr = window.devicePixelRatio || 1;
+        cwRef.current = r.width;
+        chRef.current = r.height;
+        cv.width = Math.max(1, Math.round(r.width * dpr));
+        cv.height = Math.max(1, Math.round(r.height * dpr));
+        if (firstFit.current || !oldW || !oldH) {
+          fit();
+          firstFit.current = false;
+        } else {
+          V.current.ox = r.width / 2 - centerX * V.current.s;
+          V.current.oy = r.height / 2 - centerY * V.current.s;
+        }
+        sched();
+      });
+    };
+    const ro = new ResizeObserver(resize);
     ro.observe(wrap);
-    return () => ro.disconnect();
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', resize);
+    window.visualViewport?.addEventListener('resize', resize);
+    window.visualViewport?.addEventListener('scroll', resize);
+    resize();
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('orientationchange', resize);
+      window.visualViewport?.removeEventListener('resize', resize);
+      window.visualViewport?.removeEventListener('scroll', resize);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scheme.id]);
+
+  useEffect(() => {
+    const updateFullscreen = () => setFullscreen(document.fullscreenElement === document.documentElement);
+    document.addEventListener('fullscreenchange', updateFullscreen);
+    return () => document.removeEventListener('fullscreenchange', updateFullscreen);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+    } catch {
+      // iOS PWA не поддерживает Fullscreen API во всех режимах — доступен чистый экран.
+    }
+  };
 
   // --- Отрисовка ---
   useEffect(() => {
@@ -266,48 +362,88 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    if (stitchView === 'all' || stitchView === 'cross') {
+    {
       for (let y = y0; y < y1; y++) {
         for (let x = x0; x < x1; x++) {
         const i = y * W + x;
         const ci = cells[i];
         if (ci === 255 || ci >= scheme.colors.length) continue;
         const col = scheme.colors[ci];
-        const selected = filter !== null && filter === ci;
-        const dim = filter !== null && !selected;
+        const crossStrands = scheme.colors[ci].blend?.reduce((sum, component) => sum + component.strands, 0) ?? scheme.colors[ci].strands ?? scheme.defaultFullStrands ?? 2;
+        const typeDim = stitchView !== 'all' && stitchView !== 'cross';
+        const colorDim = filter !== null && (filter !== ci || (filterStrands !== null && filterStrands !== crossStrands));
+        const selected = !typeDim && !colorDim && (filter !== null || stitchView === 'cross');
+        const dim = typeDim || colorDim;
+        const dimAlpha = typeDim ? 0.08 : 0.3;
         const px = ox + x * s;
         const py = oy + y * s;
         const isDone = (stitched[i >> 3] >> (i & 7)) & 1;
         if (isDone) {
           // Отмеченный крестик становится белым и визуально уходит из неготовой схемы.
-          ctx.globalAlpha = dim ? 0.12 : 1;
+          ctx.globalAlpha = dim ? dimAlpha : 1;
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(px + 0.5, py + 0.5, s - 1, s - 1);
           if (s >= 9) {
-            ctx.globalAlpha = dim ? 0.12 : 0.45;
+            ctx.globalAlpha = dim ? (typeDim ? 0.1 : 0.24) : 0.45;
             ctx.fillStyle = FG;
             ctx.fillText(col.symbol, px + s / 2, py + s / 2 + 0.5);
           }
         } else if (selected) {
           // Незашитая выбранная нить остаётся яркой даже на общем плане.
           ctx.globalAlpha = 1;
-          ctx.fillStyle = col.hex;
+          ctx.fillStyle = lightenThreadColor(col.hex);
           ctx.fillRect(px + 0.5, py + 0.5, s - 1, s - 1);
           if (s >= 9) {
             ctx.fillStyle = FG;
             ctx.fillText(col.symbol, px + s / 2, py + s / 2 + 0.5);
+          }
+          if (s >= 5) {
+            ctx.globalAlpha = 0.62;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = Math.max(0.6, s * 0.045);
+            ctx.strokeRect(px + 0.8, py + 0.8, s - 1.6, s - 1.6);
           }
         } else {
-          ctx.globalAlpha = dim ? 0.035 : 1;
+          ctx.globalAlpha = dim ? dimAlpha : 1;
           ctx.fillStyle = col.hex;
           ctx.fillRect(px + 0.5, py + 0.5, s - 1, s - 1);
           if (s >= 9) {
-            ctx.globalAlpha = dim ? 0.08 : 0.9;
+            ctx.globalAlpha = dim ? (typeDim ? 0.1 : 0.22) : 0.9;
             ctx.fillStyle = FG;
             ctx.fillText(col.symbol, px + s / 2, py + s / 2 + 0.5);
           }
         }
         }
+      }
+    }
+
+    {
+      for (let hi = 0; hi < halfStitches.length; hi++) {
+        const h = halfStitches[hi];
+        if (h.x < x0 || h.x >= x1 || h.y < y0 || h.y >= y1) continue;
+        const typeDim = stitchView !== 'all' && stitchView !== 'half';
+        const colorDim = filter !== null && (filter !== h.color || (filterStrands !== null && filterStrands !== h.strands));
+        const dim = typeDim || colorDim;
+        const selected = !dim && (filter !== null || stitchView === 'half');
+        const isDone = (halfDone[hi >> 3] >> (hi & 7)) & 1;
+        const px = ox + h.x * s;
+        const py = oy + h.y * s;
+        ctx.save();
+        ctx.globalAlpha = typeDim ? 0.08 : colorDim ? 0.3 : isDone ? 0.46 : 0.98;
+        const halfColor = scheme.colors[h.color]?.hex ?? '#999';
+        ctx.strokeStyle = selected ? lightenThreadColor(halfColor) : halfColor;
+        ctx.lineWidth = Math.max(1.4, s * 0.15);
+        ctx.beginPath();
+        ctx.moveTo(px + 1, py + s - 1);
+        ctx.lineTo(px + s - 1, py + 1);
+        ctx.stroke();
+        if (s >= 10) {
+          ctx.globalAlpha = typeDim ? 0.1 : colorDim ? 0.22 : isDone ? 0.55 : 0.9;
+          ctx.fillStyle = FG;
+          ctx.font = `${Math.max(7, s * 0.46)}px Manrope, system-ui, sans-serif`;
+          ctx.fillText(scheme.colors[h.color]?.symbol ?? '', px + s * 0.68, py + s * 0.68);
+        }
+        ctx.restore();
       }
     }
 
@@ -396,13 +532,16 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
     }
 
     for (let bi = 0; bi < backstitches.length; bi++) {
-      if (stitchView !== 'all' && stitchView !== 'back') continue;
       const b = backstitches[bi];
-      const dim = filter !== null && filter !== b.color;
+      const typeDim = stitchView !== 'all' && stitchView !== 'back';
+      const colorDim = filter !== null && filter !== b.color;
+      const dim = typeDim || colorDim;
+      const selected = !dim && (filter !== null || stitchView === 'back');
       const isDone = (backDone[bi >> 3] >> (bi & 7)) & 1;
-      ctx.strokeStyle = scheme.colors[b.color]?.hex ?? '#999';
+      const backColor = scheme.colors[b.color]?.hex ?? '#999';
+      ctx.strokeStyle = selected ? lightenThreadColor(backColor) : backColor;
       ctx.lineCap = 'round';
-      ctx.globalAlpha = dim ? 0.15 : isDone ? 1 : 0.7;
+      ctx.globalAlpha = typeDim ? 0.08 : colorDim ? 0.3 : isDone ? 1 : 0.7;
       ctx.lineWidth = isDone ? Math.max(2.5, s * 0.16) : Math.max(1.5, s * 0.08);
       ctx.setLineDash(isDone ? [] : [s * 0.3, s * 0.22]);
       ctx.beginPath();
@@ -413,23 +552,26 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
     ctx.setLineDash([]);
 
     for (let ki = 0; ki < knots.length; ki++) {
-      if (stitchView !== 'all' && stitchView !== 'knot') continue;
       const k = knots[ki];
-      const dim = filter !== null && filter !== k.color;
+      const typeDim = stitchView !== 'all' && stitchView !== 'knot';
+      const colorDim = filter !== null && filter !== k.color;
+      const dim = typeDim || colorDim;
+      const selected = !dim && (filter !== null || stitchView === 'knot');
       const isDone = (knotDone[ki >> 3] >> (ki & 7)) & 1;
       const cx = ox + (k.x + 0.5) * s;
       const cy = oy + (k.y + 0.5) * s;
-      ctx.globalAlpha = dim ? 0.2 : 1;
+      ctx.globalAlpha = typeDim ? 0.08 : colorDim ? 0.3 : 1;
       ctx.beginPath();
       ctx.arc(cx, cy, Math.max(2.5, s * 0.27), 0, Math.PI * 2);
       if (isDone) {
-        ctx.fillStyle = scheme.colors[k.color]?.hex ?? '#999';
+        const knotColor = scheme.colors[k.color]?.hex ?? '#999';
+        ctx.fillStyle = selected ? lightenThreadColor(knotColor) : knotColor;
         ctx.fill();
         ctx.strokeStyle = '#fff';
         ctx.lineWidth = 1.2;
         ctx.stroke();
       } else {
-        ctx.fillStyle = 'rgba(245,159,0,.18)';
+        ctx.fillStyle = selected ? lightenThreadColor(scheme.colors[k.color]?.hex ?? '#999') : 'rgba(245,159,0,.18)';
         ctx.fill();
         ctx.strokeStyle = FG;
         ctx.lineWidth = 1.5;
@@ -437,7 +579,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
       }
     }
     ctx.globalAlpha = 1;
-  }, [stitched, backDone, knotDone, filter, grid, stitchView, viewTick, cells, backstitches, knots, scheme]);
+  }, [stitched, halfDone, halfStitches, backDone, knotDone, filter, filterStrands, grid, stitchView, viewTick, cells, backstitches, knots, scheme]);
 
   // --- Колесо мыши: зум (непассивный слушатель, чтобы preventDefault сработал) ---
   useEffect(() => {
@@ -468,16 +610,32 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
   };
 
   const cellAt = (x: number, y: number): number => {
-    if (stitchView !== 'all' && stitchView !== 'cross') return -1;
+    if (stitchView !== 'all' && stitchView !== 'cross' && stitchView !== 'half') return -1;
     const cx = Math.floor((x - V.current.ox) / V.current.s);
     const cy = Math.floor((y - V.current.oy) / V.current.s);
     if (cx < 0 || cy < 0 || cx >= scheme.width || cy >= scheme.height) return -1;
     const i = cy * scheme.width + cx;
     const ci = cells[i];
-    return ci !== 255 && ci < scheme.colors.length && okc(ci) ? i : -1;
+    const crossStrands = ((ci !== 255 ? scheme.colors[ci]?.blend?.reduce((total, component) => total + component.strands, 0) : undefined) ?? (ci !== 255 ? scheme.colors[ci]?.strands : undefined) ?? scheme.defaultFullStrands ?? 2);
+    if (ci !== 255 && ci < scheme.colors.length && okc(ci) && (filterStrandsRef.current === null || filterStrandsRef.current === crossStrands) && stitchView !== 'half') return i;
+    if (stitchView === 'half') {
+      const halfIndex = halfStitches.findIndex((stitch, index) => stitch.x === cx && stitch.y === cy && (filterRef.current === null || stitch.color === filterRef.current) && (filterStrandsRef.current === null || stitch.strands === filterStrandsRef.current) && (((halfDoneRef.current[index >> 3] >> (index & 7)) & 1) !== pvRef.current));
+      return halfIndex;
+    }
+    return -1;
+  };
+
+  const paintHalfStitch = (index: number) => {
+    if (index < 0 || index >= halfStitches.length) return;
+    const current = halfDoneRef.current;
+    const value = (current[index >> 3] >> (index & 7)) & 1;
+    if (value === pvRef.current) return;
+    const next = current.slice(); setBit(next, index, pvRef.current === 1);
+    halfDoneRef.current = next; setHalfDone(next); halfStrokeRef.current?.push(index); sched();
   };
 
   const paintCell = (i: number) => {
+    if (toolRef.current === 'half') { paintHalfStitch(i); return; }
     if (setCross(i, pvRef.current)) {
       strokeRef.current?.push(i);
       sched();
@@ -542,8 +700,9 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
     const p = P.current.get(id);
     if (!p || P.current.size !== 1 || toolRef.current === 'hand' || lockedRef.current) return;
     pvRef.current = pencilRef.current ? 1 : 0;
-    if (toolRef.current === 'cross') {
-      strokeRef.current = [];
+    if (toolRef.current === 'cross' || toolRef.current === 'half') {
+      if (toolRef.current === 'half') halfStrokeRef.current = [];
+      else strokeRef.current = [];
       const i = cellAt(p.x, p.y);
       if (i >= 0) paintCell(i);
     } else {
@@ -564,6 +723,12 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
         clearTimeout(pendRef.current);
         pendRef.current = null;
       }
+      if (halfStrokeRef.current?.length) {
+        histRef.current.push({ t: 2, ids: halfStrokeRef.current, v: pvRef.current });
+        setHistLen(histRef.current.length);
+        save();
+      }
+      halfStrokeRef.current = null;
       if (strokeRef.current && strokeRef.current.length) {
         histRef.current.push({ t: 0, ids: strokeRef.current, v: pvRef.current });
         setHistLen(histRef.current.length);
@@ -594,7 +759,7 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
       if (toolRef.current === 'hand' || lockedRef.current) {
         V.current.ox += n.x - o.x;
         V.current.oy += n.y - o.y;
-      } else if (toolRef.current === 'cross' && strokeRef.current) {
+      } else if ((toolRef.current === 'cross' && strokeRef.current) || (toolRef.current === 'half' && halfStrokeRef.current)) {
         const i = cellAt(n.x, n.y);
         if (i >= 0) paintCell(i);
       }
@@ -611,6 +776,10 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
     }
     P.current.delete(e.pointerId);
     if (!P.current.size) {
+      if (halfStrokeRef.current) {
+        if (halfStrokeRef.current.length) { histRef.current.push({ t: 2, ids: halfStrokeRef.current, v: pvRef.current }); setHistLen(histRef.current.length); save(); }
+        halfStrokeRef.current = null;
+      }
       if (strokeRef.current) {
         if (strokeRef.current.length) {
           histRef.current.push({ t: 0, ids: strokeRef.current, v: pvRef.current });
@@ -631,6 +800,10 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
       for (const i of h.ids) setBit(cur, i, h.v === 0);
       stitchedRef.current = cur;
       setStitched(cur);
+    } else if (h.t === 2) {
+      const cur = halfDoneRef.current.slice();
+      for (const i of h.ids) setBit(cur, i, h.v === 0);
+      halfDoneRef.current = cur; setHalfDone(cur);
     } else if (h.kind === 'back') {
       const cur = backDoneRef.current.slice();
       setBit(cur, h.idx, h.v === 0);
@@ -646,198 +819,101 @@ export function TrackerScreen({ scheme, onBack, onProgress }: Props) {
     sched();
   };
 
-  const scoreDone = done + backDoneCount * 0.5 + knotDoneCount;
-  const scoreTotal = total + backstitches.length * 0.5 + knots.length;
+  const scoreDone = done + halfDoneCount * 0.5 + backDoneCount * 0.5 + knotDoneCount;
+  const scoreTotal = total + halfStitches.length * 0.5 + backstitches.length * 0.5 + knots.length;
   const pct = scoreTotal ? Math.round((scoreDone / scoreTotal) * 100) : 0;
+  const xpInfo = xpProgress(xp);
   const filterColor = filter === null ? null : scheme.colors[filter] ?? null;
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-[#0c1624] text-slate-100" style={{ '--background': '220 50% 9%', '--foreground': '210 30% 96%', '--card': '215 40% 15%', '--card-foreground': '210 30% 96%', '--muted': '215 35% 21%', '--muted-foreground': '215 18% 72%', '--border': '210 30% 28%', '--input': '210 30% 28%', '--primary': '196 90% 72%', '--primary-foreground': '220 50% 10%' } as CSSProperties}>
-      {/* Шапка */}
-      <div className="mx-auto w-full max-w-[430px] px-4 pb-3 pt-4">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onBack}
-            className="w-10 h-10 shrink-0 rounded-full bg-muted flex items-center justify-center"
-            aria-label="Назад"
-          >
-            ←
-          </button>
-          <div className="flex-1 min-w-0">
-            <div className="font-display text-lg truncate">{scheme.name}</div>
-            <div className="text-xs text-muted-foreground">
-              {scheme.width}×{scheme.height} · {scheme.colors.length} цветов
+    <div className={`tracker-screen fixed inset-0 z-50 flex h-[100dvh] w-[100dvw] overflow-hidden bg-[#0c1624] text-slate-100 ${cleanScreen ? 'tracker-clean' : ''}`} style={{ '--background': '220 50% 9%', '--foreground': '210 30% 96%', '--card': '215 40% 15%', '--card-foreground': '210 30% 96%', '--muted': '215 35% 21%', '--muted-foreground': '215 18% 72%', '--border': '210 30% 28%', '--input': '210 30% 28%', '--primary': '196 90% 72%', '--primary-foreground': '220 50% 10%' } as CSSProperties}>
+      <div className="tracker-sidebar">
+        <section className="tracker-header">
+          <div className="flex min-w-0 items-center gap-2">
+            <button onClick={onBack} className="tracker-icon-button" aria-label="Назад"><ArrowLeft size={19} /></button>
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-display text-base leading-tight">{scheme.name}</div>
+              <div className="text-[10px] text-slate-400">{scheme.width}×{scheme.height} · {scheme.colors.length} цветов</div>
+            </div>
+            <div className="shrink-0 text-right">
+              <div className="font-display text-lg leading-tight">{pct}%</div>
+              <div className="text-[9px] text-slate-400">{scoreDone.toLocaleString('ru-RU')} / {scoreTotal.toLocaleString('ru-RU')}</div>
+            </div>
+            <button onClick={() => setCleanScreen(true)} className="tracker-icon-button" aria-label="Чистый экран"><Maximize2 size={17} /></button>
+            <button onClick={() => void toggleFullscreen()} className="tracker-icon-button" aria-label={fullscreen ? 'Выйти из полноэкранного режима' : 'Полноэкранный режим'}>{fullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-sky-300 transition-all" style={{ width: `${pct}%` }} /></div>
+          <div className="mt-1 truncate text-[10px] text-slate-400">
+            ✕ {done.toLocaleString('ru-RU')}/{total.toLocaleString('ru-RU')} крестов · ╱ {halfDoneCount}/{halfStitches.length} полукрестов · +1 XP/экв.
+            {backstitches.length > 0 && ` · бэкстич ${backDoneCount}/${backstitches.length}`}
+            {knotTypeStats.frenchTotal > 0 && ` · узелки ${knotTypeStats.frenchDone}/${knotTypeStats.frenchTotal}`}
+            {knotTypeStats.beadTotal > 0 && ` · бисер ${knotTypeStats.beadDone}/${knotTypeStats.beadTotal}`}
+          </div>
+          <div className="tracker-xp-panel mt-2 rounded-lg border border-sky-200/15 bg-[#142235] px-2.5 py-1.5 text-[10px]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-sky-100">Ур. {xpInfo.level} · {xp.toLocaleString('ru-RU')} XP</span>
+              <span className="text-slate-300">Лига {leaguePoints.toLocaleString('ru-RU')} · ★ {heroStars}/5</span>
+            </div>
+            <div className="mt-1 flex items-center gap-2 text-[9px] text-slate-400">
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-slate-950/70"><div className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-100" style={{ width: `${xpInfo.progress * 100}%` }} /></div>
+              <span className="shrink-0">ещё {xpInfo.nextLevelXp - xp} XP</span>
             </div>
           </div>
-          <div className="text-right shrink-0">
-            <div className="font-display">{pct}%</div>
-            <div className="text-xs text-muted-foreground">
-              {scoreDone.toLocaleString('ru-RU')} / {scoreTotal.toLocaleString('ru-RU')} экв.
-            </div>
-          </div>
-        </div>
-        <div className="mt-3 h-2 bg-muted rounded-full overflow-hidden">
-          <div
-            className="h-full bg-primary rounded-full transition-all"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-        <div className="text-xs text-muted-foreground mt-2">
-          Крестики {done.toLocaleString('ru-RU')} из {total.toLocaleString('ru-RU')}
-          {backstitches.length > 0 &&
-            ` · бэкстич ${backDoneCount} из ${backstitches.length}`}
-          {knotTypeStats.frenchTotal > 0 && ` · фр. узелки ${knotTypeStats.frenchDone} из ${knotTypeStats.frenchTotal}`}
-          {knotTypeStats.beadTotal > 0 && ` · бисер ${knotTypeStats.beadDone} из ${knotTypeStats.beadTotal}`}
-        </div>
-        <div className="grid grid-cols-2 gap-2 mt-3">
-          <div className="relative min-w-0">
-            <span className="block text-[10px] font-bold text-muted-foreground mb-1">Нить / номер DMC</span>
-            <button
-              type="button"
-              aria-label="Фильтр по номеру нити"
-              aria-expanded={threadMenuOpen}
-              onClick={() => setThreadMenuOpen((open) => !open)}
-              className="w-full min-w-0 bg-card border rounded-xl px-2.5 py-2 text-xs font-bold flex items-center gap-2 text-left"
-            >
-              {filterColor ? (
-                <>
-                  <span className="w-5 h-5 rounded-full border shrink-0" style={{ backgroundColor: filterColor.hex }} />
-                  <span className="truncate flex-1">{threadColorLabel(filterColor)}</span>
-                  <span className="text-muted-foreground">{threadStrandLabel(filterColor)}</span>
-                </>
-              ) : (
-                <span className="truncate flex-1">Все нити · {activeRemaining.toLocaleString('ru-RU')}</span>
-              )}
-              <span aria-hidden="true">⌄</span>
-            </button>
-            {threadMenuOpen && (
-              <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border bg-card shadow-xl">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilter(null);
-                    setThreadMenuOpen(false);
-                  }}
-                  className={`w-full p-2 text-left text-xs font-bold border-b hover:bg-muted ${filter === null ? 'bg-muted' : ''}`}
-                >
-                  Все нити · {activeRemaining.toLocaleString('ru-RU')}
-                </button>
-                {availableColorIndices.map((i) => {
+
+          <div className="tracker-selects mt-2 grid grid-cols-2 gap-2">
+            <div className="relative min-w-0">
+              <button type="button" aria-label="Фильтр по номеру нити" aria-expanded={threadMenuOpen} onClick={() => setThreadMenuOpen((open) => !open)} className="w-full min-w-0 rounded-lg border bg-[#142235] px-2 py-2 text-left text-[11px] font-bold flex items-center gap-2">
+                {filterColor ? <><span className="h-4 w-4 shrink-0 rounded-full border" style={{ backgroundColor: filterColor.hex }} /><span className="truncate flex-1">{threadDisplayName(filterColor)}</span><span className="text-slate-400">{tool === 'half' ? '╱' : '✕'} {filterStrands}н</span></> : <span className="truncate flex-1">Все нити · {activeRemaining.toLocaleString('ru-RU')}</span>}
+                <span aria-hidden="true">⌄</span>
+              </button>
+              {threadMenuOpen && <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border bg-[#142235] shadow-xl">
+                <button type="button" onClick={() => { setFilter(null); setFilterStrands(null); setThreadMenuOpen(false); }} className={`w-full border-b p-2 text-left text-xs font-bold hover:bg-slate-700 ${filter === null ? 'bg-slate-700' : ''}`}>Все нити · {activeRemaining.toLocaleString('ru-RU')}</button>
+                {paletteEntries.map((entry) => {
+                  const i = entry.color;
                   const c = scheme.colors[i];
-                  const remaining = colorCountsForTool.count[i] - colorCountsForTool.doneCount[i];
-                  return (
-                  <button
-                    type="button"
-                    key={`${c.hex}-${i}`}
-                    onClick={() => {
-                      setFilter(i);
-                      setThreadMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2 p-2 text-left border-b last:border-b-0 hover:bg-muted ${filter === i ? 'bg-muted' : ''}`}
-                    title={`${threadColorLabel(c)} · ${threadStrandLabel(c)} нити`}
-                  >
-                    <span className="w-8 h-8 rounded-full border shrink-0 flex items-center justify-center font-bold text-sm" style={{ backgroundColor: c.hex }}>
-                      {c.symbol}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-xs font-bold truncate">{threadColorLabel(c)}</span>
-                      <span className="block text-[10px] text-muted-foreground">
-                        {threadStrandLabel(c)} нити · {remaining.toLocaleString('ru-RU')}
-                      </span>
-                    </span>
-                  </button>
-                  );
+                  const selected = filter === i && filterStrands === entry.strands;
+                  const stitchLabel = entry.kind === 'half' ? '╱ Полукрест' : entry.kind === 'cross' ? '✕ Крест' : entry.kind === 'back' ? 'Бэкстич' : 'Узелок';
+                  const threadLabel = threadDisplayName(c);
+                  return <button type="button" key={`${entry.kind}:${i}:${entry.strands}`} onClick={() => { setFilter(i); setFilterStrands(entry.strands); setThreadMenuOpen(false); }} className={`flex w-full items-center gap-2 border-b p-2 text-left last:border-0 hover:bg-slate-700 ${selected ? 'bg-slate-700' : ''}`} title={`${threadLabel} · ${stitchLabel} · ${entry.strands} нити`}>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-bold" style={{ backgroundColor: c.hex }}>{c.symbol}</span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold">{threadLabel}</span><span className="block text-[10px] text-slate-400">{stitchLabel} · {entry.strands} {entry.strands === 1 ? 'нить' : entry.strands < 5 ? 'нити' : 'нитей'} · {entry.count - entry.done}</span>{c.conversionNote && <span className="block text-[9px] text-cyan-100/70">{c.conversionNote}</span>}</span>
+                  </button>;
                 })}
-              </div>
-            )}
-          </div>
-          <label className="min-w-0">
-            <span className="block text-[10px] font-bold text-muted-foreground mb-1">Чем отмечать</span>
-            <select
-              aria-label="Выбор типа стежка"
-              value={tool}
-              onChange={(e) => {
-                const next = e.target.value as Tool;
-                setTool(next);
-                setFilter(null);
-                setThreadMenuOpen(false);
-              }}
-              className="w-full min-w-0 bg-card border rounded-xl px-2.5 py-2 text-xs font-bold"
-            >
-              <option value="cross">Крестики · {Math.max(0, total - done)}</option>
-              <option value="back" disabled={!backstitches.length}>Бэкстич{backstitches.length ? ` · ${backstitches.length - backDoneCount}` : ' · нет в схеме'}</option>
-              <option value="knot" disabled={!knots.length}>Узелки{knots.length ? ` · ${knots.length - knotDoneCount}` : ' · нет в схеме'}</option>
+              </div>}
+            </div>
+            <select aria-label="Выбор типа стежка" value={tool} onChange={(e) => { setTool(e.target.value as Tool); setFilter(null); setFilterStrands(null); setThreadMenuOpen(false); }} className="min-w-0 rounded-lg border bg-[#142235] px-2 py-2 text-[11px] font-bold">
+              <option value="cross">✕ Крест</option>
+              <option value="half" disabled={!halfStitches.length}>╱ Полукрест</option>
+              <option value="back" disabled={!backstitches.length}>Бэкстич · {backstitches.length - backDoneCount}</option>
+              <option value="knot" disabled={!knots.length}>Узелки · {knots.length - knotDoneCount}</option>
               <option value="hand">Рука / перемещение</option>
             </select>
-          </label>
-        </div>
-        {filter !== null && scheme.colors[filter] && (
-          <div className="mt-2 text-xs flex items-center gap-2 text-muted-foreground">
-            <span className="w-3 h-3 rounded-sm border" style={{ backgroundColor: scheme.colors[filter].hex }} />
-            На схеме выделена нить {threadColorLabel(scheme.colors[filter])}; остальные приглушены.
           </div>
-        )}
-        <div className="flex gap-2 mt-2 overflow-x-auto no-scrollbar">
-          <button
-            onClick={() => {
-              fit();
-              sched();
-            }}
-            className="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-card border"
-          >
-            Вся схема
-          </button>
-          <button
-            onClick={() => setGrid((g) => !g)}
-            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border ${
-              grid ? 'bg-foreground text-background' : 'bg-card text-muted-foreground'
-            }`}
-          >
-            Сетка 10×10
-          </button>
-          <button
-            onClick={undo}
-            disabled={histLen === 0}
-            className="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-card border disabled:opacity-40"
-          >
-            Отменить
-          </button>
-        </div>
+          {filter !== null && scheme.colors[filter]?.conversionNote && <div className="mt-1 text-[9px] text-cyan-100/65">{scheme.colors[filter].conversionNote}</div>}
+        </section>
+
+        <section className="tracker-tools">
+          <div className="tracker-action-row">
+            <button onClick={() => setPencil((p) => !p)} className={`tracker-tool-button ${pencil && !locked ? 'is-active' : ''}`} aria-pressed={pencil} aria-label={pencil ? 'Режим карандаша: рисую' : 'Режим карандаша: стираю'} title={pencil ? 'Карандаш: рисую' : 'Карандаш: стираю'}>{pencil ? <Pencil size={17} /> : <Eraser size={17} />}<span>{pencil ? 'Рисую' : 'Стираю'}</span></button>
+            <button onClick={() => setLocked((l) => !l)} className={`tracker-tool-button ${locked ? 'is-active' : ''}`} aria-pressed={locked} aria-label={locked ? 'Отключить замок перемещения' : 'Включить замок перемещения'} title={locked ? 'Замок включён' : 'Замок выключен'}>{locked ? <LockKeyhole size={17} /> : <Hand size={17} />}<span>{locked ? 'Замок' : 'Панорама'}</span></button>
+            <button onClick={() => { fit(); sched(); }} className="tracker-tool-button" aria-label="Показать всю схему" title="Вся схема"><Grid3X3 size={17} /><span>Схема</span></button>
+            <button onClick={() => setGrid((g) => !g)} className={`tracker-tool-button ${grid ? 'is-active' : ''}`} aria-label={grid ? 'Скрыть сетку' : 'Показать сетку'} title="Сетка 10×10"><Grid3X3 size={17} /><span>Сетка</span></button>
+            <button onClick={undo} disabled={histLen === 0} className="tracker-tool-button" aria-label="Отменить последнее действие" title="Отменить"><Undo2 size={17} /><span>Отмена</span></button>
+          </div>
+        </section>
       </div>
 
-      {/* Холст */}
-      <div ref={wrapRef} className="flex-1 relative overflow-hidden min-h-0">
-        <canvas
-          ref={canvasRef}
-          className="absolute inset-0 w-full h-full touch-none"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-        />
+      <div ref={wrapRef} className="tracker-canvas-wrap relative min-h-0 flex-1 overflow-hidden">
+        <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none select-none" style={{ touchAction: 'none', overscrollBehavior: 'none', userSelect: 'none', WebkitUserSelect: 'none' }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} />
       </div>
 
-      {/* Панель инструментов */}
-      <div className="mx-auto w-full max-w-[430px] space-y-2 px-4 pb-4 pt-2">
-        <div className="flex gap-2 overflow-x-auto no-scrollbar">
-          <button
-            onClick={() => setPencil((p) => !p)}
-            className={`shrink-0 px-3 py-2 rounded-full text-xs font-bold border ${
-              pencil && !locked ? 'bg-foreground text-background' : 'bg-card text-muted-foreground'
-            }`}
-          >
-            {pencil ? '✏️ Карандаш: рисую' : '✏️ Карандаш: стираю'}
-          </button>
-          <button
-            onClick={() => setLocked((l) => !l)}
-            className={`shrink-0 px-3 py-2 rounded-full text-xs font-bold border ${
-              locked ? 'bg-foreground text-background' : 'bg-card text-muted-foreground'
-            }`}
-          >
-            {locked ? '🔒 Замок: двигаю' : '🔓 Замок'}
-          </button>
+      {cleanScreen && <div className="tracker-clean-controls">
+        <button onClick={() => setCleanScreen(false)} className="tracker-clean-back" aria-label="Вернуть панели"><Minimize2 size={18} /><span>Панели</span></button>
+        <div className="flex gap-2">
+          <button onClick={() => setLocked((value) => !value)} className="tracker-clean-toggle" aria-label={locked ? 'Отключить замок' : 'Включить замок'} title={locked ? 'Замок включён' : 'Панорамирование'}>{locked ? <LockKeyhole size={19} /> : <Hand size={19} />}</button>
+          <button onClick={() => setPencil((value) => !value)} className={`tracker-clean-toggle ${pencil ? 'is-active' : ''}`} aria-pressed={pencil} aria-label={pencil ? 'Переключить на стирание' : 'Переключить на рисование'} title={pencil ? 'Карандаш' : 'Ластик'}>{pencil ? <Pencil size={19} /> : <Eraser size={19} />}</button>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
